@@ -109,6 +109,28 @@ TEST_F(LecTest, CLEC_NameTypes)
     EXPECT_EQ(copy.v_coeff_names, clec.v_coeff_names);
 }
 
+TEST_F(LecTest, CLEC_EquationConstructorWithStringLiteral)
+{
+    // a string literal as endogenous name must call CLEC(eq, endo),
+    // not CLEC(lec, side_of_eq) (const char* -> bool conversion)
+    std::string eq = "ln A := c1 + c2 * ln B";
+    std::string endo = "A";
+    CLEC from_string(eq, endo);
+    CLEC from_literal(eq, "A");
+    EXPECT_EQ(from_literal, from_string);
+    EXPECT_EQ(from_literal.v_names, from_string.v_names);
+
+    std::shared_ptr<CLEC> from_make_shared = std::make_shared<CLEC>(eq, "A");
+    EXPECT_EQ(*from_make_shared, from_string);
+
+    // the side_of_eq constructor is still called with a bool
+    CLEC lhs("ln A", true);
+    EXPECT_EQ(lhs.v_var_names, std::vector<std::string>{"A"});
+
+    // null endogenous name -> the equation cannot be inverted
+    EXPECT_THROW(CLEC(eq, (const char*) nullptr), std::runtime_error);
+}
+
 TEST_F(LecTest, CLEC_EqualityWithOptionalSample)
 {
     CLEC first("A + 1");
