@@ -223,6 +223,28 @@ TEST_F(LecTest, CLEC_EquationConstructorWithStringLiteral)
     EXPECT_THROW(CLEC(eq, (const char*) nullptr), std::runtime_error);
 }
 
+TEST_F(LecTest, CLEC_CompilationErrorDoesNotAffectNextCompilation)
+{
+    CLEC reference("A + 1");
+    EXPECT_TRUE(L_YY == nullptr);
+
+    // invalid expressions leaving functions/operators on the stack of operators
+    // and the parser stream open when the compilation fails
+    // NOTE: "ln A := B" is an equation, not an expression
+    std::vector<std::string> invalid_lecs = {"ln A := B", "ln (A + B", "A + * B", "max(A, B", "()", "(A), B"};
+    for(const std::string& invalid_lec : invalid_lecs)
+    {
+        EXPECT_THROW(CLEC clec(invalid_lec), std::runtime_error) << "LEC: " << invalid_lec;
+        // the parser stream has been closed
+        EXPECT_TRUE(L_YY == nullptr) << "LEC: " << invalid_lec;
+
+        // the next compilation is not affected by the failed one
+        CLEC clec("A + 1");
+        EXPECT_EQ(clec, reference) << "after LEC: " << invalid_lec;
+        EXPECT_EQ(clec.v_expression.size(), reference.v_expression.size()) << "after LEC: " << invalid_lec;
+    }
+}
+
 TEST_F(LecTest, CLEC_EqualityWithOptionalSample)
 {
     CLEC first("A + 1");

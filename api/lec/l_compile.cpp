@@ -285,8 +285,14 @@ int CLEC::add_stack(int op_group, int func_type, int& L_PAR)
 
         case L_COMMA :
         {
-            if(add_stack(L_CLOSEP, func_type, L_PAR)) 
+            if(add_stack(L_CLOSEP, func_type, L_PAR))
                 return L_errno;
+
+            if(L_OPS.empty())
+            {
+                L_errno = L_SYNTAX_ERR;
+                return L_errno;
+            }
 
             LSTACK& last_op = L_OPS.back();
             if(!(is_fn(last_op.type) || is_tfn(last_op.type) || is_mtfn(last_op.type)))
@@ -299,8 +305,14 @@ int CLEC::add_stack(int op_group, int func_type, int& L_PAR)
             return add_stack(L_OPENP, func_type, L_PAR);
         }
 
-        case L_OCPAR :      // open-close parentheses () 
+        case L_OCPAR :      // open-close parentheses ()
         {
+            if(L_OPS.empty())
+            {
+                L_errno = L_SYNTAX_ERR;
+                return L_errno;
+            }
+
             LSTACK& last_op = L_OPS.back();
             if(!is_fn(last_op.type))
             {
@@ -516,7 +528,10 @@ int CLEC::parse(const bool side_of_eq)
     int L_PAR = 0;      // Current parenthesis depth
 
     // reset global variables
+    // NOTE: L_OPS is not empty if the compilation of the previous LEC expression
+    //       failed -> its operators must not be added to this expression
     L_errno = 0;
+    L_OPS.clear();
     this->v_expression.clear();
     // rough upper estimate of the number of atomic elements to limit reallocations 
     // (without over-allocating: the CLEC objects are kept in memory)
