@@ -213,6 +213,10 @@ public:
 
     CLEC(const std::string& eq, const std::string& endo);
 
+    // NOTE: without this overload, CLEC(eq, "ENDO") would call CLEC(lec, side_of_eq)
+    //       because the conversion const char* -> bool is preferred to const char* -> std::string
+    CLEC(const std::string& eq, const char* endo) : CLEC(eq, std::string(endo ? endo : "")) {}
+
     CLEC(const CLEC& other) 
     {
         this->lec = other.lec;
