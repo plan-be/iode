@@ -568,6 +568,16 @@ void SLEC::merge_names(CLEC& clec)
         if(s_vars.insert(var_name).second)
             clec.v_var_names.push_back(var_name);
     }
+
+    // for compatibility with IODE version < 7: names of LHS then new names of RHS
+    // (as IODE 6.68 compiled both sides with a single table of names)
+    clec.v_names = left_clec->v_names;
+    std::set<std::string> s_names(clec.v_names.begin(), clec.v_names.end());
+    for(const auto& name : right_clec->v_names)
+    {
+        if(s_names.insert(name).second)
+            clec.v_names.push_back(name);
+    }
 }
 
 

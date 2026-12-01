@@ -5,7 +5,9 @@
 // for backward compatibility with IODE 6.68
 struct CVAR 
 {
-    short pos = 0;
+    short pos = 0;      // position in the v_names vector but not in the KDB
+                        // ('v_names' is the equivalent of L_EXEC_NAMES in IODE 6)
+                        // -> set by CLEC::set_names_positions()
 	short lag = 0;      // lag of the variable (0 if current value, 1 if t-1...)
 	short ref = 0;
 	short pad = 0;

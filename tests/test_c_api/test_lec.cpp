@@ -1,4 +1,59 @@
 #include "pch.h"
+#include "api/objs/pack.h"          // P_create(), P_get_ptr(), P_free()
+#include "api/objs/old_structs.h"   // CLEC_6_68
+
+
+// Serializes clec in the binary format of IODE 6.68 and checks that:
+//  - the table of names contains expected_names
+//  - the attribute pos of each coefficient and variable in the executable bytecode
+//    is the position of its name in that table
+static void check_clec_names_positions(const CLEC& clec, const std::vector<std::string>& expected_names)
+{
+    char* pack = (char*) P_create();
+    ASSERT_TRUE(clec.to_binary(&pack));
+    CLEC_6_68* bin = (CLEC_6_68*) P_get_ptr(pack, 0);
+    ASSERT_TRUE(bin != nullptr);
+
+    // table of names
+    ASSERT_EQ(bin->nb_names, (short) expected_names.size());
+    for(int i = 0; i < bin->nb_names; i++)
+        EXPECT_EQ(std::string(bin->lnames[i].name), expected_names[i]);
+
+    // executable bytecode
+    unsigned char* exec = (unsigned char*) bin + bin->tot_lg - bin->exec_lg;
+    int offset = 0;
+    int nb_names_checked = 0;
+    for(const ATOMIC_LEC& al : clec.v_expression)
+    {
+        if(std::holds_alternative<LEC_OTHER>(al) && std::get<LEC_OTHER>(al).type == L_EOE)
+            break;
+
+        std::string name;
+        if(std::holds_alternative<LEC_COEF>(al))
+            name = std::get<LEC_COEF>(al).name;
+        else if(std::holds_alternative<LEC_VAR>(al))
+            name = std::get<LEC_VAR>(al).name;
+
+        if(!name.empty())
+        {
+            // 1 byte for the type, then CVAR (pos is the first member)
+            EXPECT_EQ((int) exec[offset], atomic_lec_type(al));
+            short pos;
+            memcpy(&pos, exec + offset + 1, sizeof(short));
+            EXPECT_GE(pos, 0);
+            EXPECT_LT(pos, bin->nb_names);
+            if(pos >= 0 && pos < bin->nb_names)
+                EXPECT_EQ(std::string(bin->lnames[pos].name), name);
+            nb_names_checked++;
+        }
+
+        offset += std::visit([](auto& arg) { return (int) arg.get_binary_length(); }, al);
+    }
+    EXPECT_EQ(offset, bin->exec_lg);
+    EXPECT_GT(nb_names_checked, 0);
+
+    P_free(pack);
+}
 
 
 class LecTest : public TestAbstract, public ::testing::Test 
@@ -107,6 +162,43 @@ TEST_F(LecTest, CLEC_NameTypes)
     EXPECT_EQ(copy, clec);
     EXPECT_EQ(copy.v_var_names, clec.v_var_names);
     EXPECT_EQ(copy.v_coeff_names, clec.v_coeff_names);
+}
+
+TEST_F(LecTest, CLEC_BinaryNamesPositions)
+{
+    // LEC expression: names in order of first appearance, coefficients and variables mixed
+    CLEC clec("A + alpha * B + alpha + beta + A");
+    std::vector<std::string> expected_names = {"A", "alpha", "B", "beta"};
+    EXPECT_EQ(clec.v_names, expected_names);
+    check_clec_names_positions(clec, expected_names);
+
+    // lagged and timed variables share the position of their name
+    CLEC clec_lag("B[-1] + A + B[2000Y1] + A[-2]");
+    check_clec_names_positions(clec_lag, {"B", "A"});
+
+    // copy and assignment keep the names and their positions
+    CLEC copy(clec);
+    EXPECT_EQ(copy.v_names, expected_names);
+    check_clec_names_positions(copy, expected_names);
+    CLEC assigned("Z + 1");
+    assigned = clec;
+    EXPECT_EQ(assigned.v_names, expected_names);
+    check_clec_names_positions(assigned, expected_names);
+
+    // equation (inverted): names of the LHS then the new names of the RHS
+    // -> the positions in the RHS must take the names of the LHS into account
+    CLEC clec_eq("ln A := c1 + c2 * ln B + c3 * C[-1] + c1 * B", "A");
+    EXPECT_FALSE(clec_eq.duplicated_endo);
+    expected_names = {"A", "c1", "c2", "B", "c3", "C"};
+    EXPECT_EQ(clec_eq.v_names, expected_names);
+    check_clec_names_positions(clec_eq, expected_names);
+
+    // equation with a duplicated endogenous variable (LHS - RHS)
+    CLEC clec_dup("A + k1 := c1 + c2 * A + B", "A");
+    EXPECT_TRUE(clec_dup.duplicated_endo);
+    expected_names = {"A", "k1", "c1", "c2", "B"};
+    EXPECT_EQ(clec_dup.v_names, expected_names);
+    check_clec_names_positions(clec_dup, expected_names);
 }
 
 TEST_F(LecTest, CLEC_EquationConstructorWithStringLiteral)
