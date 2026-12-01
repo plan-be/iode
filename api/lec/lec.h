@@ -208,6 +208,15 @@ private:
     // WARNING: to be run AFTER parse() in order to fill v_expression and the name vectors first
     void reorder_expression();
 
+    /**
+     * Sets the attribute pos of each coefficient (LEC_COEF) and variable (LEC_VAR) of v_expression
+     * to the position of its name in v_names (needed to save a CLEC in the binary format of IODE 6.68).
+     * A name missing from v_names is appended to it.
+     *
+     * WARNING: to be run AFTER the vectors v_expression and v_names have been filled.
+     */
+    void set_names_positions();
+
 public:
     CLEC(const std::string& lec, const bool side_of_eq = false);
 
@@ -225,6 +234,7 @@ public:
         this->smpl_ptr = other.smpl_ptr;
         this->v_var_names = other.v_var_names;
         this->v_coeff_names = other.v_coeff_names;
+        this->v_names = other.v_names;
     }
 
     // assignment operator (deep copy)
@@ -239,6 +249,7 @@ public:
         this->smpl_ptr = other.smpl_ptr;
         this->v_var_names = other.v_var_names;
         this->v_coeff_names = other.v_coeff_names;
+        this->v_names = other.v_names;
 
         return *this;
     }

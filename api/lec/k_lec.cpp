@@ -297,9 +297,36 @@ bool CLEC::to_binary(char** pack) const
 }
 
 
+void CLEC::set_names_positions()
+{
+    // returns the position of name in v_names (appends name to v_names if not present)
+    auto position_of = [this](const std::string& name) -> short
+    {
+        auto it = std::find(v_names.begin(), v_names.end(), name);
+        if(it != v_names.end())
+            return (short) (it - v_names.begin());
+        v_names.push_back(name);
+        return (short) (v_names.size() - 1);
+    };
+
+    for(ATOMIC_LEC& al : v_expression)
+    {
+        if(std::holds_alternative<LEC_COEF>(al))
+        {
+            LEC_COEF& al_coef = std::get<LEC_COEF>(al);
+            al_coef.pos = position_of(al_coef.name);
+        }
+        else if(std::holds_alternative<LEC_VAR>(al))
+        {
+            LEC_VAR& al_var = std::get<LEC_VAR>(al);
+            al_var.pos = position_of(al_var.name);
+        }
+    }
+}
+
 /**
  * @brief Construct a new CLEC object
- * 
+ *
  * @param lec           std::string&  LEC expression to compile
  * @param side_of_eq    bool          if true, the LEC expression is the left or right side of an equation
  */
@@ -312,9 +339,11 @@ CLEC::CLEC(const std::string& lec, const bool side_of_eq) : AbstractCLEC()
 
     if(parse(side_of_eq) != 0)
         throw std::runtime_error("Error computing LEC expression " + lec);
-    
+
     if(!side_of_eq)
         reorder_expression();
+
+    set_names_positions();
 
     parser.close();
 }
@@ -342,4 +371,7 @@ CLEC::CLEC(const std::string& eq, const std::string& endo) : AbstractCLEC()
     }
 
     reorder_expression();
+    // NOTE: the positions set when compiling the LHS and RHS refer to the names
+    //       of each side -> they must be recomputed from the merged names
+    set_names_positions();
 }
