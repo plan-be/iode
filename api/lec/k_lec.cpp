@@ -337,13 +337,23 @@ CLEC::CLEC(const std::string& lec, const bool side_of_eq) : AbstractCLEC()
     if(parser.open_string((char*) lec.c_str()) != 0) 
         throw std::runtime_error("Error opening LEC string");
 
-    if(parse(side_of_eq) != 0)
-        throw std::runtime_error("Error computing LEC expression " + lec);
+    // NOTE: the parser stream (L_YY) is global -> it must be closed even if the
+    //       compilation fails, otherwise it is leaked and left open
+    try
+    {
+        if(parse(side_of_eq) != 0)
+            throw std::runtime_error("Error computing LEC expression " + lec);
 
-    if(!side_of_eq)
-        reorder_expression();
+        if(!side_of_eq)
+            reorder_expression();
 
-    set_names_positions();
+        set_names_positions();
+    }
+    catch(...)
+    {
+        parser.close();
+        throw;
+    }
 
     parser.close();
 }
