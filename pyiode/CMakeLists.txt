@@ -137,7 +137,10 @@ if(Python_FOUND)
         COMMAND ${Python_EXECUTABLE} ${CMAKE_SOURCE_DIR}/generate_stub_files.py
         COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/generate_cython_stubs.py)
     
-    install(TARGETS iode_cython LIBRARY DESTINATION iode)
+    # NOTE: the component 'python' is the only one installed in the wheel (see install.components
+    #       in pyproject.toml.in). This keeps out the files installed by the dependencies
+    #       fetched with FetchContent (e.g. the Eigen3 headers).
+    install(TARGETS iode_cython LIBRARY DESTINATION iode COMPONENT python)
   else()
     message(CHECK_FAIL "Cython not found")
   endif()

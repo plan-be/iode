@@ -7,8 +7,12 @@ New Features
 ------------
 
 
-Improvements 
+Improvements
 ------------
+
+- PYTHON: the wheel of the `iode` package no longer contains the headers of the C++ library
+  Eigen3 (600 files, ~10 MB, installed in `<env>/include/eigen3`). The source distribution
+  no longer contains old wheels and debug files. Closes :issue:`1355`.
 
 
 Fixed Bugs
