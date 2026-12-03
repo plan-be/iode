@@ -53,6 +53,11 @@ Fixed Bugs
 
 - IODE REPORT: `@replace()` with an empty text to search now returns the text unchanged.
 
+- C++ API: binary table files (.tbl) no longer contain uninitialized memory. Old 32-bit
+  versions of IODE (i.e. versions 6 and earlier) crashed when freeing a table read from 
+  such a file whose lines other than title and cell lines (separators, modes, files, dates) 
+  contained a non-zero pointer. Closes :issue:`1347`.
+
 
 Miscellaneous 
 -------------
