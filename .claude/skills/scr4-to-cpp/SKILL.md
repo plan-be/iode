@@ -1,6 +1,6 @@
 ---
 name: scr4-to-cpp
-description: Replace calls to legacy scr4 C functions (SCR_*, U_*, SW_*) in the IODE C++ API (api/) by modern C++ code using std::string, std::vector, smart pointers, the std library or the helpers of api/utils/utils.h. Use when refactoring a function of api/ that still uses char*/char** tables, SCR_malloc/SCR_free, SW_nalloc/SW_nfree, SCR_vtom/SCR_mtov, SCR_stracpy, SCR_strip, SCR_sqz, U_pos, U_is_in, etc.
+description: Replace calls to legacy scr4 C functions (SCR_*, U_*, SW_*, YY_*) in the IODE C++ API (api/) by modern C++ code using std::string, std::vector, smart pointers, the std library or the helpers of api/utils/utils.h. Use when refactoring a function of api/ that still uses char*/char** tables, SCR_malloc/SCR_free, SW_nalloc/SW_nfree, SCR_vtom/SCR_mtov, SCR_stracpy, SCR_strip, SCR_sqz, U_pos, U_is_in, etc.
 ---
 
 # Replacing scr4 functions by C++ code
@@ -99,8 +99,8 @@ Notes:
 `UtilsTest.textToLines`), except that it returns an empty vector if `lg <= 0`. It uses the
 fixed set of white spaces of `SCR_is_space` (not `std::isspace`, which depends on the locale).
 
-Typical use: `K_wrap()` (`api/utils/yy.cpp`) wraps with `SCR_text()` then joins the lines with
-`'\n'`: `join(text_to_lines(in, ";,*+-/) ", lg), "\n")`.
+Typical use: `K_wrap()` (`api/utils/yy.cpp`) wraps a text and joins the lines with `'\n'`:
+`join(text_to_lines(in, ";,*+-/) ", lg), "\n")`.
 
 To pass a `std::vector<std::string>` to a function still expecting a `char**`:
 `vector_to_double_char(vec)` (utils.h) allocates with `new[]`, so free each element with
@@ -207,6 +207,45 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 - the example in the scr4 comment is wrong: `SCR_fmt_dbl(12.3456789, buf, 6, 2)` gives
   `" 12.35"` (rounded, right-aligned), not `"12.34 "`.
 
+## YY lexer (`scr4/yy/`)
+
+`YYTokenizer` ([api/utils/yy.h](../../../api/utils/yy.h)) replaces the `YYFILE` stream and the
+`YY_*` functions. It gives the same tokens, texts, values and error positions as YY (tested in
+`YYTest.CompareWith*`, which runs both on the same inputs).
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `YYFILE* yy = YY_open(name, table, size, type)` | `YYTokenizer yy(name, type, keywords);` | `type`: `YY_FILE`, `YY_MEM` (the text is copied) or `YY_STDIN`. A missing file gives `yy.is_open() == false` (YY: `NULL`). An invalid type throws `std::invalid_argument`. |
+| `YYKEYS table[]` + `qsort(...)` | `std::vector<YYKeyword>` or `yykeys_to_keywords(table, size)` | The keywords no longer need to be sorted by the caller. |
+| `YY_close(yy)` | destructor | |
+| `YY_CASE_SENSITIVE = 1` | `yy.set_case_sensitive(true)` | Per tokenizer (YY: global). Default `false`: `lex()` converts the words to uppercase, CP850 accented letters included. |
+| `YY_COMMENT2 = 0` | `yy.set_double_slash_comments(false)` | Per tokenizer (YY: global). |
+| `YY_lex(yy)`, `YY_read(yy)`, `YY_unread(yy)` | `yy.lex()`, `yy.read()`, `yy.unread()` | Return the same `YY_*` codes or keyword `def` values. |
+| `YY_getc(yy)`, `YY_ungetc(ch, yy)`, `YY_record(yy, txt)` | `yy.get_char()`, `yy.unget_char(ch)`, `yy.record(txt)` | Not `getc`/`ungetc`: they can be macros. |
+| `YY_skip_spaces`, `YY_skip_to_eol`, `YY_skip_to_char`, `YY_read_to_char`, `YY_read_to_chars` | `yy.skip_spaces()`, `yy.skip_to_eol()`, `yy.skip_to_char(c)`, `yy.read_to_char(c)`, `yy.read_to_chars(chars)` | |
+| `yy->yy_text`, `yy->yy_long`, `yy->yy_double`, `yy->yy_type` | `yy.text()`, `yy.long_value()`, `yy.double_value()`, `yy.type()` | `text()` may contain a `'\0'` (e.g. `"\000"` escape) where YY's C string stopped: use `text().c_str()` to keep the exact behaviour. |
+| `YY_error(yy)` | `yy.error()` | `std::string`, no 80-chars limit. |
+| `K_read_real/long/smpl/align(YYFILE*)` | same names with a `YYTokenizer&` | |
+| `char* K_read_str(YYFILE*)` | `std::optional<std::string> K_read_str(YYTokenizer&)` | `NULL` -> `std::nullopt`. |
+| `Period* K_read_per(YYFILE*)` | `std::optional<Period> K_read_per(YYTokenizer&)` | |
+| `char* K_wrap(char*, int)` | `std::string K_wrap(const std::string&, int)` | |
+
+Behaviours kept from YY (check them when migrating a caller):
+- the 2nd char of a 2-char operator keyword (`"<="`) is read **after skipping spaces**: `"< ="`
+  gives `"<="`. After `unread()`, `lex()` searches the operator again and reads one more char;
+- `$NAME` expands a `#define`; an undefined `$NAME` gives the special `"$"` then the word `NAME`
+  (used in the lists files). Define names are truncated to 15 chars (`YY_MAX_DEF_LG`);
+- a number of 10 digits or more, or with `.`/`E`, is a `YY_DOUBLE`; numbers have no sign
+  (`'-'` is a `YY_SPECIAL`);
+- tabs are expanded to the next multiple of 8 columns, `'\r'` and `'\032'` are skipped;
+- texts longer than `YY_MAX_STRING_LG` (40000) chars are truncated (YY left `yy_text` without
+  its `'\0'`: do not compare YY and `YYTokenizer` texts beyond that limit).
+
+The `YYFILE*` versions of the `K_read_*()` functions are kept until all their callers
+(`api/ascii`, `api/io`, `api/gsample`, `api/lec`, `api/report/undoc`) are migrated. A
+`YYTokenizer` cannot be passed where a `YYFILE*` is expected: migrate a whole module (the
+function that opens the stream and every function receiving it) in one step.
+
 ## No direct equivalent (keep, or ask the user)
 
 These functions have no simple drop-in replacement. Keep them unless the user asks to migrate
@@ -232,7 +271,9 @@ them, and then read their source first:
    contain CP850/Latin-1 accented chars in comments. Use the Edit tool. Avoid `sed -i`: on
    Windows it converts CRLF to LF. If you must script a replacement, read and write the file
    with the ISO-8859-1 encoding (byte-preserving) and check with
-   `git ls-files --eol <file>` (expected: `w/crlf`).
+   `git ls-files --eol <file>` (expected: `w/crlf`). In such a Python script, write the C++
+   code in raw strings (`r"""..."""`): otherwise `'\n'` or `'\0'` in the C++ code are written
+   as a real newline or NUL byte.
 5. Build and test:
    ```
    cmake --build --preset windows-debug --target iode_c_api

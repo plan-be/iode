@@ -1,0 +1,530 @@
+#include "pch.h"
+
+#include <random>
+
+
+// Keywords used by the tests: words and operators of 1 and 2 chars
+static const std::vector<YYKeyword> TEST_KEYWORDS = {
+    { "SAMPLE", 1001 }, { "LEFT", TABLE_CELL_LEFT }, { "CENTER", TABLE_CELL_CENTER },
+    { "RIGHT", TABLE_CELL_RIGHT }, { "{", 1010 }, { "}", 1011 }, { "<", 1020 }, { "<=", 1021 },
+    { "<>", 1022 }, { ">", 1023 }, { ">=", 1024 }, { "=", 1025 }
+};
+
+// State of a lexer after one operation
+struct YYState
+{
+    int         ret;
+    std::string text;
+    long        lval;
+    double      dval;
+    std::string err;
+
+    bool operator==(const YYState& other) const
+    {
+        if(ret != other.ret || text != other.text || err != other.err) return false;
+        if(ret == YY_LONG && lval != other.lval) return false;
+        if(ret == YY_DOUBLE && !(dval == other.dval || (std::isnan(dval) && std::isnan(other.dval))))
+            return false;
+        return true;
+    }
+};
+
+static std::ostream& operator<<(std::ostream& os, const YYState& st)
+{
+    return os << "{ret=" << st.ret << ", text=\"" << st.text << "\", long=" << st.lval
+              << ", double=" << st.dval << ", err=" << st.err << "}";
+}
+
+
+class YYTest : public TestAbstract, public ::testing::Test
+{
+protected:
+    // the scr4 YYKEYS table (sorted) pointing to the words of TEST_KEYWORDS
+    std::vector<YYKEYS> yykeys;
+    int old_case_sensitive;
+    int old_comment2;
+
+    void SetUp() override
+    {
+        for(const YYKeyword& kw : TEST_KEYWORDS)
+        {
+            YYKEYS yk;
+            yk.yk_word = (unsigned char*) kw.word.c_str();
+            yk.yk_def = (short) kw.def;
+            yykeys.push_back(yk);
+        }
+        std::sort(yykeys.begin(), yykeys.end(), [](const YYKEYS& a, const YYKEYS& b) {
+            return strcmp((char*) a.yk_word, (char*) b.yk_word) < 0; });
+
+        old_case_sensitive = YY_CASE_SENSITIVE;
+        old_comment2 = YY_COMMENT2;
+    }
+
+    void TearDown() override
+    {
+        YY_CASE_SENSITIVE = old_case_sensitive;
+        YY_COMMENT2 = old_comment2;
+    }
+
+    static YYState state(YYFILE* yy, int ret)
+    {
+        std::string text = yy->yy_text ? std::string((char*) yy->yy_text) : std::string();
+        return { ret, text, yy->yy_long, yy->yy_double, std::string(YY_error(yy)) };
+    }
+
+    static YYState state(YYTokenizer& tok, int ret)
+    {
+        // YY gives a C string: compare up to the first '\0'
+        return { ret, std::string(tok.text().c_str()), tok.long_value(), tok.double_value(), tok.error() };
+    }
+
+    std::string write_file(const std::string& filename, const std::string& content)
+    {
+        std::string filepath = str_output_test_dir + filename;
+        FILE* fd = fopen(filepath.c_str(), "wb");
+        fwrite(content.data(), 1, content.size(), fd);
+        fclose(fd);
+        return filepath;
+    }
+
+    // Opens the same input with YY and YYTokenizer
+    void open_both(const std::string& input, int type, bool with_keys, bool case_sensitive,
+                   bool comment2, YYFILE*& yy, std::unique_ptr<YYTokenizer>& tok)
+    {
+        YY_CASE_SENSITIVE = case_sensitive ? 1 : 0;
+        YY_COMMENT2 = comment2 ? 1 : 0;
+        yy = YY_open((char*) input.c_str(), with_keys ? yykeys.data() : NULL,
+                     with_keys ? (int) yykeys.size() : 0, type);
+        tok = std::make_unique<YYTokenizer>(input, type, with_keys ? TEST_KEYWORDS : std::vector<YYKeyword>());
+        tok->set_case_sensitive(case_sensitive);
+        tok->set_double_slash_comments(comment2);
+        ASSERT_NE(yy, nullptr);
+        ASSERT_TRUE(tok->is_open());
+    }
+
+    // Compares all the tokens returned by YY_lex() and YYTokenizer::lex()
+    void compare_lex(const std::string& input, int type, bool with_keys, bool case_sensitive, bool comment2)
+    {
+        YYFILE* yy;
+        std::unique_ptr<YYTokenizer> tok;
+        open_both(input, type, with_keys, case_sensitive, comment2, yy, tok);
+
+        for(int i = 0; i < 100000; i++)
+        {
+            YYState expected = state(yy, YY_lex(yy));
+            YYState result = state(*tok, tok->lex());
+            ASSERT_EQ(result, expected) << "token " << i << " of input:\n" << input.substr(0, 200);
+            if(expected.ret == YY_EOF) break;
+        }
+        YY_close(yy);
+    }
+
+    // Applies the same random sequence of operations on YY and YYTokenizer
+    void compare_random_ops(const std::string& input, int type, unsigned int seed)
+    {
+        YYFILE* yy;
+        std::unique_ptr<YYTokenizer> tok;
+        open_both(input, type, true, (seed % 2) == 0, true, yy, tok);
+
+        std::mt19937 gen(seed);
+        std::uniform_int_distribution<int> dist(0, 9);
+        int last_ch = 'a';
+        int nb_eof = 0;
+        for(int i = 0; i < 2000 && nb_eof < 5; i++)
+        {
+            int op = dist(gen);
+            YYState expected, result;
+            switch(op)
+            {
+                case 0: case 1: case 2:
+                    expected = state(yy, YY_lex(yy));
+                    result = state(*tok, tok->lex());
+                    break;
+                case 3:
+                    expected = state(yy, YY_read(yy));
+                    result = state(*tok, tok->read());
+                    break;
+                case 4:
+                    YY_unread(yy);
+                    tok->unread();
+                    expected = state(yy, 0);
+                    result = state(*tok, 0);
+                    break;
+                case 5:
+                    last_ch = YY_getc(yy);
+                    expected = state(yy, last_ch);
+                    result = state(*tok, tok->get_char());
+                    break;
+                case 6:
+                    YY_ungetc(last_ch, yy);
+                    tok->unget_char(last_ch);
+                    expected = state(yy, 0);
+                    result = state(*tok, 0);
+                    break;
+                case 7:
+                    YY_skip_spaces(yy);
+                    tok->skip_spaces();
+                    expected = state(yy, 0);
+                    result = state(*tok, 0);
+                    break;
+                case 8:
+                    // NOTE: '\n' and not a char absent from a big file: if more than 
+                    //       YY_MAX_STRING_LG chars are read, YY leaves yy_text without '\0' 
+                    expected = state(yy, YY_read_to_char(yy, '\n'));
+                    result = state(*tok, tok->read_to_char('\n'));
+                    break;
+                case 9:
+                    YY_record(yy, (unsigned char*) "x1 <= ");
+                    tok->record("x1 <= ");
+                    expected = state(yy, 0);
+                    result = state(*tok, 0);
+                    break;
+            }
+            ASSERT_EQ(result, expected) << "operation " << i << " (" << op << "), seed " << seed
+                                        << ", input:\n" << input.substr(0, 200);
+            if(expected.ret == YY_EOF) nb_eof++;
+        }
+        YY_close(yy);
+    }
+
+    // Compares YY and YYTokenizer on a text, read from memory and from a file
+    void compare_all(const std::string& input, int index)
+    {
+        std::string filepath = write_file("yy_compare_" + std::to_string(index) + ".txt", input);
+        for(int type : { YY_MEM, YY_FILE })
+        {
+            const std::string& in = (type == YY_MEM) ? input : filepath;
+            for(bool with_keys : { false, true })
+                for(bool case_sensitive : { false, true })
+                    for(bool comment2 : { false, true })
+                    {
+                        compare_lex(in, type, with_keys, case_sensitive, comment2);
+                        if(HasFatalFailure()) return;
+                    }
+            for(unsigned int seed = 0; seed < 20; seed++)
+            {
+                compare_random_ops(in, type, seed);
+                if(HasFatalFailure()) return;
+            }
+        }
+    }
+};
+
+
+// Texts read by YY and YYTokenizer
+static const std::vector<std::string> TEST_TEXTS = {
+    "",
+    "   \n\t \n",
+    "abc DEF Abc _x x_1 a1b2 123 4.5 .5 1e5 1E-3 1e+2 1e 1.2.3 3.e2 007 0.0 1.5e3e4",
+    "123456789 1234567890 12345678901234567890 1e999 1e-999",
+    "\"str\\n\\\"q\\\"\\t\\\\ ^A ^z ^[ ^1 end\" 'x' '\\n' '^[' 'ab' '' 'x",
+    "\"\\x41\\x4a\\d065\\101\\q\\a\\b\\f\\r\\v\\^\\'\" \"\\x4\" \"abc\\",
+    "\"unterminated string\n on 2 lines",
+    "// comment\nx /* block\n comment */ y /* unterminated",
+    "x/y/ a//b\nc /*/ d */ e / * f",
+    "a\tb\t\tc\n  d\t\te\r\nline2\r\n\032end",
+    "< <= < = <> > >= >> = == { } {{ }} - -5 + +3 ; , . .x ( ) [ ] ! ? @ % & * ~ |",
+    "LEFT left Left CENTER center RIGHT SAMPLE sample na NA Na",
+    "\x82t\x82 \x87\x85 \x8A\x94 \xB0\xB1 \xFF \x01\x02 \x7F",
+    "$UNDEF $ x $1 $$A #define A 12\n$A #define B\n$B b #define C  text with  spaces  \n$C!",
+    "#define A 1\n#ifdef A\nyes\n#else\nno\n#endif\n#ifndef A\nno2\n#else\nyes2\n#endif end",
+    "#ifdef B\nb1\n#ifdef C\nc\n#else\nc2\n#endif\nb2\n#else\nnb\n#ifndef D\nd\n#endif\n#endif end",
+    "#define LONGNAME_ABCDEFGHIJ 5\n$LONGNAME_ABCDEFGHIJ $LONGNAME_ABCDEF #ifdef LONGNAME_ABCDEFGHIJ\nyes\n#endif",
+    "#endif x #else y #foo z # w #1 #debug message\nafter",
+    "#define\n x #ifdef\n y",
+    "#ifdef UNDEFINED\n \"#\" not ended",
+    "SAMPLE 1990Y1 2015Y1\nA 1 2 -3 na / . 4.5 -6.7e2 x\nB \"text\" 'c' {LEFT CENTER RIGHT}",
+};
+
+TEST_F(YYTest, CompareWithScr4Texts)
+{
+    for(size_t i = 0; i < TEST_TEXTS.size(); i++)
+    {
+        compare_all(TEST_TEXTS[i], (int) i);
+        if(HasFatalFailure()) return;
+    }
+}
+
+TEST_F(YYTest, CompareWithScr4Files)
+{
+    // ASCII files and reports of the test data directory
+    std::vector<std::string> filepaths;
+    for(const std::string& dir : { str_input_test_dir, str_report_test_dir })
+        for(const auto& entry : std::filesystem::directory_iterator(dir))
+        {
+            std::string ext = entry.path().extension().string();
+            if(ext.size() == 3 && ext[1] == 'a' && ext != ".a2m")
+                filepaths.push_back(entry.path().string());
+            else if(ext == ".rep")
+                filepaths.push_back(entry.path().string());
+        }
+    ASSERT_GT(filepaths.size(), 10);
+
+    for(const std::string& filepath : filepaths)
+    {
+        compare_lex(filepath, YY_FILE, true, true, true);
+        if(HasFatalFailure()) return;
+        compare_lex(filepath, YY_FILE, true, false, true);
+        if(HasFatalFailure()) return;
+        compare_random_ops(filepath, YY_FILE, 1);
+        if(HasFatalFailure()) return;
+    }
+}
+
+TEST_F(YYTest, CompareReadFunctionsWithScr4)
+{
+    std::string input = "1.5 -2 na / . 12 -x abc +7 \"str\" 3 LEFT RIGHT CENTER other "
+                        "2000Y1 2010Y1 2000Q1 2001Q4 2010Y1 2000Y1 1999 Y1";
+
+    YYFILE* yy;
+    std::unique_ptr<YYTokenizer> tok;
+    open_both(input, YY_MEM, true, true, true, yy, tok);
+
+    EXPECT_DOUBLE_EQ(K_read_real(*tok), K_read_real(yy));   // 1.5
+    EXPECT_DOUBLE_EQ(K_read_real(*tok), K_read_real(yy));   // -2
+    EXPECT_EQ(K_read_real(*tok), K_read_real(yy));          // na
+    EXPECT_EQ(K_read_real(*tok), K_read_real(yy));          // /
+    EXPECT_EQ(K_read_real(*tok), K_read_real(yy));          // .
+    EXPECT_EQ(K_read_long(*tok), K_read_long(yy));          // 12
+    EXPECT_EQ(K_read_long(*tok), K_read_long(yy));          // -x -> 0 (x unread)
+    EXPECT_EQ(K_read_real(*tok), K_read_real(yy));          // x -> NaN, unread
+    EXPECT_EQ(state(*tok, tok->lex()), state(yy, YY_lex(yy)));  // x
+    EXPECT_EQ(K_read_long(*tok), K_read_long(yy));          // abc -> 0, unread
+    EXPECT_EQ(state(*tok, tok->lex()), state(yy, YY_lex(yy)));  // abc
+    EXPECT_EQ(K_read_long(*tok), K_read_long(yy));          // +7
+
+    char* c_str = K_read_str(yy);
+    std::optional<std::string> str = K_read_str(*tok);
+    ASSERT_NE(c_str, nullptr);
+    ASSERT_TRUE(str.has_value());
+    EXPECT_EQ(*str, std::string(c_str));
+    SCR_free(c_str);
+    // not a string: NULL / nullopt (the token is not unread)
+    EXPECT_EQ(K_read_str(yy), nullptr);
+    EXPECT_FALSE(K_read_str(*tok).has_value());
+
+    EXPECT_EQ(K_read_align(*tok), K_read_align(yy));        // LEFT
+    EXPECT_EQ(K_read_align(*tok), K_read_align(yy));        // RIGHT
+    EXPECT_EQ(K_read_align(*tok), K_read_align(yy));        // CENTER
+    EXPECT_EQ(K_read_align(*tok), K_read_align(yy));        // other -> 0, unread
+    EXPECT_EQ(state(*tok, tok->lex()), state(yy, YY_lex(yy)));  // other
+
+    std::shared_ptr<Sample> smpl_yy = K_read_smpl(yy);
+    std::shared_ptr<Sample> smpl = K_read_smpl(*tok);
+    ASSERT_NE(smpl_yy, nullptr);
+    ASSERT_NE(smpl, nullptr);
+    EXPECT_EQ(smpl->to_string(), smpl_yy->to_string());
+    EXPECT_EQ(smpl->to_string(), "2000Y1:2010Y1");
+
+    smpl_yy = K_read_smpl(yy);
+    smpl = K_read_smpl(*tok);
+    EXPECT_EQ(smpl->to_string(), smpl_yy->to_string());
+    EXPECT_EQ(smpl->to_string(), "2000Q1:2001Q4");
+
+    // second period before the first one
+    EXPECT_EQ(K_read_smpl(yy), nullptr);
+    EXPECT_EQ(K_read_smpl(*tok), nullptr);
+    // the periodicity must follow the year
+    EXPECT_EQ(K_read_smpl(yy), nullptr);
+    EXPECT_EQ(K_read_smpl(*tok), nullptr);
+
+    YY_close(yy);
+}
+
+TEST_F(YYTest, Tokens)
+{
+    YYTokenizer tok("abc 12 4.5 \"s\\tr\" 'c' + _x1 // comment\n/* comment */ 1234567890 .5 . 1e3",
+                    YY_MEM);
+    EXPECT_EQ(tok.lex(), YY_WORD);
+    EXPECT_EQ(tok.text(), "ABC");       // not case sensitive -> uppercase
+    EXPECT_EQ(tok.lex(), YY_LONG);
+    EXPECT_EQ(tok.long_value(), 12);
+    EXPECT_EQ(tok.text(), "12");
+    EXPECT_EQ(tok.lex(), YY_DOUBLE);
+    EXPECT_DOUBLE_EQ(tok.double_value(), 4.5);
+    EXPECT_EQ(tok.lex(), YY_STRING);
+    EXPECT_EQ(tok.text(), "s\tr");
+    EXPECT_EQ(tok.lex(), YY_LETTER);
+    EXPECT_EQ(tok.text(), "c");
+    EXPECT_EQ(tok.lex(), YY_SPECIAL);
+    EXPECT_EQ(tok.text(), "+");
+    EXPECT_EQ(tok.lex(), YY_WORD);
+    EXPECT_EQ(tok.text(), "_X1");
+    // comments are skipped by lex(), not by read()
+    EXPECT_EQ(tok.read(), YY_COMMENT);
+    EXPECT_EQ(tok.lex(), YY_DOUBLE);    // 10 digits or more -> double
+    EXPECT_DOUBLE_EQ(tok.double_value(), 1234567890.0);
+    EXPECT_EQ(tok.lex(), YY_DOUBLE);
+    EXPECT_DOUBLE_EQ(tok.double_value(), 0.5);
+    EXPECT_EQ(tok.lex(), YY_SPECIAL);
+    EXPECT_EQ(tok.text(), ".");
+    EXPECT_EQ(tok.lex(), YY_DOUBLE);
+    EXPECT_DOUBLE_EQ(tok.double_value(), 1000.0);
+    EXPECT_EQ(tok.lex(), YY_EOF);
+    EXPECT_EQ(tok.lex(), YY_EOF);
+
+    // unread
+    YYTokenizer tok2("a b", YY_MEM);
+    EXPECT_EQ(tok2.lex(), YY_WORD);
+    tok2.unread();
+    EXPECT_EQ(tok2.lex(), YY_WORD);
+    EXPECT_EQ(tok2.text(), "A");
+    EXPECT_EQ(tok2.lex(), YY_WORD);
+    EXPECT_EQ(tok2.text(), "B");
+
+    // case sensitive + // not a comment
+    YYTokenizer tok3("abc //x", YY_MEM);
+    tok3.set_case_sensitive(true);
+    tok3.set_double_slash_comments(false);
+    EXPECT_EQ(tok3.lex(), YY_WORD);
+    EXPECT_EQ(tok3.text(), "abc");
+    EXPECT_EQ(tok3.lex(), YY_SPECIAL);
+    EXPECT_EQ(tok3.lex(), YY_SPECIAL);
+    EXPECT_EQ(tok3.lex(), YY_WORD);
+
+    // CP850 accented letters are letters and are converted to unaccented capitals
+    YYTokenizer tok4("\x82t\x82", YY_MEM);
+    EXPECT_EQ(tok4.lex(), YY_WORD);
+    EXPECT_EQ(tok4.text(), "ETE");
+}
+
+TEST_F(YYTest, Keywords)
+{
+    YYTokenizer tok("sample < <= < = <> > >= = { other", YY_MEM, TEST_KEYWORDS);
+    EXPECT_EQ(tok.lex(), 1001);
+    EXPECT_EQ(tok.lex(), 1020);
+    EXPECT_EQ(tok.lex(), 1021);
+    EXPECT_EQ(tok.lex(), 1021);     // spaces are skipped between the 2 chars of an operator
+    EXPECT_EQ(tok.lex(), 1022);
+    EXPECT_EQ(tok.lex(), 1023);
+    EXPECT_EQ(tok.lex(), 1024);
+    EXPECT_EQ(tok.lex(), 1025);
+    EXPECT_EQ(tok.lex(), 1010);
+    EXPECT_EQ(tok.lex(), YY_WORD);
+    EXPECT_EQ(tok.text(), "OTHER");
+
+    // the keywords do not need to be sorted
+    std::vector<YYKeyword> unsorted = { { "ZZZ", 1 }, { "AAA", 2 }, { "MMM", 3 } };
+    YYTokenizer tok2("aaa mmm zzz", YY_MEM, unsorted);
+    EXPECT_EQ(tok2.lex(), 2);
+    EXPECT_EQ(tok2.lex(), 3);
+    EXPECT_EQ(tok2.lex(), 1);
+
+    // conversion of a scr4 table
+    std::vector<YYKeyword> keywords = yykeys_to_keywords(yykeys.data(), (int) yykeys.size());
+    EXPECT_EQ(keywords.size(), TEST_KEYWORDS.size());
+    EXPECT_TRUE(yykeys_to_keywords(nullptr, 0).empty());
+}
+
+TEST_F(YYTest, Characters)
+{
+    YYTokenizer tok("a\tb\r\nc;d", YY_MEM);
+    EXPECT_EQ(tok.get_char(), 'a');
+    // tab -> spaces up to column 8
+    for(int i = 1; i < 8; i++)
+        EXPECT_EQ(tok.get_char(), ' ');
+    EXPECT_EQ(tok.get_char(), 'b');
+    EXPECT_EQ(tok.get_char(), '\n');    // '\r' skipped
+    tok.unget_char('x');
+    tok.record("yz");
+    EXPECT_EQ(tok.get_char(), 'y');
+    EXPECT_EQ(tok.get_char(), 'z');
+    EXPECT_EQ(tok.get_char(), 'x');
+    EXPECT_EQ(tok.read_to_char(';'), ';');
+    EXPECT_EQ(tok.text(), "c");
+    tok.skip_spaces();
+    EXPECT_EQ(tok.get_char(), 'd');
+    EXPECT_EQ(tok.get_char(), YY_EOF);
+    EXPECT_EQ(tok.get_char(), YY_EOF);
+}
+
+TEST_F(YYTest, Errors)
+{
+    std::string filepath = write_file("yy_errors.txt", "abc\n\tdef");
+    YYTokenizer tok(filepath, YY_FILE);
+    ASSERT_TRUE(tok.is_open());
+    tok.lex();
+    EXPECT_EQ(tok.error(), filepath + "[1;1]");
+    tok.lex();
+    EXPECT_EQ(tok.error(), filepath + "[2;9]");
+    EXPECT_EQ(tok.line(), 2);
+    EXPECT_EQ(tok.col(), 9);
+
+    YYTokenizer tok2("abc def", YY_MEM);
+    tok2.lex();
+    tok2.lex();
+    EXPECT_EQ(tok2.error(), "(string)[7]");
+
+    // file not found
+    YYTokenizer tok3(str_output_test_dir + "yy_does_not_exist.txt", YY_FILE);
+    EXPECT_FALSE(tok3.is_open());
+    EXPECT_EQ(tok3.lex(), YY_EOF);
+
+    // invalid input type
+    EXPECT_THROW(YYTokenizer("abc", 99), std::invalid_argument);
+}
+
+TEST_F(YYTest, Directives)
+{
+    // $NAME
+    YYTokenizer tok("#define A 12 3\n$A $B #ifdef A\nyes\n#else\nno\n#endif\n#ifndef A\nno\n#endif end",
+                    YY_MEM);
+    EXPECT_EQ(tok.lex(), YY_LONG);
+    EXPECT_EQ(tok.long_value(), 12);
+    EXPECT_EQ(tok.lex(), YY_LONG);
+    EXPECT_EQ(tok.long_value(), 3);
+    // undefined $B -> '$' then B
+    EXPECT_EQ(tok.lex(), YY_SPECIAL);
+    EXPECT_EQ(tok.text(), "$");
+    EXPECT_EQ(tok.lex(), YY_WORD);
+    EXPECT_EQ(tok.text(), "B");
+    EXPECT_EQ(tok.lex(), YY_WORD);
+    EXPECT_EQ(tok.text(), "YES");
+    EXPECT_EQ(tok.lex(), YY_WORD);
+    EXPECT_EQ(tok.text(), "END");
+    EXPECT_EQ(tok.lex(), YY_EOF);
+
+    YYTokenizer tok2("#endif #foo", YY_MEM);
+    EXPECT_EQ(tok2.lex(), YY_UNKNOWN);
+    EXPECT_EQ(tok2.lex(), YY_ERROR);
+
+    // #include: relative to the including file. The defines are shared.
+    write_file("yy_include_2.txt", "#define INC 5\ninc1 \"#\" inc2");
+    std::string filepath = write_file("yy_include_1.txt",
+        "before #include \"yy_include_2.txt\" rest of the line skipped\nafter $INC #include \"yy_missing.txt\"\nend");
+    YYTokenizer tok3(filepath, YY_FILE);
+    EXPECT_EQ(tok3.lex(), YY_WORD);
+    EXPECT_EQ(tok3.text(), "BEFORE");
+    EXPECT_EQ(tok3.lex(), YY_WORD);
+    EXPECT_EQ(tok3.text(), "INC1");
+    EXPECT_EQ(tok3.line(), 2);
+    EXPECT_NE(tok3.error().find("yy_include_2.txt[2;1]"), std::string::npos);
+    EXPECT_EQ(tok3.lex(), YY_STRING);
+    EXPECT_EQ(tok3.lex(), YY_WORD);
+    EXPECT_EQ(tok3.text(), "INC2");
+    EXPECT_EQ(tok3.lex(), YY_WORD);
+    EXPECT_EQ(tok3.text(), "AFTER");
+    EXPECT_EQ(tok3.error(), filepath + "[2;1]");
+    EXPECT_EQ(tok3.lex(), YY_LONG);
+    EXPECT_EQ(tok3.long_value(), 5);
+    EXPECT_EQ(tok3.lex(), YY_ERROR);    // missing include file
+    EXPECT_EQ(tok3.lex(), YY_WORD);
+    EXPECT_EQ(tok3.text(), "END");
+    EXPECT_EQ(tok3.lex(), YY_EOF);
+
+    // same result as YY for the files
+    compare_lex(filepath, YY_FILE, true, false, true);
+}
+
+TEST_F(YYTest, Wrap)
+{
+    EXPECT_EQ(K_wrap(std::string("A+B+C"), 60), "A+B+C");
+    EXPECT_EQ(K_wrap(std::string("AAAA+BBBB+CCCC"), 6), "AAAA+\nBBBB+\nCCCC");
+    // a text containing \n is not modified
+    EXPECT_EQ(K_wrap(std::string("AAAA+BBBB\n+CCCC"), 6), "AAAA+BBBB\n+CCCC");
+
+    char* res = K_wrap((char*) "AAAA+BBBB+CCCC", 6);
+    EXPECT_EQ(std::string(res), "AAAA+\nBBBB+\nCCCC");
+    SCR_free(res);
+    EXPECT_EQ(K_wrap((char*) NULL, 6), nullptr);
+}
