@@ -470,6 +470,27 @@ inline std::vector<std::string> text_to_lines(const std::string& str, const std:
 }
 
 /**
+ *  Formats a double value. Uses SCR_fmt_dbl(). See http://xon.be/scr4/libs1/libs1167.htm.
+ *
+ *  @param [in]         double      value          input real value
+ *  @param [in]         int         lg             max result string length
+ *  @param [in]         int         nb_decimals    number of decimal places
+ *  @return std::string formatted value
+ */
+inline std::string format_double_value(double value, int lg, int nb_decimals)
+{
+    if(IODE_IS_A_NUMBER(value))
+    {
+        std::vector<char> buffer(std::max(lg + 1, 4), '\0');
+        SCR_fmt_dbl(value, (unsigned char*) buffer.data(), lg, nb_decimals);
+        SCR_sqz((unsigned char*) buffer.data());
+        return std::string(buffer.data());
+    }
+    else
+        return "-.-";
+}
+
+/**
  * @brief Returns the current local date as a long (YYYYMMDD).
  * Same behaviour as the scr4 function SCR_current_date().
  *
