@@ -66,6 +66,11 @@ cmake.args = ["-G", "Ninja"]
 # The build targets to use when building the project. Empty builds the default target.
 cmake.targets = [ "iode_cython" ]
 
+# Install only the CMake component 'python' (see install(TARGETS iode_cython ...) in
+# pyiode/CMakeLists.txt). Without it, the files installed by the dependencies fetched
+# with FetchContent (e.g. the 600 Eigen3 headers in include/eigen3) end up in the wheel.
+install.components = [ "python" ]
+
 # The wheel will automatically look for Python packages at src/<package_name>, 
 # python/<package_name>, and <package_name>, in that order. 
 # If you want to list packages explicitly, you can. 
@@ -78,7 +83,7 @@ wheel.license-files = ["LICENSE.md"]
 # the source distribution. However, sdist.include and sdist.exclude can be used to 
 # override this behavior
 sdist.include = [ "**/__init__.py", "**/*.pyi", "./iode/tests/data", "./iode/doc" ]
-sdist.exclude = [ "**/*.in", "iode_cython.pyd", "dist", "dist_build" ]
+sdist.exclude = [ "**/*.in", "iode_cython.pyd", "dist", "dist_build", "dist_testPyPI", "*.dbg" ]
 
 # The build directory. Defaults to a temporary directory, but can be set.
 build-dir = "../out/build/python/{wheel_tag}"
