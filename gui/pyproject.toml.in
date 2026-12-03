@@ -44,6 +44,14 @@ iode-gui = "iode_gui.main:start"
 [project.urls]
 Homepage = "${CMAKE_PROJECT_HOMEPAGE_URL}"
 
+[tool.setuptools]
+# The data files of the wheel are only those listed in package-data below.
+# With include-package-data = true (the default), setuptools also takes the
+# files of the sdist (MANIFEST.in) and warns that the data folders without
+# __init__.py (doc, resources/icons, resources/images) are absent from the
+# 'packages' configuration
+include-package-data = false
+
 [tool.setuptools.package-data]
 iode_gui = ["resources/**/*", "doc/*"]
 
