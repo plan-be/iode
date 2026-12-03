@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <ctime>        // for std::time and std::tm
+#include <cstdio>       // for std::snprintf
 #include <cctype>
 #include <numeric>      // for std::accumulate
 #include <sstream>
@@ -470,24 +471,106 @@ inline std::vector<std::string> text_to_lines(const std::string& str, const std:
 }
 
 /**
- *  Formats a double value. Uses SCR_fmt_dbl(). See http://xon.be/scr4/libs1/libs1167.htm.
+ *  Formats a double value with std::snprintf() and a format containing a width
+ *  and a precision given as arguments ('*'), e.g. "%*.*lf".
+ *
+ *  @param [in]         const char* fmt         printf format for one double, with '*' for
+ *                                              the width and the precision
+ *  @param [in]         int         width       minimum width (0 = no padding)
+ *  @param [in]         int         precision   precision (< 0 = default precision of fmt)
+ *  @param [in]         double      value       value to format
+ *  @return std::string formatted value
+ */
+inline std::string printf_double(const char* fmt, int width, int precision, double value)
+{
+    int n = std::snprintf(nullptr, 0, fmt, width, precision, value);
+    if(n <= 0)
+        return "";
+    std::string res(n, '\0');
+    std::snprintf(res.data(), res.size() + 1, fmt, width, precision, value);
+    return res;
+}
+
+/**
+ *  Formats a double value on exactly size characters.
+ *  Same behaviour as the scr4 function SCR_fmt_dbl() (see http://xon.be/scr4/libs1/libs1167.htm):
+ *
+ *    - if value <= -1.0e37 (IODE_NAN): "--"
+ *    - if nb_decimals < 0 or |value| > 1e20: format "%<size>.<min(8, size)>lg"
+ *    - otherwise: format "%<size>.<nb_decimals>lf". If the result is longer than size,
+ *      the trailing '0' (if nb_decimals > 0) and then the trailing '.' are removed.
+ *      If it is still too long, format "%lg"
+ *    - if the result is still longer than size: format "%<size>.<size - 8>le" if size >= 8,
+ *      otherwise format "%lg" and, if still too long, size '*'
+ *    - finally, the result is padded with spaces (or truncated) to size characters
+ *
+ *  @param [in]         double      value          input real value
+ *  @param [in]         int         size           length of the result (a negative value is replaced by 0)
+ *  @param [in]         int         nb_decimals    number of decimal places (< 0 = free format)
+ *  @return std::string formatted value on size characters
+ */
+inline std::string format_double_fixed_width(double value, int size, int nb_decimals)
+{
+    size = std::max(size, 0);
+    std::string res;
+
+    if(!IODE_IS_A_NUMBER(value))
+        res = "--";
+    else
+    {
+        if(value > 1e20 || value < -1e20 || nb_decimals < 0)
+            res = printf_double("%*.*lg", size, std::min(8, size), value);
+        else
+        {
+            res = printf_double("%*.*lf", size, nb_decimals, value);
+            if((int) res.size() > size)
+            {
+                if(nb_decimals > 0)
+                    while((int) res.size() > size && res.back() == '0')
+                        res.pop_back();
+                if((int) res.size() > size && res.back() == '.')
+                    res.pop_back();
+                if((int) res.size() > size)
+                    res = printf_double("%*.*lg", 0, -1, value);
+            }
+        }
+
+        if((int) res.size() > size)
+        {
+            if(size >= 8)
+                res = printf_double("%*.*le", size, size - 8, value);
+            else
+            {
+                res = printf_double("%*.*lg", 0, -1, value);
+                if((int) res.size() > size)
+                    res = std::string(size, '*');
+            }
+        }
+    }
+
+    // pads with spaces or truncates to size characters (same as SCR_pad())
+    res.resize(size, ' ');
+    return res;
+}
+
+/**
+ *  Formats a double value on at most lg characters and removes the spaces.
+ *  See format_double_fixed_width() for the format rules.
  *
  *  @param [in]         double      value          input real value
  *  @param [in]         int         lg             max result string length
- *  @param [in]         int         nb_decimals    number of decimal places
- *  @return std::string formatted value
+ *  @param [in]         int         nb_decimals    number of decimal places (< 0 = free format)
+ *  @return std::string formatted value or "-.-" if value is IODE_NAN
  */
 inline std::string format_double_value(double value, int lg, int nb_decimals)
 {
-    if(IODE_IS_A_NUMBER(value))
-    {
-        std::vector<char> buffer(std::max(lg + 1, 4), '\0');
-        SCR_fmt_dbl(value, (unsigned char*) buffer.data(), lg, nb_decimals);
-        SCR_sqz((unsigned char*) buffer.data());
-        return std::string(buffer.data());
-    }
-    else
+    if(!IODE_IS_A_NUMBER(value))
         return "-.-";
+
+    std::string res = format_double_fixed_width(value, lg, nb_decimals);
+    // removes the spaces (same as SCR_sqz())
+    res.erase(std::remove(res.begin(), res.end(), ' '), res.end());
+    return res;
 }
 
 /**

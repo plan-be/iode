@@ -191,12 +191,28 @@ Format rules of `SCR_long_to_fdate` / `long_to_date`:
 Note that if `current_date_to_long()` fails, it returns 0 and `long_to_date()` then **throws** (scr4
 printed `"00/00/0000"`).
 
+## Number formatting
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `SCR_fmt_dbl(d, txt, size, nb_dec); SCR_sqz(txt);` | `format_double_value(d, size, nb_dec)` (utils.h) | Returns a `std::string` without spaces. **Returns `"-.-"` if `d` is not a number** (`!IODE_IS_A_NUMBER(d)`), where `SCR_fmt_dbl` gives `"--"`: test `IODE_IS_A_NUMBER(d)` first when the caller must keep `"--"` (e.g. `RP_fmt()`) or write its own missing value (e.g. `EXP_NA`). |
+| `SCR_fmt_dbl(d, txt, size, nb_dec)` (without `SCR_sqz`) | `format_double_fixed_width(d, size, nb_dec)` (utils.h) | Exactly the same string as `SCR_fmt_dbl`: padded with spaces (or truncated) to `size` characters, `"--"` if `d <= -1.0e37`. Checked on ~27000 combinations of values, sizes and decimals. A negative `size` is replaced by 0. Unlike `SCR_fmt_dbl` (internal buffers of 80 bytes), there is no limit on `size`. |
+
+Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free format):
+- `nb_dec < 0` or `|d| > 1e20`: `"%<size>.<min(8, size)>lg"`;
+- otherwise `"%<size>.<nb_dec>lf"`; if the result is longer than `size`, the trailing `'0'`
+  (only if `nb_dec > 0`) then the trailing `'.'` are removed, and if it is still too long, `"%lg"`;
+- if the result is still longer than `size`: `"%<size>.<size - 8>le"` if `size >= 8`, otherwise
+  `"%lg"` and, if still too long, `size` `'*'`;
+- the example in the scr4 comment is wrong: `SCR_fmt_dbl(12.3456789, buf, 6, 2)` gives
+  `" 12.35"` (rounded, right-aligned), not `"12.34 "`.
+
 ## No direct equivalent (keep, or ask the user)
 
 These functions have no simple drop-in replacement. Keep them unless the user asks to migrate
 them, and then read their source first:
 
-- number formatting: `SCR_fmt_dbl`, `SCR_fmt_long` (IODE-specific formats).
+- number formatting: `SCR_fmt_long` (for `SCR_fmt_dbl`, see *Number formatting* above).
 - dates and times: `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`
   (for `SCR_current_date` and `SCR_long_to_fdate`, see *Dates* above).
 - code pages: `SCR_OemToAnsi`, `SCR_AnsiToOem`, `SCR_ConvertToUTF8`: see
