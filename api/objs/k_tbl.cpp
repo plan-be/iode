@@ -181,7 +181,11 @@ bool TableCell::print_definition(int nb_columns, const bool title_line) const
 
 TableCell32 TableCell::convert_64_to_32bits()
 {
+    // NOTE: zero all bytes, so no uninitialized memory is written to binary files
+    //       (the pointer field 'content' is read back by old 32-bit versions of IODE 
+    //       (i.e. versions 6 and earlier))
     TableCell32 tc32;
+    memset(&tc32, 0, sizeof(TableCell32));
 
     TableCellType type64 = this->get_type();
     if(type64 == TABLE_CELL_STRING)
@@ -302,7 +306,12 @@ std::size_t hash_value(const TableCell& cell)
 
 TableLine32 TableLine::convert_64_to_32bits()
 {
+    // NOTE: zero all bytes (the pointer field 'cells' and the bit-field 'unused' included).
+    //       Old 32-bit versions of IODE (i.e. versions 6 and earlier) keep the value of 'cells' 
+    //       read from binary files for lines other than CELL and TITLE lines and free it when 
+    //       the table is deleted -> a non-zero value makes IODE 6 crash (access violation).
     TableLine32 tl32;
+    memset(&tl32, 0, sizeof(TableLine32));
 
     tl32.type = (char) this->get_type();
     tl32.graph_type = (char) this->get_graph_type();
@@ -756,7 +765,10 @@ bool Table::print_definition() const
 
 Table32 Table::convert_64_to_32bits()
 {
+    // NOTE: zero all bytes, so no uninitialized memory is written to binary files
+    //       (the pointer field 'lines' included)
     Table32 tbl32;
+    memset(&tbl32, 0, sizeof(Table32));
 
     tbl32.language = (short) this->get_language();
     tbl32.repeat_columns = this->repeat_columns;

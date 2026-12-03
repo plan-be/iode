@@ -682,6 +682,58 @@ TEST_F(TablesTest, LineDate)
     EXPECT_EQ(tbl_ptr->lines[new_pos].get_type(), TABLE_LINE_DATE);
 }
 
+// The 32-bit structs written in binary files (.tbl) must not contain uninitialized memory.
+// Old 32-bit versions of IODE keep the pointer TableLine32::cells read from the file for lines
+// other than CELL and TITLE lines and free it when the table is deleted (access violation).
+TEST_F(TablesTest, Convert64To32BitsNoUninitializedMemory)
+{
+    // GFRPC contains TITLE, CELL, SEP, MODE, FILES and DATE lines
+    std::set<TableLineType> line_types;
+    for(TableLine& line : tbl_ptr->lines)
+        line_types.insert(line.get_type());
+    EXPECT_TRUE(line_types.contains(TABLE_LINE_TITLE));
+    EXPECT_TRUE(line_types.contains(TABLE_LINE_CELL));
+    EXPECT_TRUE(line_types.contains(TABLE_LINE_SEP));
+    EXPECT_TRUE(line_types.contains(TABLE_LINE_MODE));
+    EXPECT_TRUE(line_types.contains(TABLE_LINE_FILES));
+    EXPECT_TRUE(line_types.contains(TABLE_LINE_DATE));
+
+    // table
+    Table32 tbl32 = tbl_ptr->convert_64_to_32bits();
+    EXPECT_EQ(tbl32.lines, 0);
+    EXPECT_EQ(tbl32.nb_lines, (short) tbl_ptr->lines.size());
+    EXPECT_EQ(tbl32.nb_columns, (short) tbl_ptr->nb_columns);
+    EXPECT_EQ(tbl32.divider_line.cells, 0);
+    EXPECT_EQ(tbl32.divider_line.unused, 0);
+    EXPECT_EQ(tbl32.divider_line.pad[0], '\0');
+    for(int k = 0; k < (int) sizeof(tbl32.pad); k++)
+        EXPECT_EQ(tbl32.pad[k], '\0');
+
+    // lines
+    for(int i = 0; i < (int) tbl_ptr->lines.size(); i++)
+    {
+        TableLine& line = tbl_ptr->lines[i];
+        TableLine32 line32 = line.convert_64_to_32bits();
+        EXPECT_EQ(line32.cells, 0) << "line " << i;
+        EXPECT_EQ(line32.type, (char) line.get_type()) << "line " << i;
+        EXPECT_EQ(line32.graph_type, (char) line.get_graph_type()) << "line " << i;
+        EXPECT_EQ(line32.right_axis, line.right_axis ? 1 : 0) << "line " << i;
+        EXPECT_EQ(line32.unused, 0) << "line " << i;
+        EXPECT_EQ(line32.pad[0], '\0') << "line " << i;
+
+        // cells
+        for(int j = 0; j < (int) line.cells.size(); j++)
+        {
+            TableCell& cell = line.cells[j];
+            TableCell32 cell32 = cell.convert_64_to_32bits();
+            EXPECT_TRUE(cell32.content == 0 || cell32.content == 1) << "line " << i << ", cell " << j;
+            EXPECT_EQ(cell32.type, (char) cell.get_type()) << "line " << i << ", cell " << j;
+            EXPECT_EQ(cell32.pad[0], '\0') << "line " << i << ", cell " << j;
+            EXPECT_EQ(cell32.pad[1], '\0') << "line " << i << ", cell " << j;
+        }
+    }
+}
+
 TEST_F(TablesTest, ListCoefficients)
 {
     Table table1 = global_ws_tbl->get("ANAKNFF");    
