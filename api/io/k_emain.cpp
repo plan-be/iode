@@ -130,18 +130,17 @@ static void EXP_set(char* na, char* sep)
 /**
  *  Formats a double value on 20 positions in general format. 
  *  
- *  @see SCR_fmt_dbl()
- *  
- *  @param [in] char*   tmp     formatted val
+ *  @see format_double_value()
+ *
+ *  @param [in] char*   tmp     formatted val (at least 21 bytes)
  *  @param [in] double  val     input value
  */
 void write_value(char* tmp, double val)
 {
-    if(IODE_IS_A_NUMBER(val)) {
-        SCR_fmt_dbl(val, (unsigned char*) tmp, 20, -1);
-        SCR_sqz((unsigned char*) tmp);
-    }
-    else strcpy(tmp, EXP_NA);
+    if(IODE_IS_A_NUMBER(val))
+        strcpy(tmp, format_double_value(val, 20, -1).c_str());
+    else
+        strcpy(tmp, EXP_NA);
 }
 
 

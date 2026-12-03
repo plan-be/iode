@@ -666,15 +666,12 @@ int RP_fmt(std::string& buf, const std::string& format, double value)
         }
     }
 
-    // SCR_fmt_dbl() writes size characters (or "--" for NaN).
-    // Its internal buffers are 80 bytes long => size is limited to 79.
+    // NOTE: format_double_value() returns "-.-" for NaN, RP_fmt() returns "--"
     int size = (value > 0) ? lg : lg + 1;
-    size = std::min(size, 79);
-    std::vector<unsigned char> tmp(size + 3, 0);
-    SCR_fmt_dbl(value, tmp.data(), size, nbdec);
-    buf = std::string((char*) tmp.data());
-    // removes the spaces (same as SCR_sqz())
-    buf.erase(std::remove(buf.begin(), buf.end(), ' '), buf.end());
+    if(IODE_IS_A_NUMBER(value))
+        buf = format_double_value(value, size, nbdec);
+    else
+        buf = "--";
     return 0;
 }
 

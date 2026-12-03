@@ -176,6 +176,37 @@ TEST_F(UtilsTest, longToDate)
     EXPECT_EQ(long_to_date(19901231L, "abc"), "abc");
 }
 
+TEST_F(UtilsTest, formatDoubleValue)
+{
+    // NOTE: the expected results below were checked against the scr4 function SCR_fmt_dbl()
+
+    // fixed width: padded with spaces to size characters
+    EXPECT_EQ(format_double_fixed_width(12.3456789, 6, 2), " 12.35");
+    EXPECT_EQ(format_double_fixed_width(2.0 / 3.0, 12, -1), "  0.66666667");
+    // too long with nb_decimals -> trailing '0' removed
+    EXPECT_EQ(format_double_fixed_width(100.0, 6, 3), "100.00");
+    // too long -> "%lg" -> still too long -> "%<size>.<size - 8>le"
+    EXPECT_EQ(format_double_fixed_width(-12.3456789E10, 8, 2), "  -1e+11");
+    // too long and size < 8 -> '*'
+    EXPECT_EQ(format_double_fixed_width(123456.789, 5, 2), "*****");
+    EXPECT_EQ(format_double_fixed_width(1234.4, 3, 0), "***");
+    // missing value
+    EXPECT_EQ(format_double_fixed_width(IODE_NAN, 6, 2), "--    ");
+    // size 0 or negative
+    EXPECT_EQ(format_double_fixed_width(1.0, 0, 2), "");
+    EXPECT_EQ(format_double_fixed_width(1.0, -5, 2), "");
+
+    // without spaces
+    EXPECT_EQ(format_double_value(12.3456789, 6, 2), "12.35");
+    EXPECT_EQ(format_double_value(2.0 / 3.0, 20, -1), "0.66666667");
+    EXPECT_EQ(format_double_value(-12.3456789E10, 8, 2), "-1e+11");
+    EXPECT_EQ(format_double_value(1e30, 20, -1), "1e+30");
+    EXPECT_EQ(format_double_value(1e-5, 7, -1), "1e-05");
+    EXPECT_EQ(format_double_value(123456.789, 15, 2), "123456.79");
+    EXPECT_EQ(format_double_value(123456.789, 5, 2), "*****");
+    EXPECT_EQ(format_double_value(IODE_NAN, 15, 2), "-.-");
+}
+
 TEST_F(UtilsTest, replaceAll)
 {
     std::string str = "AAAA";
