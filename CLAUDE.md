@@ -63,6 +63,21 @@ Rules for agents:
 The deny list matches command patterns; it is a safety net, not a complete barrier. The policy
 above still applies to actions it does not catch.
 
+## GitHub CLI: read and create issues only
+
+Agents may use the GitHub CLI (`gh`) only to read and create GitHub issues:
+`gh issue list`, `gh issue view`, `gh issue status` and `gh issue create`.
+
+Do **not** run any other `gh` command, in particular:
+- the other top-level commands: `gh pr ...`, `gh repo ...`, `gh api ...`, `gh auth ...`,
+  `gh workflow ...`, `gh run ...`, `gh release ...`, `gh secret ...`, `gh label ...`...
+- the `gh issue` subcommands that change an existing issue: `close`, `comment`, `delete`,
+  `develop`, `edit`, `lock`, `pin`, `reopen`, `transfer`, `unlock`, `unpin`
+- commands added by `gh` extensions.
+
+These rules are **not** enforced by `.claude/settings.json` (only `gh release ...` is denied
+there): follow them anyway. If a task seems to need another `gh` command, stop and ask the user.
+
 ## What IODE is
 
 IODE (*Intégrateur d'Outils de Développements Économétriques*) is econometric modelling software
