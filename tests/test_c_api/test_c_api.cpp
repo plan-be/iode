@@ -1824,6 +1824,48 @@ TEST_F(LegacyAPITest, Tests_IMP_EXP)
     }
 }
 
+TEST_F(LegacyAPITest, Tests_EXP_WKS_Records)
+{
+#ifdef __GNUC__
+    GTEST_SKIP() << "The WKS export is only available with MSVC";
+#else
+    // The integers and doubles of a WKS (Lotus 123) file are stored in little-endian byte order
+    std::string filepath = std::string(output_test_dir) + "test_wks_records.wks";
+    char label[] = "AB";
+    char name[] = "NAME";
+
+    int rc = wks_init((char*) filepath.c_str(), 3, 4);
+    ASSERT_EQ(rc, 0);
+    wks_cwidth(2, 20);
+    wks_value(1.5, 1, 2);
+    wks_value(IODE_NAN, 2, 2);
+    wks_string(label, 1, 300);
+    wks_name(name, 3, 2, 5, 2);
+    wks_end();
+
+    std::vector<unsigned char> expected = {
+        // wks_init(): BOF + RANGE + last col (2) + last row (3)
+        0, 0, 2, 0, 4, 4,   6, 0, 8, 0, 0, 0, 0, 0,   2, 0,   3, 0,
+        // wks_cwidth(): CW + col (1) + width (20)
+        8, 0, 3, 0,   1, 0,   20,
+        // wks_value(1.5): DOUBLE + col (0) + row (1) + 1.5 (0x3FF8000000000000)
+        14, 0, 13, 0, 241,   0, 0,   1, 0,   0, 0, 0, 0, 0, 0, 0xF8, 0x3F,
+        // wks_value(NaN): DOUBLE + col (1) + row (1) + WKS_NAN
+        14, 0, 13, 0, 241,   1, 0,   1, 0,   0, 0, 0, 0, 0, 0, 240, 255,
+        // wks_string("AB"): LABEL with length 9 (= 2 + 7) + col (0) + row (299 = 0x012B) + "'AB\0"
+        15, 0, 9, 0, 245,   0, 0,   0x2B, 0x01,   '\'', 'A', 'B', 0,
+        // wks_name("NAME"): NM + name on 16 bytes + col1 (2) + row1 (1) + col2 (4) + row2 (1)
+        11, 0, 24, 0,   'N', 'A', 'M', 'E', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   2, 0,   1, 0,   4, 0,   1, 0,
+        // wks_end(): EOF
+        1, 0, 0, 0
+    };
+
+    std::ifstream ifs(filepath, std::ios::binary);
+    std::vector<unsigned char> content((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
+    EXPECT_EQ(content, expected);
+#endif
+}
+
 
 TEST_F(LegacyAPITest, Tests_B_IMP_ASCII)
 {
