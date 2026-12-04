@@ -76,12 +76,10 @@
 
 //================================================================================================================= */
 
-#include "api/iode_scr4.h"
-#include "scr4/yy/s_yy.h"     // YYFILE, YY_open(), YY_read()...
-
 #include "api/pch.h"
 #include "api/k_super.h"
 #include "api/objs/objs.h"
+#include "api/utils/yy.h"
 
 #include "api/report/commands/commands.h"
 #include "api/report/undoc/undoc.h"
@@ -119,24 +117,23 @@ int  EV_LINENB = 0,
  */
 int EV_cc_eq(char *eveq, char *endo, char *lec)
 {
-    YYFILE	*yy;
     char	scl[80], word[256];
     int		keyw, ch, var = 0, lag, firsteq = 1, isscl = 0, parlevel = 0;
 
     lec[0] = endo[0] = 0;
     strcpy(scl, "c");
-    yy = YY_open(eveq, 0L, 0, 1);
-    if(yy == 0) return -1;
+    YYTokenizer tok(eveq, YY_MEM);
+    if(!tok.is_open()) return -1;
 
     // Skip spaces
     while(1) {
-        //YY_skip_spaces(yy);
-        keyw = YY_read(yy);
+        //tok.skip_spaces();
+        keyw = tok.read();
         switch(keyw) {
             case YY_EOF:
                 goto fin;
             case YY_WORD:
-                strcpy(word, (char*) yy->yy_text);
+                strcpy(word, tok.string_value().c_str());
                 SCR_upper((unsigned char*) word);
 
                 // D(...) -> d(...)
@@ -160,50 +157,50 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
                 }
 
                 // C(123) -> c_123
-                else if(strcmp((char*) yy->yy_text, "C") == 0) {
-                    YY_skip_spaces(yy);
-                    if(YY_read(yy) != YY_SPECIAL || yy->yy_text[0] != '(') return -1; // Erreur de syntaxe
-                    YY_skip_spaces(yy);
-                    if(YY_read(yy) != YY_LONG) return -1; // Erreur de syntaxe
-                    YY_skip_spaces(yy);
-                    sprintf(lec + strlen(lec), "%s_%d", scl, yy->yy_long);
-                    if(YY_read(yy) != YY_SPECIAL || yy->yy_text[0] != ')') return -1; // Erreur de syntaxe
+                else if(strcmp(tok.string_value().c_str(), "C") == 0) {
+                    tok.skip_spaces();
+                    if(tok.read() != YY_SPECIAL || tok.text()[0] != '(') return -1; // Erreur de syntaxe
+                    tok.skip_spaces();
+                    if(tok.read() != YY_LONG) return -1; // Erreur de syntaxe
+                    tok.skip_spaces();
+                    sprintf(lec + strlen(lec), "%s_%ld", scl, tok.long_value());
+                    if(tok.read() != YY_SPECIAL || tok.text()[0] != ')') return -1; // Erreur de syntaxe
                     var = 0;
                 }
 
                 // VARNAME -> Endo si 1er
                 // VARNAME(1) => varname_1
                 else {
-                    YY_skip_spaces(yy);
+                    tok.skip_spaces();
                     isscl = 0;
-                    if(YY_read(yy) == YY_SPECIAL && yy->yy_text[0] == '(') {
+                    if(tok.read() == YY_SPECIAL && tok.text()[0] == '(') {
                         // NAME(
-                        YY_skip_spaces(yy);
-                        if(YY_read(yy) == YY_LONG) {
+                        tok.skip_spaces();
+                        if(tok.read() == YY_LONG) {
                             // NAME(n => param
                             isscl = 1;
                             if(EV_ISKEEPCOEFS)                                                        // JMP 2017-02-05
-                                sprintf(lec + strlen(lec), "%s_%d", SCR_lower((unsigned char*) word), yy->yy_long);  // JMP 2017-02-05
+                                sprintf(lec + strlen(lec), "%s_%ld", SCR_lower((unsigned char*) word), tok.long_value());  // JMP 2017-02-05
                             else                                                                    // JMP 2017-02-05
                                 sprintf(lec + strlen(lec), "%s", SCR_lower((unsigned char*) word));                  // JMP 2017-02-05
 
-                            YY_skip_spaces(yy);
-                            if(YY_read(yy) != YY_SPECIAL || yy->yy_text[0] != ')') return -1; // Syntax
+                            tok.skip_spaces();
+                            if(tok.read() != YY_SPECIAL || tok.text()[0] != ')') return -1; // Syntax
                         }
-                        else if(U_is_in(yy->yy_text[0], "-+")) {
+                        else if(U_is_in(tok.text()[0], "-+")) {
                             // NAME(+ ou NAME[-
-                            ch = yy->yy_text[0];
-                            YY_skip_spaces(yy);
-                            if(YY_read(yy) != YY_LONG) return -1; // Syntax
-                            lag = yy->yy_long;
+                            ch = tok.text()[0];
+                            tok.skip_spaces();
+                            if(tok.read() != YY_LONG) return -1; // Syntax
+                            lag = (int) tok.long_value();
                             sprintf(lec + strlen(lec), "%s[%c%d]", word, ch, lag);
-                            YY_skip_spaces(yy);
-                            if(YY_read(yy) != YY_SPECIAL || yy->yy_text[0] != ')') return -1;
+                            tok.skip_spaces();
+                            if(tok.read() != YY_SPECIAL || tok.text()[0] != ')') return -1;
                         }
                         else return -1; // syntax
                     }
                     else {
-                        YY_unread(yy);
+                        tok.unread();
                         sprintf(lec + strlen(lec), "%s", word);
                     }
 
@@ -217,19 +214,19 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
                 break;
 
             case YY_SPECIAL :
-                ch = yy->yy_text[0];
+                ch = tok.text()[0];
                 if(ch == '(') {
                     if(var == 1) {
                         // (-n)  => [-n]
-                        YY_skip_spaces(yy);
-                        if(YY_read(yy) != YY_SPECIAL) return -1;
-                        ch = yy->yy_text[0];
+                        tok.skip_spaces();
+                        if(tok.read() != YY_SPECIAL) return -1;
+                        ch = tok.text()[0];
                         if(U_is_in(ch, "-+")) {
-                            YY_skip_spaces(yy);
-                            if(YY_read(yy) != YY_LONG) return -1;
-                            lag = yy->yy_long;
-                            YY_skip_spaces(yy);
-                            if(YY_read(yy) != YY_SPECIAL || yy->yy_text[0] != ')') return -1;
+                            tok.skip_spaces();
+                            if(tok.read() != YY_LONG) return -1;
+                            lag = (int) tok.long_value();
+                            tok.skip_spaces();
+                            if(tok.read() != YY_SPECIAL || tok.text()[0] != ')') return -1;
                             sprintf(lec + strlen(lec), "[%c%d]", ch, lag);
                         }
                         var = 1;
@@ -249,12 +246,12 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
 
                 // @PCH -> grt @TREND -> t
                 else if(ch == '@') {
-                    if(YY_read(yy) != YY_WORD) return -1;
-                    if(strcmp((char*) yy->yy_text, "PCH") == 0) {
+                    if(tok.read() != YY_WORD) return -1;
+                    if(strcmp(tok.string_value().c_str(), "PCH") == 0) {
                         sprintf(lec + strlen(lec), " 0.01 * grt"); // JMP 19/2/2013
                         var = 0;
                     }
-                    else if(strcmp((char*) yy->yy_text, "TREND") == 0) {
+                    else if(strcmp(tok.string_value().c_str(), "TREND") == 0) {
                         sprintf(lec + strlen(lec), " t");
                         var = 1;
                     }
@@ -293,14 +290,13 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
             case YY_LONG:
             case YY_DOUBLE:
             default :
-                strcat(lec, (char*) yy->yy_text);
+                strcat(lec, tok.string_value().c_str());
                 var = 0;
                 break;
         }
     }
 
 fin:
-    YY_close(yy);
     return 0;
 }
 

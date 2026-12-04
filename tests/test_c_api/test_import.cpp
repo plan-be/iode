@@ -218,3 +218,76 @@ TEST_F(ImportTest, MissingFile)
     output = str_output_test_dir + "import_missing.cmt";
     EXPECT_EQ(import(COMMENTS, str_output_test_dir + "missing_file.ac", output, IMPORT_ASCII), -1);
 }
+
+int EV_cc_eq(char *eveq, char *endo, char *lec);
+
+TEST_F(ImportTest, EViewsEquation)
+{
+    // returns "rc|endo|lec"
+    auto cc_eq = [](const std::string& eveq) -> std::string
+    {
+        std::string buf = eveq;
+        char endo[256] = "", lec[4096] = "";
+        int rc = EV_cc_eq(buf.data(), endo, lec);
+        return std::to_string(rc) + "|" + endo + "|" + lec;
+    };
+
+    EXPECT_EQ(cc_eq("D(B_PQVC) = C(1)*D(PQVC) + C(2)*(D2001+D2002) + C(3)*D(B_PQVC(-3))"),
+              "0|B_PQVC|d(B_PQVC) := b_pqvc_1*d(PQVC)+b_pqvc_2*(D2001+D2002)+b_pqvc_3*d(B_PQVC[-3])");
+    EXPECT_EQ(cc_eq("GRO_W = W / W(-1) - 1"), "0|GRO_W|GRO_W := W/W[-1]-1");
+    EXPECT_EQ(cc_eq("xyz = xyz(1) + xyz(2) * exp(abc)"), "0|XYZ|XYZ := xyz+xyz*exp(ABC)");
+    EXPECT_EQ(cc_eq("c = C ( 12 ) + c(3)"), "0|C|C := c_12+c");
+    EXPECT_EQ(cc_eq("A = B ( - 2 ) + @PCH(X) + @TREND"), "0|A|A := B[-2]+ 0.01 * grt(X)+ t");
+    EXPECT_EQ(cc_eq("A = 1.5e-3 + 12345678901 + 42 + .5"), "0|A|A := 1.5E-3+12345678901+42+.5");
+    EXPECT_EQ(cc_eq("ABC_1 = ABC_1(-1) * 2 ; X"), "0|ABC_1|ABC_1 := ABC_1[-1]*2;X");
+    EXPECT_EQ(cc_eq(""), "0||");
+
+    // syntax errors
+    EXPECT_EQ(cc_eq("A = @FOO"), "-1|A|A := ");
+    EXPECT_EQ(cc_eq("A = B(X)"), "-1|A|A := ");
+    EXPECT_EQ(cc_eq("A = (B = C) + 'x"), "-1|A|A := (B=");
+    EXPECT_EQ(cc_eq("A = 1 + C(3"), "-1|A|A := 1+a_3");
+}
+
+TEST_F(ImportTest, EViewsFile)
+{
+    std::string filepath = str_output_test_dir + "eviews.txt";
+    {
+        std::ofstream f(filepath, std::ios::binary);
+        f << "' comment line\n"
+             "Estimation Equation:\n"
+             "=========================\n"
+             "D(B_PQVC) = C(1)*D(PQVC) + C(2)*(D2001+D2002) + C(3)*D(B_PQVC(-3))\n"
+             "\n"
+             "Substituted Coefficients:\n"
+             "=========================\n"
+             "D(B_PQVC) = 0.894661573413*D(PQVC) - 0.0284533462569*(D2001+D2002) + 0.241546373731*D(B_PQVC(-3))\n"
+             "\n"
+             "@IDENTITY gro_w_produz_def  = w_produz_def  / w_produz_def(-1)  - 1\n"
+             "KEEP COEFS:\n"
+             "XYZ = xyz(1) + xyz(2) * EXP(ABC) ' trailing comment\n"
+             "DROP COEFS:\n"
+             "UVW = uvw(1) + @TREND\n";
+    }
+
+    // NOTE: the equations must already exist in the workspace
+    for(const std::string name : { "B_PQVC", "GRO_W_PRODUZ_DEF", "XYZ", "UVW" })
+        global_ws_eqs->add(name, Equation(name, name + " := 0", "LSQ", "", "", "", "", "", false));
+
+    EXPECT_EQ(B_WsImportEviews(filepath), 0);
+    EXPECT_EQ(global_ws_eqs->get_obj_ptr("B_PQVC")->get_lec(),
+              "d(B_PQVC) := b_pqvc_1*d(PQVC)+b_pqvc_2*(D2001+D2002)+b_pqvc_3*d(B_PQVC[-3])");
+    EXPECT_EQ(global_ws_eqs->get_obj_ptr("B_PQVC")->get_comment(),
+              "D(B_PQVC) = C(1)*D(PQVC) + C(2)*(D2001+D2002) + C(3)*D(B_PQVC(-3))");
+    EXPECT_EQ(global_ws_eqs->get_obj_ptr("GRO_W_PRODUZ_DEF")->get_lec(),
+              "GRO_W_PRODUZ_DEF := W_PRODUZ_DEF/W_PRODUZ_DEF[-1]-1");
+    EXPECT_EQ(global_ws_eqs->get_obj_ptr("XYZ")->get_lec(), "XYZ := xyz_1+xyz_2*exp(ABC)");
+    EXPECT_EQ(global_ws_eqs->get_obj_ptr("UVW")->get_lec(), "UVW := uvw+ t");
+    EXPECT_DOUBLE_EQ(global_ws_scl->get_obj_ptr("b_pqvc_1")->value, 0.894662);   // written with "%lf"
+    EXPECT_DOUBLE_EQ(global_ws_scl->get_obj_ptr("b_pqvc_2")->value, -0.028453);
+    EXPECT_DOUBLE_EQ(global_ws_scl->get_obj_ptr("b_pqvc_3")->value, 0.241546);
+
+    global_ws_eqs->clear();
+    global_ws_scl->clear();
+    std::filesystem::remove(filepath);
+}

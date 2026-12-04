@@ -247,8 +247,8 @@ Behaviours kept from YY (check them when migrating a caller):
 `api/ascii` (see `open_ascii()` in `api/ascii/ascii.h`) and `api/io` (the import functions:
 `IMP_InterpretVar()` opens the tokenizer, `ImportVarFromFile::imp_keys` is a
 `std::vector<YYKeyword>`), `api/gsample` (`compile_gsample()`) and `api/lec` (`LecParser::open_all()`
-opens the global `std::unique_ptr<YYTokenizer> L_YY`) are migrated. `api/report/undoc` still uses
-the scr4 YY functions. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected:
+opens the global `std::unique_ptr<YYTokenizer> L_YY`) and `api/report/undoc` (`EV_cc_eq()`) are
+migrated: no file of `api/` uses the scr4 YY functions any more. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected:
 migrate a whole module (the function that opens the stream and every function receiving it) in
 one step.
 
