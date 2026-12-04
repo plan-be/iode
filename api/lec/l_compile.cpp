@@ -482,7 +482,7 @@ int CLEC::analyze_lag()
             }
             
             // apply the lag
-            int lag = L_YY->yy_long;
+            int lag = L_YY->long_value();
             if(op == L_MINUS) 
                 lag = -lag;
             lag_expr(lag);

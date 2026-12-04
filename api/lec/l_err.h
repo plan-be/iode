@@ -1,11 +1,11 @@
 #pragma once
 #include "api/iode_scr4.h"
-#include "scr4/yy/s_yy.h"              // YYKEYS
+#include "api/utils/yy.h"
 
 #include "api/pch.h"
 
 inline int L_errno = 0;             // LEC error number (during compilation)
-inline YYFILE* L_YY = nullptr;      // LEC stream the compiler is reading from
+inline std::unique_ptr<YYTokenizer> L_YY;  // LEC stream the compiler is reading from
 
 enum LecError
 {
@@ -63,5 +63,5 @@ inline std::string L_error()
     if(!L_YY)
         return L_ERR_TEXT[L_errno - 1];
     else
-        return std::string(YY_error(L_YY)) + ":" + L_ERR_TEXT[L_errno - 1];
+        return L_YY->error() + ":" + L_ERR_TEXT[L_errno - 1];
 }

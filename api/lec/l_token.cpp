@@ -75,18 +75,15 @@
  */
 int LecParser::open_all(char* filename, int type)
 {
-    static int sorted = 0;
-
-    YY_CASE_SENSITIVE = 1;
-    if(sorted == 0) 
+    // YY_STDIN: filename is not used (it may be null)
+    std::string input = (filename && type != YY_STDIN) ? filename : "";
+    L_YY = std::make_unique<YYTokenizer>(input, type, L_TABLE);
+    if(!L_YY->is_open())
     {
-        qsort(L_TABLE, sizeof(L_TABLE) / sizeof(YYKEYS), sizeof(YYKEYS), yy_compare);
-        sorted = 1;
-    }
-
-    L_YY = YY_open(filename, L_TABLE, sizeof(L_TABLE) / sizeof(YYKEYS), type);
-    if(L_YY == 0) 
+        L_YY.reset();
         return -1;
+    }
+    L_YY->set_case_sensitive(true);
     return 0;
 }
 
@@ -96,10 +93,7 @@ int LecParser::open_all(char* filename, int type)
  */
 void LecParser::close()
 {
-    if(L_YY == 0) 
-        return;
-    YY_close(L_YY);
-    L_YY = 0;
+    L_YY.reset();
 }
 
 
@@ -117,9 +111,9 @@ void LecParser::close()
  */
 int LecParser::lex()
 {
-    if(L_YY == 0) 
+    if(!L_YY) 
         return YY_EOF;
-    return YY_lex(L_YY);
+    return L_YY->lex();
 }
 
 
@@ -136,9 +130,9 @@ int LecParser::lex()
  */
 int LecParser::read()
 {   
-    if(L_YY == 0) 
+    if(!L_YY) 
         return YY_EOF;
-    return YY_read(L_YY);
+    return L_YY->read();
 }
 
 
@@ -149,7 +143,7 @@ int LecParser::read()
 void LecParser::unread()
 {
     if(L_YY) 
-        YY_unread(L_YY);
+        L_YY->unread();
 }
 
 
@@ -176,7 +170,8 @@ int LecParser::macro()
         return L_errno;
     }
 
-    char* ptr = L_expand((char*) L_YY->yy_text);
+    std::string name = L_YY->string_value();
+    char* ptr = L_expand(name.data());
     if(!ptr)
     {
         L_errno = L_MACRO_ERR;
@@ -184,7 +179,7 @@ int LecParser::macro()
     } 
 
     SCR_replace((unsigned char*) ptr, (unsigned char*) ";", (unsigned char*) ",");
-    YY_record(L_YY, (unsigned char*) ptr);
+    L_YY->record(ptr);
     return 0;
 }
 
@@ -192,29 +187,20 @@ int LecParser::macro()
 /**
  *  Reads characters on the L_YY stream until reaching a single quote (') char or EOF.
  *  read_string() is called after a single quote is read, indicating the beginning of a string.
- *  The string is saved in L_YY (macro L_YY->yy_text).
- *    
- *  @return     int     number of read chars
+ *  As with YY (yy->yy_text), the string is truncated to YY_MAX_STRING_LG chars.
+ *
+ *  @return     std::string     chars read (without the closing quote)
  */
-int LecParser::read_string()
+std::string LecParser::read_string()
 {
-    int i = 0;
-    int ch = 0;
-    while(1) 
+    std::string text;
+    while(1)
     {
-        ch = YY_getc(L_YY);
-        switch(ch) 
-        {
-            case '\'' :
-            case YY_EOF :
-                YY_add_to_text(L_YY, i, 0);
-                YY_add_to_text(L_YY, i + 1, 0);
-                L_YY->yy_lg = i;
-                return i;
-            default :
-                break;
-        }
-        YY_add_to_text(L_YY, i++, ch);
+        int ch = getc();
+        if(ch == '\'' || ch == YY_EOF)
+            return text;
+        if(text.size() < YY_MAX_STRING_LG)
+            text.push_back((char) ch);
     }
 }
 
@@ -226,9 +212,9 @@ int LecParser::read_string()
  */
 int LecParser::getc()
 {
-    if(L_YY == 0) 
+    if(!L_YY) 
         return YY_EOF;
-    return YY_getc(L_YY);
+    return L_YY->get_char();
 }
 
 
@@ -239,16 +225,16 @@ int LecParser::getc()
  */
 void LecParser::ungetc(int ch)
 {
-    if(L_YY == 0) 
+    if(!L_YY) 
         return;
-    YY_ungetc(ch, L_YY);
+    L_YY->unget_char(ch);
 }
 
 
 /** 
  * Reads an integer or a Period on the stream L_YY.
  *
- * After having read a integer on L_YY (stored in L_YY->yy_long), tries to read a Period (yyyyPppp) on the stream L_YY.
+ * After having read a integer on L_YY (stored in L_YY->long_value()), tries to read a Period (yyyyPppp) on the stream L_YY.
  * If the next character is invalid for a Period, unreads it and returns L_LCONST. Otherwise, reads the second part of the Period and
  * return L_PERIOD. 
  *
@@ -264,17 +250,17 @@ int LecParser::get_int(TOKEN& token)
             ch;
     long    l;
 
-    l = L_YY->yy_long;
+    l = L_YY->long_value();
     ch = getc();
     nb_per = get_pos_in_char_array((char*) periodicities.c_str(), toupper(ch));
     if(nb_per < 0) 
     {
         ungetc(ch);
-        token.long_value = L_YY->yy_long;
+        token.long_value = L_YY->long_value();
         return L_LCONST;
     }
 
-    if(read() != YY_LONG || L_Period_NB[nb_per] < L_YY->yy_long || L_YY->yy_long == 0) {
+    if(read() != YY_LONG || L_Period_NB[nb_per] < L_YY->long_value() || L_YY->long_value() == 0) {
         unread();
         L_errno = L_PERIOD_ERR;
         return YY_ERROR;
@@ -286,7 +272,7 @@ int LecParser::get_int(TOKEN& token)
         l+= 1900;
     token.period.year = l;
     token.period.periodicity = toupper(ch);
-    token.period.step = L_YY->yy_long;
+    token.period.step = L_YY->long_value();
 
     return L_PERIOD;
 }
@@ -303,8 +289,8 @@ int LecParser::get_int(TOKEN& token)
  */
 int LecParser::string()
 {
-    read_string();
-    char* ptr = K_expand(VARIABLES, NULL, (char*) L_YY->yy_text, '*');
+    std::string text = read_string();
+    char* ptr = K_expand(VARIABLES, NULL, text.data(), '*');
     if(ptr == 0)
     {
         L_errno = L_MACRO_ERR;
@@ -312,7 +298,7 @@ int LecParser::string()
     } 
     
     SCR_replace((unsigned char*) ptr, (unsigned char*) ";", (unsigned char*) ",");
-    YY_record(L_YY, (unsigned char*) ptr);
+    L_YY->record(ptr);
     SCR_free(ptr);
     return 0;
 }
@@ -324,7 +310,7 @@ int LecParser::string()
  */
 void LecParser::skip()
 {
-    if(L_YY == 0) 
+    if(!L_YY) 
         return;
     
     unread();
@@ -415,16 +401,16 @@ TOKEN LecParser::read_next_token(int& group)
         return token;
     }     
     
-    if(L_YY->yy_text) 
-        SCR_strlcpy((unsigned char*) token.name, L_YY->yy_text, L_MAX_NAME);
-    
-    switch(keyw) 
+    std::string text = L_YY ? L_YY->string_value() : "";
+    SCR_strlcpy((unsigned char*) token.name, (unsigned char*) text.c_str(), L_MAX_NAME);
+
+    switch(keyw)
     {
         case YY_EOF     :
             keyw = YY_EOF;
             break;
         case YY_WORD    :
-            if(is_coefficient((char*) L_YY->yy_text)) 
+            if(is_coefficient(text.data()))
                 keyw = L_COEF;
             else 
                 keyw = L_VAR;
@@ -434,7 +420,7 @@ TOKEN LecParser::read_next_token(int& group)
             break;
         case YY_DOUBLE  :
             keyw = L_DCONST;
-            token.real_value = (float) L_YY->yy_double;
+            token.real_value = (float) L_YY->double_value();
             break;
         default :
             L_errno = L_SYNTAX_ERR;
