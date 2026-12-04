@@ -39,12 +39,12 @@ inline std::vector<std::string> IMP_pat;    // Patterns read in a rule file (// 
 inline int IMP_trace = 0;                   // If not null, saves a trace of the object name modifications
 
 // Keywords recognized by YYTokenizer::lex() in the ASCII and rotated ASCII variable files
-inline const std::vector<YYKeyword> ImportObjsASCII_KEYS = {
+inline const std::vector<TokenKeyword> ImportObjsASCII_KEYS = {
     { "sample",   ASC_SMPL }
 };
 
 // Keywords recognized by YYTokenizer::lex() in the DIF (and Bistel) files
-inline const std::vector<YYKeyword> ImportObjsDIF_KEYS = {
+inline const std::vector<TokenKeyword> ImportObjsDIF_KEYS = {
     { "EOD",           DIF_EOD },
     { "TABLE",         DIF_TABLE },
     { "VECTORS",       DIF_VECTORS },
@@ -60,7 +60,7 @@ inline const std::vector<YYKeyword> ImportObjsDIF_KEYS = {
 // ---- Import Variables ----
 
 struct ImportVarFromFile {
-    std::vector<YYKeyword> imp_keys;                                                // keywords recognized by YYTokenizer::lex()
+    std::vector<TokenKeyword> imp_keys;                                                // keywords recognized by YYTokenizer::lex()
     bool read_variable_implemented = true;                                          // true: read_variable() is used, false: read_numerical_value()
     virtual ~ImportVarFromFile() = default;
     virtual int read_header(YYTokenizer& tok, Sample* smpl) { return 0; }                          // method to read the header of the input file
@@ -215,7 +215,7 @@ inline std::array<std::unique_ptr<ImportVarFromFile>, IODE_NB_IMPORT_FORMATS> im
 
 struct ImportCmtFromFile
 {
-    std::vector<YYKeyword> imp_keys;                                                // keywords recognized by YYTokenizer::lex()
+    std::vector<TokenKeyword> imp_keys;                                                // keywords recognized by YYTokenizer::lex()
     virtual ~ImportCmtFromFile() = default;
     virtual int read_header(char* file, int lang) { return 0; }           // method to open the input file and to read its header
     virtual int read_comment(char* name, char** cmt) { return 0; }                           // method to read full comment
@@ -250,7 +250,7 @@ public:
     int close() override;
 
 private:
-    std::unique_ptr<YYTokenizer> open_file(const std::vector<YYKeyword>& keys, char* name, char* suffix);
+    std::unique_ptr<YYTokenizer> open_file(const std::vector<TokenKeyword>& keys, char* name, char* suffix);
     char* add_ftr(char* cmt, long rubr, int lang);
     int sub_read_header(int lang);
     int DIF_long(YYTokenizer& tok, long* l_val);

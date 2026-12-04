@@ -22,7 +22,7 @@ struct TOKEN
 };
 
 // --- LEC tokens ---
-inline const std::vector<YYKeyword> L_TABLE = 
+inline const std::vector<TokenKeyword> L_TABLE = 
 {
     { "!",            L_NOT },
     { "!=",           L_NE },

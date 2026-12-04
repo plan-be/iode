@@ -20,12 +20,12 @@
  *  If filename is empty or starts with '-', the standard input is read.
  *  
  *  @param [in] filename    const std::string&          name of the file (already trimmed)
- *  @param [in] keywords    std::vector<YYKeyword>      keywords recognized by lex()
+ *  @param [in] keywords    std::vector<TokenKeyword>      keywords recognized by lex()
  *  @return                 std::unique_ptr<YYTokenizer> open tokenizer or nullptr if the file 
  *                                                       cannot be opened
  */
 inline std::unique_ptr<YYTokenizer> open_ascii(const std::string& filename, 
-                                               const std::vector<YYKeyword>& keywords = {})
+                                               const std::vector<TokenKeyword>& keywords = {})
 {
     int type = K_ISFILE(filename.c_str()) ? YY_FILE : YY_STDIN;
     auto tok = std::make_unique<YYTokenizer>(filename, type, keywords);
@@ -40,7 +40,7 @@ inline std::unique_ptr<YYTokenizer> open_ascii(const std::string& filename,
 /**
  * Keywords recognized by YYTokenizer::lex() in a Tables ascii file (.at).
  */
-inline const std::vector<YYKeyword> TABLE_KEYWORDS = {
+inline const std::vector<TokenKeyword> TABLE_KEYWORDS = {
     { "BOLD",         TABLE_CELL_BOLD },
     { "UNDERLINE",    TABLE_CELL_UNDERLINE },
     { "CENTER",       TABLE_CELL_CENTER },
@@ -85,6 +85,6 @@ inline const std::vector<YYKeyword> TABLE_KEYWORDS = {
 /**
  * Keywords recognized by YYTokenizer::lex() in a Variables ascii file (.av).
  */
-inline const std::vector<YYKeyword> VARIABLE_KEYWORDS = {
+inline const std::vector<TokenKeyword> VARIABLE_KEYWORDS = {
     { "sample",       SMPL }
 };

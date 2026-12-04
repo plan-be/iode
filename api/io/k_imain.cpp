@@ -23,7 +23,7 @@
  *  import procedure for each specific input format. It is defined in iode.h.
  *       
  *     typedef struct _impdef_ {
- *         std::vector<YYKeyword> imp_keys;  // keywords recognized by YYTokenizer::lex()
+ *         std::vector<TokenKeyword> imp_keys;  // keywords recognized by YYTokenizer::lex()
  *         int     (*read_header)();     // Pointer to the fn to open the input file and to read its header
  *         int     (*read_variable)();    // Pointer to the fn to read full variable (i.e. a name + a series of values)
  *         int     (*read_numerical_value)();   // Pointer to the fn to read a single numerical value (a double)

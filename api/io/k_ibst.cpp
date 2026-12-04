@@ -100,7 +100,7 @@ int ImportObjsBST::read_numerical_value(YYTokenizer& tok, char* name, int* shift
  *
  *  @return std::unique_ptr<YYTokenizer>    open tokenizer or nullptr if the file cannot be opened
  */
-std::unique_ptr<YYTokenizer> ImportCommentsBST::open_file(const std::vector<YYKeyword>& keys, char* name, char* suffix)
+std::unique_ptr<YYTokenizer> ImportCommentsBST::open_file(const std::vector<TokenKeyword>& keys, char* name, char* suffix)
 {
     std::string filename = std::string(name) + std::string(suffix);
     auto tok = std::make_unique<YYTokenizer>(filename, YY_FILE, keys);
