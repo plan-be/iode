@@ -29,6 +29,13 @@ struct YYKeyword
 std::vector<YYKeyword> yykeys_to_keywords(const YYKEYS* table, int size);
 
 
+// Deleter of a std::unique_ptr<std::FILE, FileCloser>: closes the file
+struct FileCloser
+{
+    void operator()(std::FILE* fd) const { if(fd) std::fclose(fd); }
+};
+
+
 /**
  *  C++ replacement of the scr4 YY lexer (YYFILE + YY_open(), YY_lex(), YY_read(), YY_unread(),
  *  YY_getc(), YY_error()...).
@@ -60,11 +67,6 @@ std::vector<YYKeyword> yykeys_to_keywords(const YYKEYS* table, int size);
  */
 class YYTokenizer
 {
-    struct FileCloser
-    {
-        void operator()(std::FILE* fd) const { if(fd) std::fclose(fd); }
-    };
-
     // One input source. #include pushes a new source on the stack.
     struct Source
     {
@@ -149,9 +151,11 @@ public:
     }
 
     // file being read (yy->yy_fd), nullptr if the input is a string (YY_MEM) or stdin (YY_STDIN).
-    // The tokenizer does not read ahead: a caller can read the file directly (e.g. with fgets())
-    // as long as it does not mix these reads with the tokenizer functions.
-    std::FILE* file() const { return current().fd.get(); }
+    // The ownership of the file is transferred to the caller, who can then read it directly
+    // (e.g. with fgets()) and closes it by resetting the returned pointer. The tokenizer does
+    // not buffer the file, but the char that ended the last token was already read (as with
+    // YY). The tokenizer no longer reads the file afterwards: its next reads return EOF.
+    std::unique_ptr<std::FILE, FileCloser> file() { return std::move(current().fd); }
 
     // position of the last token read, as "file[line;col]", "(string)[pos]" or "(stdin)[line;col]"
     std::string error() const;                         // YY_error()

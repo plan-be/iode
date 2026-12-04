@@ -85,7 +85,7 @@ int ImportObjsTXT::read_numerical_value(YYTokenizer& tok, char* name, int* shift
     std::vector<std::string> tbl;
 
     while(1) {
-        if(fgets(buf, 256, TXT_fd) == NULL)  return -1;
+        if(fgets(buf, 256, TXT_fd.get()) == NULL)  return -1;
         tbl = split_skip_empty(std::string(buf), "; ");
         if(tbl.size() != 6)
             continue;
@@ -108,8 +108,8 @@ int ImportObjsTXT::read_numerical_value(YYTokenizer& tok, char* name, int* shift
 int ImportCommentsTXT::read_header(char* file, int lang)
 {
     SCR_strip((unsigned char*) file);
-    TXT_fd = fopen(file, "r");
-    if(TXT_fd == NULL) return -1;
+    TXT_fd.reset(fopen(file, "r"));
+    if(!TXT_fd) return -1;
 
 //  switch(lang) {
 //      case 0 : TXT_lang = 4; break; /* English */
@@ -126,7 +126,7 @@ int ImportCommentsTXT::read_comment(char* name, char** cmt)
     char    buf[1025];
     int     len;
 
-    if(fgets(buf, 1024, TXT_fd) == NULL)  return -1;
+    if(fgets(buf, 1024, TXT_fd.get()) == NULL)  return -1;
     std::vector<std::string> tbl = split_skip_empty(std::string(buf), ";");
     if(tbl.size() < 7)
         return -1;
@@ -148,7 +148,6 @@ int ImportCommentsTXT::read_comment(char* name, char** cmt)
 
 int ImportCommentsTXT::close()
 {
-    fclose(TXT_fd);
-    TXT_fd = NULL;
+    TXT_fd.reset();
     return 0;
 }

@@ -183,7 +183,7 @@ private:
 
 class ImportObjsTXT : public ImportVarFromFile 
 {
-    FILE*   TXT_fd = NULL;
+    std::unique_ptr<std::FILE, FileCloser> TXT_fd;
     Sample  TXT_smpl;
     char    TXT_freq = 0;
     int     TXT_nbper = 0;
@@ -193,6 +193,7 @@ public:
     ImportObjsTXT() { read_variable_implemented = false; }
     int read_header(YYTokenizer& tok, Sample* smpl) override;
     int read_numerical_value(YYTokenizer& tok, char* iname, int* shift, double* value) override;
+    int close(void) override { TXT_fd.reset(); return 0; }
 
 private:
     int read_value(char* date, int* shift, char* tval, double* dval);
@@ -268,7 +269,7 @@ public:
 
 class ImportCommentsTXT : public ImportCmtFromFile 
 {
-    FILE*   TXT_fd = NULL;
+    std::unique_ptr<std::FILE, FileCloser> TXT_fd;
     Sample  TXT_smpl;
     char    TXT_freq = 0;
     int     TXT_nbper = 0;
