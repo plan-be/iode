@@ -90,8 +90,15 @@ bool YYTokenizer::open_source(Source& src, const std::string& input, int input_t
     {
         case YY_FILE:
             src.name = input;
-            src.fd.reset(std::fopen(input.c_str(), "r"));
+        {
+            // a shared_ptr without the FileCloser deleter would call delete on the FILE*
+            std::FILE* fp = std::fopen(input.c_str(), "r");
+            if(fp)
+                src.fd.reset(fp, FileCloser());
+            else
+                src.fd.reset();
             return src.fd != nullptr;
+        }
         case YY_MEM:
             // YY stopped at the first '\0'
             src.mem = std::string(input.c_str());

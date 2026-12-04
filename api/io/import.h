@@ -183,7 +183,7 @@ private:
 
 class ImportObjsTXT : public ImportVarFromFile 
 {
-    std::unique_ptr<std::FILE, FileCloser> TXT_fd;
+    std::shared_ptr<std::FILE> TXT_fd;          // shared with the tokenizer (YYTokenizer::file())
     Sample  TXT_smpl;
     char    TXT_freq = 0;
     int     TXT_nbper = 0;

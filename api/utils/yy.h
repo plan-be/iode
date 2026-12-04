@@ -29,7 +29,9 @@ struct YYKeyword
 std::vector<YYKeyword> yykeys_to_keywords(const YYKEYS* table, int size);
 
 
-// Deleter of a std::unique_ptr<std::FILE, FileCloser>: closes the file
+// Deleter of a std::FILE smart pointer: closes the file.
+//   std::unique_ptr<std::FILE, FileCloser> fd(fp);
+//   std::shared_ptr<std::FILE> fd(fp, FileCloser());
 struct FileCloser
 {
     void operator()(std::FILE* fd) const { if(fd) std::fclose(fd); }
@@ -72,7 +74,7 @@ class YYTokenizer
     {
         int         input_type = YY_FILE;    // YY_FILE, YY_MEM or YY_STDIN
         std::string name;                    // filename (YY_FILE)
-        std::unique_ptr<std::FILE, FileCloser> fd;
+        std::shared_ptr<std::FILE> fd;       // created with the deleter FileCloser
         std::string mem;                     // text (YY_MEM)
         size_t      cpos = 0;                // current position in mem
         int         c_line = 1;              // current line
@@ -151,11 +153,12 @@ public:
     }
 
     // file being read (yy->yy_fd), nullptr if the input is a string (YY_MEM) or stdin (YY_STDIN).
-    // The ownership of the file is transferred to the caller, who can then read it directly
-    // (e.g. with fgets()) and closes it by resetting the returned pointer. The tokenizer does
-    // not buffer the file, but the char that ended the last token was already read (as with
-    // YY). The tokenizer no longer reads the file afterwards: its next reads return EOF.
-    std::unique_ptr<std::FILE, FileCloser> file() { return std::move(current().fd); }
+    // The ownership of the file is shared with the caller, who can read it directly (e.g. with
+    // fgets()): the file is closed when the tokenizer and every copy of the returned pointer are
+    // destroyed (or reset). The tokenizer does not buffer the file, but the char that ended the
+    // last token was already read (as with YY). Do not mix direct reads with the tokenizer
+    // functions.
+    std::shared_ptr<std::FILE> file() const { return current().fd; }
 
     // position of the last token read, as "file[line;col]", "(string)[pos]" or "(stdin)[line;col]"
     std::string error() const;                         // YY_error()
