@@ -35,7 +35,7 @@ static int read_lst(KDBLists& kdb, Tokenizer& tok, const std::string& name)
 {
     /* READ A STRING */
     std::string lst;
-    if(tok.lex() == YY_STRING)  
+    if(tok.lex() == TOKEN_STRING)  
         lst = wrap_text(tok.string_value(), 60);
     else 
         tok.unread();
@@ -44,7 +44,7 @@ static int read_lst(KDBLists& kdb, Tokenizer& tok, const std::string& name)
     while(1) 
     {
         int keyw = tok.lex();
-        if(keyw == YY_WORD || keyw == YY_EOF) 
+        if(keyw == TOKEN_WORD || keyw == TOKEN_EOF) 
             break;
     }
     tok.unread();
@@ -115,7 +115,7 @@ bool KDBLists::load_asc(const std::string& filename)
     {
         switch(tok->lex()) 
         {
-            case YY_EOF :
+            case TOKEN_EOF :
             {
                 if(cmpt) 
                 {
@@ -124,7 +124,7 @@ bool KDBLists::load_asc(const std::string& filename)
                 }
                 return true;
             }
-            case YY_WORD :
+            case TOKEN_WORD :
             {
                 std::string name = tok->object_name();
                 kmsg("Reading object %d : %s", cmpt+1, name.c_str());

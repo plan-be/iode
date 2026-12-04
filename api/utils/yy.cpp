@@ -7,8 +7,6 @@
  * (see http://www.xon.be/scr4/libs1/libs157.htm). Its methods read_real(), read_long(), read_str(),
  * read_per(), read_smpl() and read_align() replace the functions K_read_*().
  */
-#include "api/iode_scr4.h"
-
 #include "api/pch.h"
 #include "api/k_super.h"
 #include "api/objs/tables.h"
@@ -40,24 +38,24 @@ static bool yy_is_digit(int ch)
 // letter (CP850 accented letters included), digit or '_'
 static bool yy_is_word_char(int ch)
 {
-    return ch != YY_EOF && (SCR_is_alpha(ch) || yy_is_digit(ch) || ch == '_');
+    return ch != TOKEN_EOF && (SCR_is_alpha(ch) || yy_is_digit(ch) || ch == '_');
 }
 
 /**
- *  Opens a file (YY_FILE), a string (YY_MEM) or the standard input (YY_STDIN) for reading.
+ *  Opens a file (TOKEN_FILE), a string (TOKEN_MEM) or the standard input (TOKEN_STDIN) for reading.
  *  Equivalent of YY_open().
  *
- *  @param [in] input       const std::string&  filename (YY_FILE) or text to read (YY_MEM)
- *  @param [in] input_type  int                 YY_FILE, YY_MEM or YY_STDIN
+ *  @param [in] input       const std::string&  filename (TOKEN_FILE) or text to read (TOKEN_MEM)
+ *  @param [in] input_type  int                 TOKEN_FILE, TOKEN_MEM or TOKEN_STDIN
  *  @param [in] keywords    vector<TokenKeyword>   keywords recognized by lex()
  *
- *  @note If the file cannot be opened, is_open() returns false and every read returns YY_EOF.
- *  @throw std::invalid_argument if input_type is not YY_FILE, YY_MEM or YY_STDIN
+ *  @note If the file cannot be opened, is_open() returns false and every read returns TOKEN_EOF.
+ *  @throw std::invalid_argument if input_type is not TOKEN_FILE, TOKEN_MEM or TOKEN_STDIN
  */
 Tokenizer::Tokenizer(const std::string& input, int input_type,
                          const std::vector<TokenKeyword>& keywords) : keywords(keywords)
 {
-    if(input_type != YY_FILE && input_type != YY_MEM && input_type != YY_STDIN)
+    if(input_type != TOKEN_FILE && input_type != TOKEN_MEM && input_type != TOKEN_STDIN)
         throw std::invalid_argument("Tokenizer: illegal input type " + std::to_string(input_type));
 
     // lex() searches the keywords by binary search (YY: the caller had to sort the table)
@@ -73,7 +71,7 @@ bool Tokenizer::open_source(Source& src, const std::string& input, int input_typ
     src.input_type = input_type;
     switch(input_type)
     {
-        case YY_FILE:
+        case TOKEN_FILE:
             src.name = input;
         {
             // a shared_ptr without the FileCloser deleter would call delete on the FILE*
@@ -84,7 +82,7 @@ bool Tokenizer::open_source(Source& src, const std::string& input, int input_typ
                 src.fd.reset();
             return src.fd != nullptr;
         }
-        case YY_MEM:
+        case TOKEN_MEM:
             // YY stopped at the first '\0'
             src.mem = std::string(input.c_str());
             return true;
@@ -103,9 +101,9 @@ std::string Tokenizer::error() const
     const Source& src = current();
     switch(src.input_type)
     {
-        case YY_FILE:
+        case TOKEN_FILE:
             return src.name + "[" + std::to_string(src.line) + ";" + std::to_string(src.col) + "]";
-        case YY_MEM:
+        case TOKEN_MEM:
             return "(string)[" + std::to_string(src.cpos) + "]";
         default:
             return "(stdin)[" + std::to_string(src.line) + ";" + std::to_string(src.col) + "]";
@@ -117,9 +115,9 @@ int Tokenizer::raw_getc()
     Source& src = current();
     switch(src.input_type)
     {
-        case YY_FILE:
+        case TOKEN_FILE:
             return src.fd ? std::fgetc(src.fd.get()) : EOF;
-        case YY_MEM:
+        case TOKEN_MEM:
             if(src.cpos >= src.mem.size())
                 return EOF;
             return (unsigned char) src.mem[src.cpos++];
@@ -136,7 +134,7 @@ int Tokenizer::raw_getc()
  *    - '\r' and '\032' are skipped,
  *    - the current line and column are updated.
  *
- *  @return int     next character (0-255) or YY_EOF
+ *  @return int     next character (0-255) or TOKEN_EOF
  */
 int Tokenizer::get_char()
 {
@@ -180,7 +178,7 @@ int Tokenizer::get_char()
             case '\r':
                 continue;
             case EOF:
-                return YY_EOF;
+                return TOKEN_EOF;
             default:
                 src.c_col++;
                 return ch;
@@ -225,11 +223,11 @@ int Tokenizer::record(std::string_view txt)
 
 /**
  *  Puts back a character: it will be the next one read. Equivalent of YY_ungetc().
- *  YY_EOF and '\0' are ignored.
+ *  TOKEN_EOF and '\0' are ignored.
  */
 void Tokenizer::unget_char(int ch)
 {
-    if(ch == YY_EOF)
+    if(ch == TOKEN_EOF)
         return;
     char c = (char) ch;
     record(std::string_view(&c, 1));
@@ -243,7 +241,7 @@ void Tokenizer::skip_spaces()
     int ch;
     do ch = get_char();
     while(yy_is_space(ch));
-    if(ch != YY_EOF)
+    if(ch != TOKEN_EOF)
         unget_char(ch);
 }
 
@@ -256,7 +254,7 @@ void Tokenizer::skip_to_char(int c)
     while(true)
     {
         int ch = get_char();
-        if(ch == YY_EOF || ch == c)
+        if(ch == TOKEN_EOF || ch == c)
             return;
     }
 }
@@ -265,7 +263,7 @@ void Tokenizer::skip_to_char(int c)
  *  Reads the text up to the character c (excluded) or the end of the input.
  *  The text read is available in text(). Equivalent of YY_read_to_char().
  *
- *  @return int     last character read (c or YY_EOF)
+ *  @return int     last character read (c or TOKEN_EOF)
  */
 int Tokenizer::read_to_char(int c)
 {
@@ -277,7 +275,7 @@ int Tokenizer::read_to_char(int c)
  *  Reads the text up to one of the characters of chars (excluded) or the end of the input.
  *  The text read is available in text(). Equivalent of YY_read_to_chars().
  *
- *  @return int     last character read (one of chars or YY_EOF)
+ *  @return int     last character read (one of chars or TOKEN_EOF)
  */
 int Tokenizer::read_to_chars(std::string_view chars)
 {
@@ -291,7 +289,7 @@ int Tokenizer::read_to_chars(std::string_view chars)
     while(true)
     {
         int ch = get_char();
-        if(ch == YY_EOF || chars.find((char) ch) != std::string_view::npos)
+        if(ch == TOKEN_EOF || chars.find((char) ch) != std::string_view::npos)
             return ch;
         add_to_text(ch);
     }
@@ -317,10 +315,10 @@ void Tokenizer::read_comment()
     {
         int ch;
         do ch = get_char();
-        while(ch != '*' && ch != YY_EOF);
-        if(ch == YY_EOF)
+        while(ch != '*' && ch != TOKEN_EOF);
+        if(ch == TOKEN_EOF)
         {
-            m_type = YY_EOF;
+            m_type = TOKEN_EOF;
             return;
         }
         ch = get_char();
@@ -328,7 +326,7 @@ void Tokenizer::read_comment()
             break;
         unget_char(ch);
     }
-    m_type = YY_COMMENT;
+    m_type = TOKEN_COMMENT;
 }
 
 // Reads a word (letters, digits and '_'). Returns its length.
@@ -341,7 +339,7 @@ int Tokenizer::read_word()
         int ch = get_char();
         if(!yy_is_word_char(ch))
         {
-            if(ch != YY_EOF)
+            if(ch != TOKEN_EOF)
                 unget_char(ch);
             return (int) m_text.size();
         }
@@ -356,7 +354,7 @@ int Tokenizer::read_control()
     if(ch == '[') return 033;
     if(ch >= 'A' && ch <= 'Z') return ch - 'A' + 1;
     if(ch >= 'a' && ch <= 'z') return ch - 'a' + 1;
-    if(ch != YY_EOF)
+    if(ch != TOKEN_EOF)
         unget_char(ch);
     return '^';
 }
@@ -370,7 +368,7 @@ int Tokenizer::read_escape()
     int ch = get_char();
     switch(ch)
     {
-        case YY_EOF: return YY_EOF;
+        case TOKEN_EOF: return TOKEN_EOF;
         case '\'':   return '\'';
         case '\"':   return '\"';
         case '\\':   return '\\';
@@ -387,7 +385,7 @@ int Tokenizer::read_escape()
             for(int i = 0; i < 2; i++)
             {
                 int c = get_char();
-                if(c == YY_EOF) return YY_EOF;
+                if(c == TOKEN_EOF) return TOKEN_EOF;
                 buf[i] = (char) c;
             }
             // same computation as U_hex_to_dec() (only 0-9 and A-F are correct)
@@ -405,7 +403,7 @@ int Tokenizer::read_escape()
             for(int i = 0; i < 3; i++)
             {
                 int c = get_char();
-                if(c == YY_EOF) return YY_EOF;
+                if(c == TOKEN_EOF) return TOKEN_EOF;
                 buf[i] = (char) c;
             }
             return std::atoi(buf);
@@ -415,7 +413,7 @@ int Tokenizer::read_escape()
             for(int i = 1; i < 3; i++)
             {
                 int c = get_char();
-                if(c == YY_EOF) return YY_EOF;
+                if(c == TOKEN_EOF) return TOKEN_EOF;
                 buf[i] = (char) c;
             }
             // same computation as U_octal_to_dec()
@@ -445,7 +443,7 @@ void Tokenizer::read_letter()
         m_text.push_back((char) ch);
 
     do ch = get_char();
-    while(ch != '\'' && ch != YY_EOF);
+    while(ch != '\'' && ch != TOKEN_EOF);
 }
 
 // Reads a string up to the char quote (first quote already read)
@@ -460,7 +458,7 @@ void Tokenizer::read_string(int quote)
             ch = read_escape();
         else if(ch == '^')
             ch = read_control();
-        else if(ch == quote || ch == YY_EOF)
+        else if(ch == quote || ch == TOKEN_EOF)
             return;
         add_to_text(ch);
     }
@@ -506,7 +504,7 @@ int Tokenizer::read_num(bool dbl)
             dbl = true;
             continue;
         }
-        if(ch != YY_EOF)
+        if(ch != TOKEN_EOF)
             unget_char(ch);
         break;
     }
@@ -514,7 +512,7 @@ int Tokenizer::read_num(bool dbl)
     if(!dbl && m_text.size() < 10)
     {
         m_long = std::strtol(m_text.c_str(), nullptr, 10);
-        m_type = YY_LONG;
+        m_type = TOKEN_LONG;
     }
     else
     {
@@ -528,7 +526,7 @@ int Tokenizer::read_num(bool dbl)
         else if(ec != std::errc())
             value = 0.0;
         m_double = value;
-        m_type = YY_DOUBLE;
+        m_type = TOKEN_DOUBLE;
     }
     return m_type;
 }
@@ -561,7 +559,7 @@ int Tokenizer::define()
     while(true)
     {
         int c = get_char();
-        if(c == '\n' || c == YY_EOF)
+        if(c == '\n' || c == TOKEN_EOF)
             break;
         if(c == ' ' || c == '\t')
             continue;
@@ -619,20 +617,20 @@ int Tokenizer::include()
     skip_spaces();
     int ch = get_char();
     if(ch != YY_STRING_DELIMITER && ch != YY_CHAR_DELIMITER)
-        return YY_ERROR;
+        return TOKEN_ERROR;
     read_string(ch);
     std::string filename(m_text.c_str());
     if(m_text.empty())
-        return YY_ERROR;
+        return TOKEN_ERROR;
     skip_to_eol();
 
     std::filesystem::path path(filename);
-    if(current().input_type == YY_FILE)
+    if(current().input_type == TOKEN_FILE)
         path = std::filesystem::path(current().name).parent_path() / path;
 
     Source src;
-    if(!open_source(src, path.string(), YY_FILE))
-        return YY_ERROR;
+    if(!open_source(src, path.string(), TOKEN_FILE))
+        return TOKEN_ERROR;
     sources.push_back(std::move(src));
     return 0;
 }
@@ -642,9 +640,9 @@ int Tokenizer::include()
  *
  *  The value of the token is available in text(), long_value() or double_value().
  *
- *  @return int     YY_EOF, YY_LONG, YY_DOUBLE, YY_STRING, YY_LETTER, YY_WORD, YY_SPECIAL,
- *                  YY_COMMENT, YY_UNKNOWN (#else or #endif without #ifdef) or
- *                  YY_ERROR (unknown or incorrect directive)
+ *  @return int     TOKEN_EOF, TOKEN_LONG, TOKEN_DOUBLE, TOKEN_STRING, TOKEN_LETTER, TOKEN_WORD, TOKEN_SPECIAL,
+ *                  TOKEN_COMMENT, TOKEN_UNKNOWN (#else or #endif without #ifdef) or
+ *                  TOKEN_ERROR (unknown or incorrect directive)
  */
 int Tokenizer::read()
 {
@@ -673,10 +671,10 @@ int Tokenizer::read()
             if(ch1 == '/' && double_slash_comments)
             {
                 skip_to_eol();
-                m_type = YY_COMMENT;
+                m_type = TOKEN_COMMENT;
                 return m_type;
             }
-            if(ch1 != YY_EOF)
+            if(ch1 != TOKEN_EOF)
                 unget_char(ch1);
         }
 
@@ -684,71 +682,71 @@ int Tokenizer::read()
         {
             case YY_STRING_DELIMITER:
                 read_string(ch);
-                m_type = YY_STRING;
+                m_type = TOKEN_STRING;
                 return m_type;
 
             case '\'':
                 read_letter();
-                m_type = YY_LETTER;
+                m_type = TOKEN_LETTER;
                 return m_type;
 
             case '$':
                 if(find_def() == 0)
                     continue;
                 m_text = "$";
-                m_type = YY_SPECIAL;
+                m_type = TOKEN_SPECIAL;
                 return m_type;
 
             case '#':
                 read_word();
                 if(m_text == "include")
                 {
-                    if(include() != 0) return YY_ERROR;
+                    if(include() != 0) return TOKEN_ERROR;
                     continue;
                 }
                 if(m_text == "define")
                 {
-                    if(define() != 0) return YY_ERROR;
+                    if(define() != 0) return TOKEN_ERROR;
                     continue;
                 }
                 if(m_text == "ifdef")
                 {
-                    if(ifdef(true) != 0) return YY_ERROR;
+                    if(ifdef(true) != 0) return TOKEN_ERROR;
                     continue;
                 }
                 if(m_text == "ifndef")
                 {
-                    if(ifdef(false) != 0) return YY_ERROR;
+                    if(ifdef(false) != 0) return TOKEN_ERROR;
                     continue;
                 }
                 if(m_text == "endif")
                 {
-                    if(current().nb_if < 1) return YY_UNKNOWN;
+                    if(current().nb_if < 1) return TOKEN_UNKNOWN;
                     current().nb_if--;
-                    return YY_COMMENT;
+                    return TOKEN_COMMENT;
                 }
                 if(m_text == "else")
                 {
-                    if(current().nb_if < 1) return YY_UNKNOWN;
-                    if(find_end_else() != 0) return YY_UNKNOWN;
-                    return YY_COMMENT;
+                    if(current().nb_if < 1) return TOKEN_UNKNOWN;
+                    if(find_end_else() != 0) return TOKEN_UNKNOWN;
+                    return TOKEN_COMMENT;
                 }
                 if(m_text == "debug")
                 {
                     std::fprintf(stderr, "%s : debug\n", error().c_str());
                     skip_to_eol();
-                    return YY_COMMENT;
+                    return TOKEN_COMMENT;
                 }
-                return YY_ERROR;
+                return TOKEN_ERROR;
 
-            case YY_EOF:
+            case TOKEN_EOF:
                 // end of an included file: continue with the including file
                 if(sources.size() > 1)
                 {
                     sources.pop_back();
                     continue;
                 }
-                m_type = YY_EOF;
+                m_type = TOKEN_EOF;
                 return m_type;
 
             default:
@@ -762,14 +760,14 @@ int Tokenizer::read()
                 {
                     unget_char(ch);
                     read_word();
-                    m_type = YY_WORD;
+                    m_type = TOKEN_WORD;
                     return m_type;
                 }
 
                 m_text.clear();
                 if((char) ch != '\0')
                     m_text.push_back((char) ch);
-                m_type = YY_SPECIAL;
+                m_type = TOKEN_SPECIAL;
                 if(ch == '.')
                 {
                     int next = get_char();
@@ -842,26 +840,26 @@ int Tokenizer::lex()
         int type = read();
         switch(type)
         {
-            case YY_COMMENT:
+            case TOKEN_COMMENT:
                 continue;
 
-            case YY_WORD:
+            case TOKEN_WORD:
             {
                 if(!case_sensitive)
                     for(char& c : m_text)
                         c = (char) SCR_upper_char((unsigned char) c);
                 if(keywords.empty())
-                    return YY_WORD;
+                    return TOKEN_WORD;
                 int found = find_string();
-                return (found < 0) ? YY_WORD : found;
+                return (found < 0) ? TOKEN_WORD : found;
             }
 
-            case YY_SPECIAL:
+            case TOKEN_SPECIAL:
             {
                 if(keywords.empty())
-                    return YY_SPECIAL;
+                    return TOKEN_SPECIAL;
                 int found = find_oper();
-                return (found < 0) ? YY_SPECIAL : found;
+                return (found < 0) ? TOKEN_SPECIAL : found;
             }
 
             default:
@@ -892,12 +890,12 @@ double Tokenizer::read_real()
     {
         switch(lex())
         {
-            case YY_DOUBLE:
+            case TOKEN_DOUBLE:
                 return minus * double_value();
-            case YY_LONG:
+            case TOKEN_LONG:
                 return (double) (minus * long_value());
             case TABLE_ASCII_BREAK:
-            case YY_SPECIAL:
+            case TOKEN_SPECIAL:
                 if(text().c_str()[0] == '-')
                 {
                     minus = -1;
@@ -906,7 +904,7 @@ double Tokenizer::read_real()
                 if(text().c_str()[0] != '/' && text().c_str()[0] != '.')
                     unread();
                 return IODE_NAN;
-            case YY_WORD:
+            case TOKEN_WORD:
                 if(text() != "na")
                     unread();
                 return IODE_NAN;
@@ -931,9 +929,9 @@ long Tokenizer::read_long()
     {
         switch(lex())
         {
-            case YY_LONG:
+            case TOKEN_LONG:
                 return minus * long_value();
-            case YY_SPECIAL:
+            case TOKEN_SPECIAL:
                 if(text().c_str()[0] == '-')
                 {
                     minus = -1;
@@ -958,13 +956,13 @@ long Tokenizer::read_long()
  *  (the token is not rewound).
  *
  *  To distinguish an empty string token ("") from a token which is not a string,
- *  check type() (YY_STRING or not) after the call.
+ *  check type() (TOKEN_STRING or not) after the call.
  *
  *  @return                 std::string     the string or "" if the token is not a string
  */
 std::string Tokenizer::read_str()
 {
-    if(lex() != YY_STRING)
+    if(lex() != TOKEN_STRING)
         return "";
     // the YY version returned a C string
     return string_value();
@@ -979,7 +977,7 @@ std::string Tokenizer::read_str()
 std::shared_ptr<Period> Tokenizer::read_per()
 {
     // read the year
-    if(lex() != YY_LONG)
+    if(lex() != TOKEN_LONG)
         return nullptr;
     std::string buf = text();
 
@@ -987,7 +985,7 @@ std::shared_ptr<Period> Tokenizer::read_per()
     buf += (char) get_char();
 
     // read the period step
-    if(lex() != YY_LONG)
+    if(lex() != TOKEN_LONG)
         return nullptr;
     buf += text();
 

@@ -29,7 +29,7 @@ int ImportObjsNIS::read_variable(Tokenizer& tok, char* name, int dim, double* ve
     int     i, lg, nb;
 
     nb = std::min(6, dim);
-    if(tok.read_to_char('\n') == YY_EOF) return -1;
+    if(tok.read_to_char('\n') == TOKEN_EOF) return -1;
 
     lg = (int)strlen(tok.string_value().c_str());
 

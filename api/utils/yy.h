@@ -13,64 +13,44 @@
 
 // Constants of the scr4 YY lexer (scr4/yy/s_yy.h), also used by Tokenizer.
 // NOTE: the values must stay identical to the ones in s_yy.h (still included by scr4/scr4.h):
-//       a macro can be defined twice only if both definitions are identical, and the token
-//       types are shared by the scr4 YY functions and Tokenizer.
+//       a macro can be defined twice only if both definitions are identical.
 #define YY_MAX_STRING_LG 40000
 #define YY_MAX_RECORD    40000
 #define YY_STRING_DELIMITER '"'
 #define YY_CHAR_DELIMITER '\''
 #define YY_MAX_DEF_LG    15
 
-// token types
-// NOTE: s_yy.h defines the same names as macros. They are undefined here, otherwise the
-//       preprocessor would replace the names of the enumerators below by their values if s_yy.h
-//       was included before this file. If s_yy.h is included after this file, its macros
-//       replace the enumerators by the same values.
-#undef YY_EOF
-#undef YY_LONG
-#undef YY_DOUBLE
-#undef YY_STRING
-#undef YY_SPECIAL
-#undef YY_COMMENT
-#undef YY_LETTER
-#undef YY_WORD
-#undef YY_UNKNOWN
-#undef YY_MEMORY_FULL
-#undef YY_ERROR
-
+// token types returned by Tokenizer::lex() and Tokenizer::read()
 // plain C enum: the values convert implicitly to int (lex() and read() return an int, which
-// can also be the def value of a keyword)
+// can also be the def value of a keyword).
+// NOTE: the values are the same as the ones of the scr4 macros YY_EOF, YY_LONG... (s_yy.h)
 enum EnumTokenType
 {
-    YY_EOF          = -1,
-    YY_LONG         = -2,
-    YY_DOUBLE       = -3,
-    YY_STRING       = -4,
-    YY_SPECIAL      = -5,
-    YY_COMMENT      = -100,
-    YY_LETTER       = -110,
-    YY_WORD         = -8,
-    YY_UNKNOWN      = -9,
-    YY_MEMORY_FULL  = -10,
-    YY_ERROR        = -11
+    TOKEN_EOF          = -1,
+    TOKEN_LONG         = -2,
+    TOKEN_DOUBLE       = -3,
+    TOKEN_STRING       = -4,
+    TOKEN_SPECIAL      = -5,
+    TOKEN_COMMENT      = -100,
+    TOKEN_LETTER       = -110,
+    TOKEN_WORD         = -8,
+    TOKEN_UNKNOWN      = -9,
+    TOKEN_MEMORY_FULL  = -10,
+    TOKEN_ERROR        = -11
 };
 
-// input types (same NOTE as for the token types: also defined as macros in s_yy.h)
-#undef YY_FILE
-#undef YY_MEM
-#undef YY_STDIN
-
+// input types of a Tokenizer (same values as the scr4 macros YY_FILE, YY_MEM and YY_STDIN)
 enum EnumInputType
 {
-    YY_FILE         = 0,
-    YY_MEM          = 1,
-    YY_STDIN        = 2
+    TOKEN_FILE         = 0,
+    TOKEN_MEM          = 1,
+    TOKEN_STDIN        = 2
 };
 
 
 /**
  *  Keyword recognized by Tokenizer::lex(): when the word (or the special characters) word is
- *  read, lex() returns def instead of YY_WORD (or YY_SPECIAL).
+ *  read, lex() returns def instead of TOKEN_WORD (or TOKEN_SPECIAL).
  *
  *  C++ equivalent of the scr4 struct YYKEYS.
  */
@@ -94,13 +74,13 @@ struct FileCloser
  *  C++ replacement of the scr4 YY lexer (YYFILE + YY_open(), YY_lex(), YY_read(), YY_unread(),
  *  YY_getc(), YY_error()...).
  *
- *  Reads tokens from a file (YY_FILE), from a string in memory (YY_MEM) or from the standard
- *  input (YY_STDIN). The behaviour is the same as the scr4 YY functions:
+ *  Reads tokens from a file (TOKEN_FILE), from a string in memory (TOKEN_MEM) or from the standard
+ *  input (TOKEN_STDIN). The behaviour is the same as the scr4 YY functions:
  *
- *    - tokens: YY_EOF, YY_LONG (unsigned integer of max 9 digits), YY_DOUBLE, YY_STRING ("..."
- *      with C escapes and ^X control chars), YY_LETTER ('x'), YY_WORD (letter or '_' followed by
- *      letters, digits or '_', CP850 accented letters included), YY_SPECIAL (any other char),
- *      YY_COMMENT (/ * ... * / and // ... end of line), YY_ERROR and YY_UNKNOWN (directives)
+ *    - tokens: TOKEN_EOF, TOKEN_LONG (unsigned integer of max 9 digits), TOKEN_DOUBLE, TOKEN_STRING ("..."
+ *      with C escapes and ^X control chars), TOKEN_LETTER ('x'), TOKEN_WORD (letter or '_' followed by
+ *      letters, digits or '_', CP850 accented letters included), TOKEN_SPECIAL (any other char),
+ *      TOKEN_COMMENT (/ * ... * / and // ... end of line), TOKEN_ERROR and TOKEN_UNKNOWN (directives)
  *    - lex() skips the comments, converts the words to uppercase (CP850 aware, unless the
  *      tokenizer is case sensitive) and returns the def value of the keywords
  *    - tabs are expanded to the next multiple of 8 columns, '\r' and '\032' are ignored
@@ -110,11 +90,11 @@ struct FileCloser
  *    - strings and texts longer than YY_MAX_STRING_LG chars are truncated
  *
  *  Differences with the scr4 YY functions:
- *    - the input string of a YY_MEM tokenizer is copied (YY kept a pointer to it)
+ *    - the input string of a TOKEN_MEM tokenizer is copied (YY kept a pointer to it)
  *    - the case sensitivity and the // comments are set per tokenizer
  *      (YY: global variables YY_CASE_SENSITIVE and YY_COMMENT2)
  *    - the keywords do not have to be sorted by the caller
- *    - #include in a YY_MEM or YY_STDIN text opens the file relative to the current directory
+ *    - #include in a TOKEN_MEM or TOKEN_STDIN text opens the file relative to the current directory
  *      (YY crashed); an absolute include path is used as is
  *    - error() has no length limit (YY: static buffer of 80 chars)
  *    - numbers are converted with std::from_chars, which does not depend on the locale
@@ -124,10 +104,10 @@ class Tokenizer
     // One input source. #include pushes a new source on the stack.
     struct Source
     {
-        int         input_type = YY_FILE;    // YY_FILE, YY_MEM or YY_STDIN
-        std::string name;                    // filename (YY_FILE)
+        int         input_type = TOKEN_FILE;    // TOKEN_FILE, TOKEN_MEM or TOKEN_STDIN
+        std::string name;                    // filename (TOKEN_FILE)
         std::shared_ptr<std::FILE> fd;       // created with the deleter FileCloser
-        std::string mem;                     // text (YY_MEM)
+        std::string mem;                     // text (TOKEN_MEM)
         size_t      cpos = 0;                // current position in mem
         int         c_line = 1;              // current line
         int         c_col = 0;               // current column
@@ -153,7 +133,7 @@ class Tokenizer
     std::string m_text;
 
 public:
-    Tokenizer(const std::string& input, int input_type = YY_FILE,
+    Tokenizer(const std::string& input, int input_type = TOKEN_FILE,
                 const std::vector<TokenKeyword>& keywords = {});
 
     // non copyable (owns the open files)
@@ -191,7 +171,7 @@ public:
     // --- IODE values (formerly the functions K_read_*()) ---
     double                  read_real();    // double, long, "na", '/' or '.' (IODE_NAN)
     long                    read_long();    // long (possibly preceded by '-' or '+') or 0
-    std::string             read_str();     // string or "" (check type() == YY_STRING)
+    std::string             read_str();     // string or "" (check type() == TOKEN_STRING)
     std::shared_ptr<Period> read_per();     // period <long><char><long> or nullptr
     std::shared_ptr<Sample> read_smpl();    // 2 periods or nullptr (kerror() called)
     int                     read_align();   // LEFT (0), CENTER (1), RIGHT (2) or 0
@@ -212,7 +192,7 @@ public:
         return string_value().substr(0, max_lg);
     }
 
-    // file being read (yy->yy_fd), nullptr if the input is a string (YY_MEM) or stdin (YY_STDIN).
+    // file being read (yy->yy_fd), nullptr if the input is a string (TOKEN_MEM) or stdin (TOKEN_STDIN).
     // The ownership of the file is shared with the caller, who can read it directly (e.g. with
     // fgets()): the file is closed when the tokenizer and every copy of the returned pointer are
     // destroyed (or reset). The tokenizer does not buffer the file, but the char that ended the

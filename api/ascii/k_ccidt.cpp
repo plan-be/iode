@@ -60,7 +60,7 @@ bool KDBIdentities::load_asc(const std::string& filename)
     {
         switch(tok->lex()) 
         {
-            case YY_EOF :
+            case TOKEN_EOF :
             {
                 if(cmpt) 
                 {
@@ -69,10 +69,10 @@ bool KDBIdentities::load_asc(const std::string& filename)
                 }
                 return true;
             }
-            case YY_WORD :
+            case TOKEN_WORD :
             {
                 std::string name = tok->object_name();
-                if(tok->lex() != YY_STRING) 
+                if(tok->lex() != TOKEN_STRING) 
                 {
                     kwarning("%s : identity not defined", tok->error().c_str());
                     break;

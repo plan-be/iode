@@ -414,7 +414,7 @@ static std::vector<std::string> read_lec_tokens(const std::string& lec, std::str
         else if(group == L_PERIOD)
             text += ":" + token.period.to_string();
         tokens.push_back(text);
-        if(group == YY_EOF || group == YY_ERROR || group == L_MACRO_ERR || group == L_SYNTAX_ERR)
+        if(group == TOKEN_EOF || group == TOKEN_ERROR || group == L_MACRO_ERR || group == L_SYNTAX_ERR)
             break;
     }
     if(error)
@@ -434,7 +434,7 @@ static std::string tok(int group, int type, const std::string& value = "")
 TEST_F(LecTest, ParserTokens)
 {
     using V = std::vector<std::string>;
-    const std::string eof = tok(YY_EOF, YY_EOF);
+    const std::string eof = tok(TOKEN_EOF, TOKEN_EOF);
 
     // variables, coefficients (scalars), lags, constants and periods
     EXPECT_EQ(read_lec_tokens("ln A[-1] + c1 * 1.5"), (V{
@@ -451,7 +451,7 @@ TEST_F(LecTest, ParserTokens)
     // invalid period
     std::string error;
     EXPECT_EQ(read_lec_tokens("A[2000M13]", &error), (V{
-        tok(L_VAR, L_VAR, "A"), tok(L_OPENB, L_OPENB), tok(YY_ERROR, YY_ERROR) }));
+        tok(L_VAR, L_VAR, "A"), tok(L_OPENB, L_OPENB), tok(TOKEN_ERROR, TOKEN_ERROR) }));
     EXPECT_EQ(error, "(string)[10]:illegal period");
     // no open stream: no position in the error message
     EXPECT_EQ(L_error(), "illegal period");

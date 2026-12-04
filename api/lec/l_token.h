@@ -152,8 +152,8 @@ public:
      * Opens a file or a string for reading and assigns the open stream to L_YY.
      * 
      * @param [in] filename  char*   pointer to the filename or to the string to be opened
-     * @param [in] type      int     YY_MEM if the LEC expression is in the string pointed to by filename
-     *                               YY_FILE if filename is the name of the file containing the LEC expression
+     * @param [in] type      int     TOKEN_MEM if the LEC expression is in the string pointed to by filename
+     *                               TOKEN_FILE if filename is the name of the file containing the LEC expression
      * @return               int     0 on success, -1 if the file cannot be opened
      */
     int open_all(char* filename, int type);
@@ -180,7 +180,7 @@ public:
      */
     int open_file(char* filename)
     {
-        return open_all(filename, YY_FILE);
+        return open_all(filename, TOKEN_FILE);
     }
 
     /**
@@ -190,7 +190,7 @@ public:
      */
     int open_string(char* text)
     {
-        return open_all(text, YY_MEM);
+        return open_all(text, TOKEN_MEM);
     }
 
     /**
@@ -199,6 +199,6 @@ public:
      */
     int open_stdin()
     {
-        return open_all((char*) 0, YY_STDIN);
+        return open_all((char*) 0, TOKEN_STDIN);
     }
 };

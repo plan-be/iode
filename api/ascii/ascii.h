@@ -27,7 +27,7 @@
 inline std::unique_ptr<Tokenizer> open_ascii(const std::string& filename, 
                                                const std::vector<TokenKeyword>& keywords = {})
 {
-    int type = K_ISFILE(filename.c_str()) ? YY_FILE : YY_STDIN;
+    int type = K_ISFILE(filename.c_str()) ? TOKEN_FILE : TOKEN_STDIN;
     auto tok = std::make_unique<Tokenizer>(filename, type, keywords);
     if(!tok->is_open()) 
         return nullptr;

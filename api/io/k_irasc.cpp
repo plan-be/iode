@@ -49,10 +49,10 @@ int ImportObjsRevertASCII::read_header(Tokenizer& tok, Sample* smpl)
     {
         switch(tok.lex())
         {
-            case YY_EOF :
+            case TOKEN_EOF :
                 RASC_toc.clear();
                 return -1;
-            case YY_WORD :
+            case TOKEN_WORD :
                 RASC_toc.push_back(std::string(tok.string_value().c_str()));
                 break;
             default :
@@ -81,7 +81,7 @@ int ImportObjsRevertASCII::read_header(Tokenizer& tok, Sample* smpl)
  */
 int ImportObjsRevertASCII::read_numerical_value(Tokenizer& tok, char* name, int* shift, double* value)
 {
-    if(tok.lex() == YY_EOF) return -1;
+    if(tok.lex() == TOKEN_EOF) return -1;
     else tok.unread();
 
     if(RASC_toc.empty())

@@ -68,15 +68,15 @@
  *  On success, the global L_YY contains an open YY stream pointing to the LEC expression.
  *  
  *  @param [in] filename    char*   pointer to the filename or to the string to be opened
- *  @param [in] type        int     YY_MEM if the LEC expression is in the string pointed to by filename
- *                                  YY_FILE if filename is the name of the file containing the LEC expression
+ *  @param [in] type        int     TOKEN_MEM if the LEC expression is in the string pointed to by filename
+ *                                  TOKEN_FILE if filename is the name of the file containing the LEC expression
  *  @return                 int     0 on success, -1 if the file cannot be opened
  *  
  */
 int LecParser::open_all(char* filename, int type)
 {
-    // YY_STDIN: filename is not used (it may be null)
-    std::string input = (filename && type != YY_STDIN) ? filename : "";
+    // TOKEN_STDIN: filename is not used (it may be null)
+    std::string input = (filename && type != TOKEN_STDIN) ? filename : "";
     L_YY = std::make_unique<Tokenizer>(input, type, L_TABLE);
     if(!L_YY->is_open())
     {
@@ -103,16 +103,16 @@ void LecParser::close()
  *  @detail see http://xon.be/scr4/libs1/libs157.htm for more details on YY group of functions.
  *  
  *  @return     int     next token in the LEC expression: 
- *                          - YY_EOF if L_YY is NULL or if end of file|string is reached
+ *                          - TOKEN_EOF if L_YY is NULL or if end of file|string is reached
  *                          - token identifier (L_TABLE[pos].yk_def) if the token is a LEC token 
- *                          - YYTEXT, YY_EOF, YY_LONG, YY_DOUBLE, YY_STRING, YY_SPECIAL, 
- *                            YY_LETTER, YY_MEMORY_FULL or YY_ERROR 
+ *                          - YYTEXT, TOKEN_EOF, TOKEN_LONG, TOKEN_DOUBLE, TOKEN_STRING, TOKEN_SPECIAL, 
+ *                            TOKEN_LETTER, TOKEN_MEMORY_FULL or TOKEN_ERROR 
  *  
  */
 int LecParser::lex()
 {
     if(!L_YY) 
-        return YY_EOF;
+        return TOKEN_EOF;
     return L_YY->lex();
 }
 
@@ -123,15 +123,15 @@ int LecParser::lex()
  *  See http://xon.be/scr4/libs1/libs161.htm for more details on YY_read() function.
  *  
  *  @return     int     next token in the LEC expression: 
- *                          - YY_EOF if L_YY is NULL or if end of file|string is reached
- *                          - YYTEXT, YY_EOF, YY_LONG, YY_DOUBLE, YY_STRING, YY_SPECIAL, 
- *                            YY_LETTER, YY_MEMORY_FULL or YY_ERROR 
+ *                          - TOKEN_EOF if L_YY is NULL or if end of file|string is reached
+ *                          - YYTEXT, TOKEN_EOF, TOKEN_LONG, TOKEN_DOUBLE, TOKEN_STRING, TOKEN_SPECIAL, 
+ *                            TOKEN_LETTER, TOKEN_MEMORY_FULL or TOKEN_ERROR 
  *  
  */
 int LecParser::read()
 {   
     if(!L_YY) 
-        return YY_EOF;
+        return TOKEN_EOF;
     return L_YY->read();
 }
 
@@ -164,7 +164,7 @@ void LecParser::unread()
  */
 int LecParser::macro()
 {
-    if(read() != YY_WORD)
+    if(read() != TOKEN_WORD)
     {
         L_errno = L_MACRO_ERR;
         return L_errno;
@@ -197,7 +197,7 @@ std::string LecParser::read_string()
     while(1)
     {
         int ch = getc();
-        if(ch == '\'' || ch == YY_EOF)
+        if(ch == '\'' || ch == TOKEN_EOF)
             return text;
         if(text.size() < YY_MAX_STRING_LG)
             text.push_back((char) ch);
@@ -207,13 +207,13 @@ std::string LecParser::read_string()
 /**
  *  Reads the next char on L_YY.
  *  
- *  @return     int     YY_EOF if the end of string/file is reached or if L_YY is null
+ *  @return     int     TOKEN_EOF if the end of string/file is reached or if L_YY is null
  *                      the next char otherwise
  */
 int LecParser::getc()
 {
     if(!L_YY) 
-        return YY_EOF;
+        return TOKEN_EOF;
     return L_YY->get_char();
 }
 
@@ -240,7 +240,7 @@ void LecParser::ungetc(int ch)
  *
  * @return     int     L_LCONST: value in token.long_value
  *                     L_PERIOD: value in token.period
- *                     YY_ERROR if the period in invalid (ex 2010Y3 pr 2021M0)
+ *                     TOKEN_ERROR if the period in invalid (ex 2010Y3 pr 2021M0)
  *
  * On error L_errno is set to L_PERIOD_ERR.
  */   
@@ -260,10 +260,10 @@ int LecParser::get_int(TOKEN& token)
         return L_LCONST;
     }
 
-    if(read() != YY_LONG || L_Period_NB[nb_per] < L_YY->long_value() || L_YY->long_value() == 0) {
+    if(read() != TOKEN_LONG || L_Period_NB[nb_per] < L_YY->long_value() || L_YY->long_value() == 0) {
         unread();
         L_errno = L_PERIOD_ERR;
-        return YY_ERROR;
+        return TOKEN_ERROR;
     }
 
     if(l < 50) 
@@ -318,14 +318,14 @@ void LecParser::skip()
     int type;
     do 
         type = lex();
-    while(type != L_EOE && type != YY_EOF);
+    while(type != L_EOE && type != TOKEN_EOF);
 }
 
 
 /**
  * Main function to browse a LEC expression token by token in the stream L_YY. 
  *  - skips the spaces 
- *  - reads the next token and returns its group (L_OP, L_FN, L_TFN, L_MTFN, YY_OEF, YY_LONG...)
+ *  - reads the next token and returns its group (L_OP, L_FN, L_TFN, L_MTFN, YY_OEF, TOKEN_LONG...)
  *  - stores the keyword in token.type (e.g.: L_LOG)
  *  - stores the real value, if any, in token.real_value
  */ 
@@ -406,19 +406,19 @@ TOKEN LecParser::read_next_token(int& group)
 
     switch(keyw)
     {
-        case YY_EOF     :
-            keyw = YY_EOF;
+        case TOKEN_EOF     :
+            keyw = TOKEN_EOF;
             break;
-        case YY_WORD    :
+        case TOKEN_WORD    :
             if(is_coefficient(text.data()))
                 keyw = L_COEF;
             else 
                 keyw = L_VAR;
             break;
-        case YY_LONG    :
+        case TOKEN_LONG    :
             keyw = get_int(token);
             break;
-        case YY_DOUBLE  :
+        case TOKEN_DOUBLE  :
             keyw = L_DCONST;
             token.real_value = (float) L_YY->double_value();
             break;

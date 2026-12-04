@@ -99,8 +99,8 @@ static std::shared_ptr<Equation> read_eq(Tokenizer& tok, const std::string& name
         keyw = tok.lex();
         switch(keyw)
         {
-            case YY_WORD :
-            case YY_EOF  :
+            case TOKEN_WORD :
+            case TOKEN_EOF  :
                 tok.unread();
                 [[fallthrough]];
             case EQ_ASCII_CLOSE:
@@ -301,9 +301,9 @@ bool KDBEquations::load_asc(const std::string& filename)
     {
         switch(tok->read())
         {
-            case YY_COMMENT :
+            case TOKEN_COMMENT :
                 break;
-            case YY_EOF :
+            case TOKEN_EOF :
             {
                 if(cmpt)
                 {
@@ -312,7 +312,7 @@ bool KDBEquations::load_asc(const std::string& filename)
                 }
                 return true;
             }
-            case YY_WORD :
+            case TOKEN_WORD :
             {
                 std::string name = tok->object_name();
                 std::shared_ptr<Equation> eq_ptr = read_eq(*tok, name);

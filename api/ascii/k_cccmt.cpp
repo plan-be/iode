@@ -31,7 +31,7 @@ static int read_cmt(KDBComments& kdb, Tokenizer& tok, const std::string& name)
 {
     /* READ A STRING */
     std::string cmt;
-    if(tok.lex() == YY_STRING)
+    if(tok.lex() == TOKEN_STRING)
         cmt = wrap_text(tok.string_value(), 60);
     else
         tok.unread();
@@ -40,7 +40,7 @@ static int read_cmt(KDBComments& kdb, Tokenizer& tok, const std::string& name)
     while(1)
     {
         int keyw = tok.lex();
-        if(keyw == YY_WORD || keyw == YY_EOF) break;
+        if(keyw == TOKEN_WORD || keyw == TOKEN_EOF) break;
     }
     tok.unread();
 
@@ -102,7 +102,7 @@ bool KDBComments::load_asc(const std::string& filename)
     {
         switch(tok->lex())
         {
-            case YY_EOF :
+            case TOKEN_EOF :
                 if(cmpt)
                 {
                     std::string asc_filename = set_file_extension(trim_filename, ASCII_COMMENTS);
@@ -110,7 +110,7 @@ bool KDBComments::load_asc(const std::string& filename)
                 }
                 return true;
 
-            case YY_WORD :
+            case TOKEN_WORD :
             {
                 std::string name = tok->object_name();
                 kmsg("Reading object %d : %s", cmpt+1, name.c_str());
