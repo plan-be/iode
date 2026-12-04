@@ -32,7 +32,7 @@ static int read_cmt(KDBComments& kdb, YYTokenizer& yy, const std::string& name)
     /* READ A STRING */
     std::string cmt;
     if(yy.lex() == YY_STRING)
-        cmt = K_wrap(yy.string_value(), 60);
+        cmt = wrap_text(yy.string_value(), 60);
     else
         yy.unread();
 

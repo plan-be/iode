@@ -98,9 +98,19 @@ TEST_F(UtilsTest, textToLines)
     // separator at index 0 is ignored
     EXPECT_EQ(text_to_lines(",abcdef", ",", 3), std::vector<std::string>({",ab", "cde", "f"}));
 
-    // K_wrap() separators
+    // wrap_text() separators
     EXPECT_EQ(text_to_lines("A+B*ln(C)-D", ";,*+-/) ", 5),
               std::vector<std::string>({"A+B*", "ln(C)", "-D"}));
+}
+
+TEST_F(UtilsTest, wrapText)
+{
+    EXPECT_EQ(wrap_text("A+B+C", 60), "A+B+C");
+    EXPECT_EQ(wrap_text("AAAA+BBBB+CCCC", 6), "AAAA+\nBBBB+\nCCCC");
+    // a text containing \n is not modified
+    EXPECT_EQ(wrap_text("AAAA+BBBB\n+CCCC", 6), "AAAA+BBBB\n+CCCC");
+    // empty text
+    EXPECT_EQ(wrap_text("", 6), "");
 }
 
 TEST_F(UtilsTest, currentDate)

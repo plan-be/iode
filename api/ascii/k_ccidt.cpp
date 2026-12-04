@@ -77,7 +77,7 @@ bool KDBIdentities::load_asc(const std::string& filename)
                     kwarning("%s : identity not defined", yy->error().c_str());
                     break;
                 }
-                std::string lec = K_wrap(yy->string_value(), 60);
+                std::string lec = wrap_text(yy->string_value(), 60);
                 std::string key = this->to_key(name);
                 try
                 {
