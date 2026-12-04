@@ -207,7 +207,10 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 - the example in the scr4 comment is wrong: `SCR_fmt_dbl(12.3456789, buf, 6, 2)` gives
   `" 12.35"` (rounded, right-aligned), not `"12.34 "`.
 
-## YY lexer (`scr4/yy/`)
+## YY lexer (`scr4/yy/`, moved to `archives/scr4_yy/`)
+
+The scr4 YY lexer is no longer part of the build: every caller of `api/` uses `Tokenizer` and
+`scr4/scr4.h` no longer includes `s_yy.h`. The table below is kept to read old code.
 
 `Tokenizer` ([api/utils/yy.h](../../../api/utils/yy.h)) replaces the `YYFILE` stream and the
 `YY_*` functions. It gives the same tokens, texts, values and error positions as YY (this was
