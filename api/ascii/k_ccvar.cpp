@@ -20,17 +20,17 @@ int   KDBVariables::CSV_NBDEC = 15;
  *  The missing values till the end of the sample are fixed to na.
  *  
  *  @param [in, out] kdb    KDBVariables&   KDB of vars
- *  @param [in, out] yy     YYTokenizer&    open stream
+ *  @param [in, out] tok    YYTokenizer&    open stream
  *  @param [in]      name   std::string     name of the variable that will be read .
  *  @return                 int             0 on success, -1 if the var <name> cannot be created.
  *
  */
-static int read_vec(KDBVariables& kdb, YYTokenizer& yy, const std::string& name)
+static int read_vec(KDBVariables& kdb, YYTokenizer& tok, const std::string& name)
 {
     std::shared_ptr<Sample> smpl = kdb.get_sample();
     if(!smpl)
     {
-        kerror(0, "%s : undefined sample", yy.error().c_str());
+        kerror(0, "%s : undefined sample", tok.error().c_str());
         return -1;
     }
     int nb_periods = smpl->nb_periods;
@@ -40,16 +40,16 @@ static int read_vec(KDBVariables& kdb, YYTokenizer& yy, const std::string& name)
     /* READ AT MOST nobs OBSERVATIONS */
     var_ptr->reserve(nb_periods);
     for(int t = 0; t < nb_periods; t++)  
-        var_ptr->push_back(K_read_real(yy));
+        var_ptr->push_back(K_read_real(tok));
 
     /* CONTINUE READING UNTIL END OF VALUES */
     while(1)
     {
-        int keyw = yy.lex();
-        if((keyw == YY_WORD && yy.string_value() != "na") || keyw == YY_EOF)
+        int keyw = tok.lex();
+        if((keyw == YY_WORD && tok.string_value() != "na") || keyw == YY_EOF)
             break;
     }
-    yy.unread();
+    tok.unread();
 
     std::string key = kdb.to_key(name);
     try
@@ -58,7 +58,7 @@ static int read_vec(KDBVariables& kdb, YYTokenizer& yy, const std::string& name)
     }
     catch(const std::exception&)
     {
-        kerror(0, "%s : unable to create %s", yy.error().c_str(), key.c_str());
+        kerror(0, "%s : unable to create %s", tok.error().c_str(), key.c_str());
         return -1;
     }
 
@@ -74,10 +74,10 @@ static int read_vec(KDBVariables& kdb, YYTokenizer& yy, const std::string& name)
  *  
  *  @see http://www.xon.be/scr4/libs1/libs157.htm for more information on YY.
  *    
- *  @param [in, out]    yy         YYTokenizer&    stream to read data from
+ *  @param [in, out]    tok        YYTokenizer&    stream to read data from
  *  @param [in]         ask        int             see load_asc_type_ask()
  */
-static bool load_yy(KDBVariables& kdb, YYTokenizer& yy, int ask)
+static bool load_yy(KDBVariables& kdb, YYTokenizer& tok, int ask)
 {
     kdb.clear();
 
@@ -86,22 +86,22 @@ static bool load_yy(KDBVariables& kdb, YYTokenizer& yy, int ask)
     //    - if ask == 1: the user must provide the sample via a call to kas->sample
     //    - else:        the function returns NULL
     std::shared_ptr<Sample> smpl = nullptr;
-    if(yy.lex() != SMPL)
+    if(tok.lex() != SMPL)
     {
         if(!ask)
         {
-            kwarning("%s Expected sample definition", yy.error().c_str());
+            kwarning("%s Expected sample definition", tok.error().c_str());
             kdb.clear();
             return false;
         }
         else
         {
-            yy.unread();
+            tok.unread();
             smpl = kasksmpl();
         }
     }
     else 
-        smpl = K_read_smpl(yy);
+        smpl = K_read_smpl(tok);
 
     if(!smpl) 
     {
@@ -114,7 +114,7 @@ static bool load_yy(KDBVariables& kdb, YYTokenizer& yy, int ask)
     int cmpt = 0;
     while(1)
     {
-        switch(yy.lex())
+        switch(tok.lex())
         {
             case YY_EOF :
                 return true;
@@ -122,18 +122,18 @@ static bool load_yy(KDBVariables& kdb, YYTokenizer& yy, int ask)
             {
                 if(smpl->nb_periods == 0)
                 {
-                    kwarning("%s : undefined sample", yy.error().c_str());
+                    kwarning("%s : undefined sample", tok.error().c_str());
                     kdb.clear();
                     return false;
                 }
-                std::string name = yy.object_name();
+                std::string name = tok.object_name();
                 kmsg("Reading object %d : %s", cmpt+1, name.c_str());
-                if(read_vec(kdb, yy, name) == 0)
+                if(read_vec(kdb, tok, name) == 0)
                     cmpt++;
                 break;
             }
             default :
-                kwarning("Incorrect entry : %s", yy.error().c_str());
+                kwarning("Incorrect entry : %s", tok.error().c_str());
                 break;
         }
     }
@@ -159,15 +159,15 @@ bool KDBVariables::load_asc_type_ask(const std::string& file_or_string, int type
     else
         yytype = YY_MEM;
 
-    YYTokenizer yy(file_or_string, yytype, VARIABLE_KEYWORDS);
-    if(!yy.is_open())
+    YYTokenizer tok(file_or_string, yytype, VARIABLE_KEYWORDS);
+    if(!tok.is_open())
     {
         kwarning("Cannot open '%s'", file_or_string.c_str());
         return false;
     }
-    yy.set_case_sensitive(true);
+    tok.set_case_sensitive(true);
 
-    return load_yy(*this, yy, ask);
+    return load_yy(*this, tok, ask);
 }
 
 /**

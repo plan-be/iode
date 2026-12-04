@@ -51,11 +51,11 @@ static const std::vector<YYKeyword> EQS_KEYWORDS = {
  *   
  *  Splits the LEC expression in multiple lines of max 60 chars.
  *  
- *  @param [in, out]  yy      YYTokenizer&    stream to read data from
+ *  @param [in, out]  tok     YYTokenizer&    stream to read data from
  *  @param [in]       name    std::string     equation name
  *  @return std::shared_ptr<Equation>         a new allocated EQ or nullptr on error
  */
-static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& name)
+static std::shared_ptr<Equation> read_eq(YYTokenizer& tok, const std::string& name)
 {
     int keyw;
     std::string lec;
@@ -63,14 +63,14 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& nam
     std::string endo(name);
     IodeEquationMethod method = EQ_LSQ;
     
-    if((keyw = yy.lex()) != EQ_ASCII_OPEN)
+    if((keyw = tok.lex()) != EQ_ASCII_OPEN)
     {
-        yy.unread();
-        lec = wrap_text(K_read_str(yy), 60);
+        tok.unread();
+        lec = wrap_text(K_read_str(tok), 60);
         if(lec.empty())
         {
             kerror(0, "%s: Expected LEC definition for equation '%s', [%s]",
-                   lec.c_str(), name.c_str(), yy.error().c_str());
+                   lec.c_str(), name.c_str(), tok.error().c_str());
             return nullptr;
         }
         
@@ -79,11 +79,11 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& nam
         return eq_ptr;
     }
 
-    lec = wrap_text(K_read_str(yy), 60);
+    lec = wrap_text(K_read_str(tok), 60);
     if(lec.empty())
     {
         kerror(0, "%s: Expected LEC definition for equation '%s', [%s]",
-               lec.c_str(), name.c_str(), yy.error().c_str());
+               lec.c_str(), name.c_str(), tok.error().c_str());
         return nullptr;
     }
 
@@ -96,19 +96,19 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& nam
     float tests[EQS_NBTESTS] = { 0.0f };
     while(!exit) 
     {
-        keyw = yy.lex();
+        keyw = tok.lex();
         switch(keyw)
         {
             case YY_WORD :
             case YY_EOF  :
-                yy.unread();
+                tok.unread();
                 [[fallthrough]];
             case EQ_ASCII_CLOSE:
                 exit = true;
                 break;
             
             case EQ_ASCII_DATE :            
-                date = K_read_long(yy);
+                date = K_read_long(tok);
                 break;
 
             case EQ_ASCII_LSQ :
@@ -129,10 +129,10 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& nam
 
             case EQ_ASCII_SMPL :
             {
-                smpl = K_read_smpl(yy);
+                smpl = K_read_smpl(tok);
                 if(!smpl)
                 {
-                    kerror(0, "Failed to read sample for equation '%s', [%s]", name.c_str(), yy.error().c_str());
+                    kerror(0, "Failed to read sample for equation '%s', [%s]", name.c_str(), tok.error().c_str());
                     return nullptr;
                 }
                 break;
@@ -140,10 +140,10 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& nam
 
             case EQ_ASCII_BLK  :
             {
-                block = K_read_str(yy);
+                block = K_read_str(tok);
                 if(block.empty())
                 {
-                    kerror(0, "Missing block value for equation '%s', [%s]", name.c_str(), yy.error().c_str());
+                    kerror(0, "Missing block value for equation '%s', [%s]", name.c_str(), tok.error().c_str());
                     return nullptr;
                 }
                 break;
@@ -151,10 +151,10 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& nam
 
             case EQ_ASCII_CMT  :
             {
-                comment = K_read_str(yy);
+                comment = K_read_str(tok);
                 if(comment.empty())
                 {
-                    kerror(0, "Missing comment value for equation '%s', [%s]", name.c_str(), yy.error().c_str());
+                    kerror(0, "Missing comment value for equation '%s', [%s]", name.c_str(), tok.error().c_str());
                     return nullptr;
                 }
                 break;
@@ -162,45 +162,45 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& nam
 
             case EQ_ASCII_INSTR:
             {
-                instruments = K_read_str(yy);
+                instruments = K_read_str(tok);
                 if(instruments.empty())
                 {
-                    kerror(0, "Missing instruments value for equation '%s', [%s]", name.c_str(), yy.error().c_str());
+                    kerror(0, "Missing instruments value for equation '%s', [%s]", name.c_str(), tok.error().c_str());
                     return nullptr;
                 }
                 break;
             }
 
             case EQ_ASCII_STDEV :
-                tests[EQ_STDEV] = (float) K_read_real(yy);
+                tests[EQ_STDEV] = (float) K_read_real(tok);
                 break;
             case EQ_ASCII_MEANY :
-                tests[EQ_MEANY] = (float) K_read_real(yy);
+                tests[EQ_MEANY] = (float) K_read_real(tok);
                 break;
             case EQ_ASCII_SSRES :
-                tests[EQ_SSRES] = (float) K_read_real(yy);
+                tests[EQ_SSRES] = (float) K_read_real(tok);
                 break;
             case EQ_ASCII_STDERR :
-                tests[EQ_STDERR] = (float) K_read_real(yy);
+                tests[EQ_STDERR] = (float) K_read_real(tok);
                 break;
             case EQ_ASCII_FSTAT :
-                tests[EQ_FSTAT] = (float) K_read_real(yy);
+                tests[EQ_FSTAT] = (float) K_read_real(tok);
                 break;
             case EQ_ASCII_R2 :
-                tests[EQ_R2] = (float) K_read_real(yy);
+                tests[EQ_R2] = (float) K_read_real(tok);
                 break;
             case EQ_ASCII_R2ADJ :
-                tests[EQ_R2ADJ] = (float) K_read_real(yy);
+                tests[EQ_R2ADJ] = (float) K_read_real(tok);
                 break;
             case EQ_ASCII_DW :
-                tests[EQ_DW] = (float) K_read_real(yy);
+                tests[EQ_DW] = (float) K_read_real(tok);
                 break;
             case EQ_ASCII_LOGLIK :
-                tests[EQ_LOGLIK] = (float) K_read_real(yy);
+                tests[EQ_LOGLIK] = (float) K_read_real(tok);
                 break;
 
             default :
-                kerror(0, "Incorrect entry for equation '%s':\n%s", name.c_str(), yy.error().c_str());
+                kerror(0, "Incorrect entry for equation '%s':\n%s", name.c_str(), tok.error().c_str());
                 break;
         }
     }
@@ -286,8 +286,8 @@ bool KDBEquations::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> yy = open_ascii(trim_filename, EQS_KEYWORDS);
-    if(!yy)
+    std::unique_ptr<YYTokenizer> tok = open_ascii(trim_filename, EQS_KEYWORDS);
+    if(!tok)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";
         kwarning(error_msg.c_str());
@@ -299,7 +299,7 @@ bool KDBEquations::load_asc(const std::string& filename)
     /* READ FILE */
     while(1)
     {
-        switch(yy->read())
+        switch(tok->read())
         {
             case YY_COMMENT :
                 break;
@@ -314,11 +314,11 @@ bool KDBEquations::load_asc(const std::string& filename)
             }
             case YY_WORD :
             {
-                std::string name = yy->object_name();
-                std::shared_ptr<Equation> eq_ptr = read_eq(*yy, name);
+                std::string name = tok->object_name();
+                std::shared_ptr<Equation> eq_ptr = read_eq(*tok, name);
                 if(!eq_ptr)
                 {
-                    kwarning("%s : equation not defined", yy->error().c_str());
+                    kwarning("%s : equation not defined", tok->error().c_str());
                     return false;
                 }
 
@@ -340,7 +340,7 @@ bool KDBEquations::load_asc(const std::string& filename)
             }
             default :
             {
-                kwarning("Incorrect entry : %s", yy->error().c_str());
+                kwarning("Incorrect entry : %s", tok->error().c_str());
                 break;
             }
         }

@@ -17,32 +17,32 @@
  *  Reads on an open YY stream (file or string) the ascii definition of an IODE CMT and adds the new CMT to kdb. 
  *  Subfn of load_asc().
  *  
- *  Reads the next token on yy. 
+ *  Reads the next token on tok. 
  *      If a string (bw "") is found, its content becomes the new content of the CMT name.
  *      If not, "" is stored in CMT name 
  *  
  *  @param [in, out ]   kdb     KDBComments&    KDB of CMTs
- *  @param [in, out]    yy      YYTokenizer&    stream (file or string) to be read on
+ *  @param [in, out]    tok     YYTokenizer&    stream (file or string) to be read on
  *  @param [in]         name    std::string     CMT name
  *  @return                     int             0 if the CMT is read and saved, -1 if the CMT can't be created.
  *
  */
-static int read_cmt(KDBComments& kdb, YYTokenizer& yy, const std::string& name)
+static int read_cmt(KDBComments& kdb, YYTokenizer& tok, const std::string& name)
 {
     /* READ A STRING */
     std::string cmt;
-    if(yy.lex() == YY_STRING)
-        cmt = wrap_text(yy.string_value(), 60);
+    if(tok.lex() == YY_STRING)
+        cmt = wrap_text(tok.string_value(), 60);
     else
-        yy.unread();
+        tok.unread();
 
     /* CONTINUE READING UNTIL END OF VALUES */
     while(1)
     {
-        int keyw = yy.lex();
+        int keyw = tok.lex();
         if(keyw == YY_WORD || keyw == YY_EOF) break;
     }
-    yy.unread();
+    tok.unread();
 
     std::string key = kdb.to_key(name);
     try
@@ -52,7 +52,7 @@ static int read_cmt(KDBComments& kdb, YYTokenizer& yy, const std::string& name)
     }
     catch(const std::exception&)
     {
-        kerror(0, "%s : unable to create %s", yy.error().c_str(), key.c_str());
+        kerror(0, "%s : unable to create %s", tok.error().c_str(), key.c_str());
         return -1;
     }
 
@@ -87,8 +87,8 @@ bool KDBComments::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> yy = open_ascii(trim_filename);
-    if(!yy)
+    std::unique_ptr<YYTokenizer> tok = open_ascii(trim_filename);
+    if(!tok)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";
         kwarning(error_msg.c_str());
@@ -100,7 +100,7 @@ bool KDBComments::load_asc(const std::string& filename)
     /* READ FILE */
     while(1)
     {
-        switch(yy->lex())
+        switch(tok->lex())
         {
             case YY_EOF :
                 if(cmpt)
@@ -112,15 +112,15 @@ bool KDBComments::load_asc(const std::string& filename)
 
             case YY_WORD :
             {
-                std::string name = yy->object_name();
+                std::string name = tok->object_name();
                 kmsg("Reading object %d : %s", cmpt+1, name.c_str());
-                if(read_cmt(*this, *yy, name) == 0)
+                if(read_cmt(*this, *tok, name) == 0)
                     cmpt++;
                 break;
             }
 
             default :
-                kwarning("Incorrect entry : %s", yy->error().c_str());
+                kwarning("Incorrect entry : %s", tok->error().c_str());
                 break;
         }
     }

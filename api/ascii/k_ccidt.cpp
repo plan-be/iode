@@ -44,8 +44,8 @@ bool KDBIdentities::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> yy = open_ascii(trim_filename);
-    if(!yy)
+    std::unique_ptr<YYTokenizer> tok = open_ascii(trim_filename);
+    if(!tok)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";
         kwarning(error_msg.c_str());
@@ -58,7 +58,7 @@ bool KDBIdentities::load_asc(const std::string& filename)
     this->set_fullpath(trim_filename);
     while(1) 
     {
-        switch(yy->lex()) 
+        switch(tok->lex()) 
         {
             case YY_EOF :
             {
@@ -71,13 +71,13 @@ bool KDBIdentities::load_asc(const std::string& filename)
             }
             case YY_WORD :
             {
-                std::string name = yy->object_name();
-                if(yy->lex() != YY_STRING) 
+                std::string name = tok->object_name();
+                if(tok->lex() != YY_STRING) 
                 {
-                    kwarning("%s : identity not defined", yy->error().c_str());
+                    kwarning("%s : identity not defined", tok->error().c_str());
                     break;
                 }
-                std::string lec = wrap_text(yy->string_value(), 60);
+                std::string lec = wrap_text(tok->string_value(), 60);
                 std::string key = this->to_key(name);
                 try
                 {
@@ -93,7 +93,7 @@ bool KDBIdentities::load_asc(const std::string& filename)
                 break;
             }
             default :
-                kwarning("Incorrect entry : %s", yy->error().c_str());
+                kwarning("Incorrect entry : %s", tok->error().c_str());
                 break;
         }
     }

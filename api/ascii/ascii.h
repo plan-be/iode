@@ -28,11 +28,11 @@ inline std::unique_ptr<YYTokenizer> open_ascii(const std::string& filename,
                                                const std::vector<YYKeyword>& keywords = {})
 {
     int type = K_ISFILE(filename.c_str()) ? YY_FILE : YY_STDIN;
-    auto yy = std::make_unique<YYTokenizer>(filename, type, keywords);
-    if(!yy->is_open()) 
+    auto tok = std::make_unique<YYTokenizer>(filename, type, keywords);
+    if(!tok->is_open()) 
         return nullptr;
-    yy->set_case_sensitive(true);
-    return yy;
+    tok->set_case_sensitive(true);
+    return tok;
 }
 
 /*---------------- GLOBALS ------------------ */

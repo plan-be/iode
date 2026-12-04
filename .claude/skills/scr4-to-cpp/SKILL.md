@@ -215,19 +215,19 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `YYFILE* yy = YY_open(name, table, size, type)` | `YYTokenizer yy(name, type, keywords);` | `type`: `YY_FILE`, `YY_MEM` (the text is copied) or `YY_STDIN`. A missing file gives `yy.is_open() == false` (YY: `NULL`). An invalid type throws `std::invalid_argument`. |
+| `YYFILE* yy = YY_open(name, table, size, type)` | `YYTokenizer tok(name, type, keywords);` | `type`: `YY_FILE`, `YY_MEM` (the text is copied) or `YY_STDIN`. A missing file gives `tok.is_open() == false` (YY: `NULL`). An invalid type throws `std::invalid_argument`. |
 | `YYKEYS table[]` + `qsort(...)` | `std::vector<YYKeyword>` or `yykeys_to_keywords(table, size)` | The keywords no longer need to be sorted by the caller. |
 | `YY_close(yy)` | destructor | |
-| `YY_CASE_SENSITIVE = 1` | `yy.set_case_sensitive(true)` | Per tokenizer (YY: global). Default `false`: `lex()` converts the words to uppercase, CP850 accented letters included. |
-| `YY_COMMENT2 = 0` | `yy.set_double_slash_comments(false)` | Per tokenizer (YY: global). |
-| `YY_lex(yy)`, `YY_read(yy)`, `YY_unread(yy)` | `yy.lex()`, `yy.read()`, `yy.unread()` | Return the same `YY_*` codes or keyword `def` values. |
-| `YY_getc(yy)`, `YY_ungetc(ch, yy)`, `YY_record(yy, txt)` | `yy.get_char()`, `yy.unget_char(ch)`, `yy.record(txt)` | Not `getc`/`ungetc`: they can be macros. |
-| `YY_skip_spaces`, `YY_skip_to_eol`, `YY_skip_to_char`, `YY_read_to_char`, `YY_read_to_chars` | `yy.skip_spaces()`, `yy.skip_to_eol()`, `yy.skip_to_char(c)`, `yy.read_to_char(c)`, `yy.read_to_chars(chars)` | |
-| `yy->yy_text`, `yy->yy_long`, `yy->yy_double`, `yy->yy_type` | `yy.text()`, `yy.long_value()`, `yy.double_value()`, `yy.type()` | `text()` may contain a `'\0'` (e.g. `"\000"` escape) where YY's C string stopped: use `yy.string_value()` (text up to its first `'\0'`) to keep the exact behaviour. |
-| `yy->yy_text[K_MAX_NAME] = 0; strcpy(name, yy->yy_text);` | `std::string name = yy.object_name();` | Same as `string_value()`, truncated to `K_MAX_NAME` chars (or to the length given as argument). |
-| `YY_error(yy)` | `yy.error()` | `std::string`, no 80-chars limit. |
+| `YY_CASE_SENSITIVE = 1` | `tok.set_case_sensitive(true)` | Per tokenizer (YY: global). Default `false`: `lex()` converts the words to uppercase, CP850 accented letters included. |
+| `YY_COMMENT2 = 0` | `tok.set_double_slash_comments(false)` | Per tokenizer (YY: global). |
+| `YY_lex(yy)`, `YY_read(yy)`, `YY_unread(yy)` | `tok.lex()`, `tok.read()`, `tok.unread()` | Return the same `YY_*` codes or keyword `def` values. |
+| `YY_getc(yy)`, `YY_ungetc(ch, yy)`, `YY_record(yy, txt)` | `tok.get_char()`, `tok.unget_char(ch)`, `tok.record(txt)` | Not `getc`/`ungetc`: they can be macros. |
+| `YY_skip_spaces`, `YY_skip_to_eol`, `YY_skip_to_char`, `YY_read_to_char`, `YY_read_to_chars` | `tok.skip_spaces()`, `tok.skip_to_eol()`, `tok.skip_to_char(c)`, `tok.read_to_char(c)`, `tok.read_to_chars(chars)` | |
+| `yy->yy_text`, `yy->yy_long`, `yy->yy_double`, `yy->yy_type` | `tok.text()`, `tok.long_value()`, `tok.double_value()`, `tok.type()` | `text()` may contain a `'\0'` (e.g. `"\000"` escape) where YY's C string stopped: use `tok.string_value()` (text up to its first `'\0'`) to keep the exact behaviour. |
+| `yy->yy_text[K_MAX_NAME] = 0; strcpy(name, yy->yy_text);` | `std::string name = tok.object_name();` | Same as `string_value()`, truncated to `K_MAX_NAME` chars (or to the length given as argument). |
+| `YY_error(yy)` | `tok.error()` | `std::string`, no 80-chars limit. |
 | `K_read_real/long/smpl/align(YYFILE*)` | same names with a `YYTokenizer&` | |
-| `char* K_read_str(YYFILE*)` | `std::string K_read_str(YYTokenizer&)` | `NULL` -> `""`. To distinguish an empty string token from a token that is not a string, check `yy.type() == YY_STRING` after the call. |
+| `char* K_read_str(YYFILE*)` | `std::string K_read_str(YYTokenizer&)` | `NULL` -> `""`. To distinguish an empty string token from a token that is not a string, check `tok.type() == YY_STRING` after the call. |
 | `Period* K_read_per(YYFILE*)` | `std::shared_ptr<Period> K_read_per(YYTokenizer&)` | `NULL` -> `nullptr`. |
 | `char* K_wrap(char*, int)` | `wrap_text(const std::string&, int)` (utils.h) | `K_wrap()` was removed. Returns the text unchanged if it contains a `'\n'`. |
 | `write_def(fd, YYKEYS*, def)` | `write_def(*fd, const std::vector<YYKeyword>&, def)` (`FILE&`) | Writes the first keyword whose `def` matches. The `YYKEYS*` version was removed. |
