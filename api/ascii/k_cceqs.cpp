@@ -66,7 +66,7 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& tok, const std::string& na
     if((keyw = tok.lex()) != EQ_ASCII_OPEN)
     {
         tok.unread();
-        lec = wrap_text(K_read_str(tok), 60);
+        lec = wrap_text(tok.read_str(), 60);
         if(lec.empty())
         {
             kerror(0, "%s: Expected LEC definition for equation '%s', [%s]",
@@ -79,7 +79,7 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& tok, const std::string& na
         return eq_ptr;
     }
 
-    lec = wrap_text(K_read_str(tok), 60);
+    lec = wrap_text(tok.read_str(), 60);
     if(lec.empty())
     {
         kerror(0, "%s: Expected LEC definition for equation '%s', [%s]",
@@ -108,7 +108,7 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& tok, const std::string& na
                 break;
             
             case EQ_ASCII_DATE :            
-                date = K_read_long(tok);
+                date = tok.read_long();
                 break;
 
             case EQ_ASCII_LSQ :
@@ -129,7 +129,7 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& tok, const std::string& na
 
             case EQ_ASCII_SMPL :
             {
-                smpl = K_read_smpl(tok);
+                smpl = tok.read_smpl();
                 if(!smpl)
                 {
                     kerror(0, "Failed to read sample for equation '%s', [%s]", name.c_str(), tok.error().c_str());
@@ -140,7 +140,7 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& tok, const std::string& na
 
             case EQ_ASCII_BLK  :
             {
-                block = K_read_str(tok);
+                block = tok.read_str();
                 if(block.empty())
                 {
                     kerror(0, "Missing block value for equation '%s', [%s]", name.c_str(), tok.error().c_str());
@@ -151,7 +151,7 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& tok, const std::string& na
 
             case EQ_ASCII_CMT  :
             {
-                comment = K_read_str(tok);
+                comment = tok.read_str();
                 if(comment.empty())
                 {
                     kerror(0, "Missing comment value for equation '%s', [%s]", name.c_str(), tok.error().c_str());
@@ -162,7 +162,7 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& tok, const std::string& na
 
             case EQ_ASCII_INSTR:
             {
-                instruments = K_read_str(tok);
+                instruments = tok.read_str();
                 if(instruments.empty())
                 {
                     kerror(0, "Missing instruments value for equation '%s', [%s]", name.c_str(), tok.error().c_str());
@@ -172,31 +172,31 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& tok, const std::string& na
             }
 
             case EQ_ASCII_STDEV :
-                tests[EQ_STDEV] = (float) K_read_real(tok);
+                tests[EQ_STDEV] = (float) tok.read_real();
                 break;
             case EQ_ASCII_MEANY :
-                tests[EQ_MEANY] = (float) K_read_real(tok);
+                tests[EQ_MEANY] = (float) tok.read_real();
                 break;
             case EQ_ASCII_SSRES :
-                tests[EQ_SSRES] = (float) K_read_real(tok);
+                tests[EQ_SSRES] = (float) tok.read_real();
                 break;
             case EQ_ASCII_STDERR :
-                tests[EQ_STDERR] = (float) K_read_real(tok);
+                tests[EQ_STDERR] = (float) tok.read_real();
                 break;
             case EQ_ASCII_FSTAT :
-                tests[EQ_FSTAT] = (float) K_read_real(tok);
+                tests[EQ_FSTAT] = (float) tok.read_real();
                 break;
             case EQ_ASCII_R2 :
-                tests[EQ_R2] = (float) K_read_real(tok);
+                tests[EQ_R2] = (float) tok.read_real();
                 break;
             case EQ_ASCII_R2ADJ :
-                tests[EQ_R2ADJ] = (float) K_read_real(tok);
+                tests[EQ_R2ADJ] = (float) tok.read_real();
                 break;
             case EQ_ASCII_DW :
-                tests[EQ_DW] = (float) K_read_real(tok);
+                tests[EQ_DW] = (float) tok.read_real();
                 break;
             case EQ_ASCII_LOGLIK :
-                tests[EQ_LOGLIK] = (float) K_read_real(tok);
+                tests[EQ_LOGLIK] = (float) tok.read_real();
                 break;
 
             default :

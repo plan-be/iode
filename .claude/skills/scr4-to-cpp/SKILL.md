@@ -226,10 +226,10 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 | `yy->yy_text`, `yy->yy_long`, `yy->yy_double`, `yy->yy_type` | `tok.text()`, `tok.long_value()`, `tok.double_value()`, `tok.type()` | `text()` may contain a `'\0'` (e.g. `"\000"` escape) where YY's C string stopped: use `tok.string_value()` (text up to its first `'\0'`) to keep the exact behaviour. |
 | `yy->yy_text[K_MAX_NAME] = 0; strcpy(name, yy->yy_text);` | `std::string name = tok.object_name();` | Same as `string_value()`, truncated to `K_MAX_NAME` chars (or to the length given as argument). |
 | `YY_error(yy)` | `tok.error()` | `std::string`, no 80-chars limit. |
-| `K_read_real/long/smpl/align(YYFILE*)` | same names with a `YYTokenizer&` | The `YYFILE` versions were removed. |
+| `K_read_real/long/smpl/align(YYFILE*)` | `tok.read_real()`, `tok.read_long()`, `tok.read_smpl()`, `tok.read_align()` | Methods of `YYTokenizer`. The `K_read_*()` functions were removed. |
 | `yy->yy_fd` (file read directly, e.g. with `fgets()`) | `std::shared_ptr<std::FILE> fd = tok.file();` | The ownership is shared: the file is closed when the tokenizer and every copy of `fd` are destroyed or reset. `nullptr` for a `YY_MEM` or `YY_STDIN` input. The tokenizer does not buffer the file, but the char that ended the last token was already read (as with YY): do not mix direct reads with the tokenizer functions. |
-| `char* K_read_str(YYFILE*)` | `std::string K_read_str(YYTokenizer&)` | `NULL` -> `""`. To distinguish an empty string token from a token that is not a string, check `tok.type() == YY_STRING` after the call. |
-| `Period* K_read_per(YYFILE*)` | `std::shared_ptr<Period> K_read_per(YYTokenizer&)` | `NULL` -> `nullptr`. |
+| `char* K_read_str(YYFILE*)` | `std::string tok.read_str()` | `NULL` -> `""`. To distinguish an empty string token from a token that is not a string, check `tok.type() == YY_STRING` after the call. |
+| `Period* K_read_per(YYFILE*)` | `std::shared_ptr<Period> tok.read_per()` | `NULL` -> `nullptr`. |
 | `char* K_wrap(char*, int)` | `wrap_text(const std::string&, int)` (utils.h) | `K_wrap()` was removed. Returns the text unchanged if it contains a `'\n'`. |
 | `write_def(fd, YYKEYS*, def)` | `write_def(*fd, const std::vector<YYKeyword>&, def)` (`FILE&`) | Writes the first keyword whose `def` matches. The `YYKEYS*` version was removed. |
 

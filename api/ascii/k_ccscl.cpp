@@ -33,13 +33,13 @@ static int read_scl(KDBScalars& kdb, YYTokenizer& tok, const std::string& name)
     std::shared_ptr<Scalar> scl_ptr = std::make_shared<Scalar>();
 
     /* READ AT MOST 3 REALS */
-    scl_ptr->value = K_read_real(tok);
+    scl_ptr->value = tok.read_real();
     if(!IODE_IS_A_NUMBER(scl_ptr->value)) 
         scl_ptr->value = 0.9;
-    scl_ptr->relax = K_read_real(tok);
+    scl_ptr->relax = tok.read_real();
     if(!IODE_IS_A_NUMBER(scl_ptr->relax)) 
         scl_ptr->relax = 1.0;
-    scl_ptr->std = K_read_real(tok);
+    scl_ptr->std = tok.read_real();
 
     /* CONTINUE READING UNTIL END OF VALUES */
     while(1) 

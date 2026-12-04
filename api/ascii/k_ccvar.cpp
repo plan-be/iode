@@ -40,7 +40,7 @@ static int read_vec(KDBVariables& kdb, YYTokenizer& tok, const std::string& name
     /* READ AT MOST nobs OBSERVATIONS */
     var_ptr->reserve(nb_periods);
     for(int t = 0; t < nb_periods; t++)  
-        var_ptr->push_back(K_read_real(tok));
+        var_ptr->push_back(tok.read_real());
 
     /* CONTINUE READING UNTIL END OF VALUES */
     while(1)
@@ -101,7 +101,7 @@ static bool load_yy(KDBVariables& kdb, YYTokenizer& tok, int ask)
         }
     }
     else 
-        smpl = K_read_smpl(tok);
+        smpl = tok.read_smpl();
 
     if(!smpl) 
     {

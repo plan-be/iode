@@ -312,31 +312,31 @@ static std::shared_ptr<Table> read_tbl(YYTokenizer& tok)
                 read_div(tbl_ptr, tok);
                 break;
             case TABLE_ASCII_BOX     :
-                tbl_ptr->chart_box = (char) K_read_long(tok);
+                tbl_ptr->chart_box = (char) tok.read_long();
                 break;
             case TABLE_ASCII_AXIS     :
-                tbl_ptr->set_graph_axis((TableGraphAxis) K_read_long(tok));
+                tbl_ptr->set_graph_axis((TableGraphAxis) tok.read_long());
                 break;
             case TABLE_ASCII_XGRID    :
-                tbl_ptr->set_gridx((TableGraphGrid) K_read_long(tok));
+                tbl_ptr->set_gridx((TableGraphGrid) tok.read_long());
                 break;
             case TABLE_ASCII_YGRID    :
-                tbl_ptr->set_gridy((TableGraphGrid) K_read_long(tok));
+                tbl_ptr->set_gridy((TableGraphGrid) tok.read_long());
                 break;
             case TABLE_ASCII_YMIN     :
-                tbl_ptr->y_min  = (float) K_read_real(tok);
+                tbl_ptr->y_min  = (float) tok.read_real();
                 break;
             case TABLE_ASCII_YMAX     :
-                tbl_ptr->y_max  = (float) K_read_real(tok);
+                tbl_ptr->y_max  = (float) tok.read_real();
                 break;
             case TABLE_ASCII_ZMIN     :
-                tbl_ptr->z_min  = (float) K_read_real(tok);
+                tbl_ptr->z_min  = (float) tok.read_real();
                 break;
             case TABLE_ASCII_ZMAX     :
-                tbl_ptr->z_max  = (float) K_read_real(tok);
+                tbl_ptr->z_max  = (float) tok.read_real();
                 break;
             case TABLE_ASCII_ALIGN:
-                tbl_ptr->set_text_alignment((TableTextAlign) K_read_align(tok));
+                tbl_ptr->set_text_alignment((TableTextAlign) tok.read_align());
                 break;
             case TABLE_ASCII_BREAK   :
                 if(read_line(tbl_ptr, tok) < 0) 
