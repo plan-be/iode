@@ -64,7 +64,7 @@ static YYKEYS ImportObjsDIF_KEYS[] = {
 struct ImportVarFromFile {
     YYKEYS  *imp_keys = NULL;                                                       // Table of keywords (see YY group of functions in scr4 libs)
     int imp_dim = 0;                                                                // Nb of keys in imp_keys
-    bool read_variable_implemented;
+    bool read_variable_implemented = true;                                          // true: read_variable() is used, false: read_numerical_value()
     virtual ~ImportVarFromFile() = default;
     virtual int read_header(YYFILE* yy, Sample* smpl) { return 0; }                         // method to open the input file and to read its header
     virtual int read_variable(YYFILE* yy, char* iname, int nb, double* vector) { return 0; }           // method to read full variable (i.e. a name + a series of values)
@@ -140,7 +140,7 @@ class ImportObjsBST : public ImportObjsDIF
     int     BST_nbper = 0;
 
 public:
-    bool read_variable_implemented = false;
+    ImportObjsBST() { read_variable_implemented = false; }
     int read_header(YYFILE* yy, Sample* smpl) override;
     int read_numerical_value(YYFILE* yy, char* iname, int* shift, double* value) override;
 };
@@ -148,7 +148,7 @@ public:
 /* k_inis.c */
 struct ImportObjsNIS : public ImportVarFromFile 
 {
-    bool read_variable_implemented = true;
+    ImportObjsNIS() { read_variable_implemented = true; }
     int read_header(YYFILE* yy, Sample* smpl) override;
     int read_variable(YYFILE* yy, char* iname, int nb, double* vector) override;
 };
@@ -166,7 +166,7 @@ class ImportObjsGEM : public ImportVarFromFile
     double* GEM_mat = NULL;
 
 public:
-    bool read_variable_implemented = true;
+    ImportObjsGEM() { read_variable_implemented = true; }
     int read_header(YYFILE* yy, Sample* smpl) override;
     int read_variable(YYFILE* yy, char* iname, int nb, double* vector) override;
     int close(void) override;
@@ -182,7 +182,7 @@ private:
 /* k_iprn.c */
 struct ImportObjsPRN : public ImportVarFromFile 
 {
-    bool read_variable_implemented = true;
+    ImportObjsPRN() { read_variable_implemented = true; }
     int read_variable(YYFILE* yy, char* iname, int nb, double* vector) override;
 
 private:
@@ -198,7 +198,7 @@ class ImportObjsTXT : public ImportVarFromFile
     int     TXT_lang = 0;
 
 public:
-    bool read_variable_implemented = false;
+    ImportObjsTXT() { read_variable_implemented = false; }
     int read_header(YYFILE* yy, Sample* smpl) override;
     int read_numerical_value(YYFILE* yy, char* iname, int* shift, double* value) override;
 
