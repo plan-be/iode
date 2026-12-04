@@ -9,7 +9,7 @@ static const std::vector<TokenKeyword> TEST_KEYWORDS = {
 };
 
 
-class YYTest : public TestAbstract, public ::testing::Test
+class TokenizerTest : public TestAbstract, public ::testing::Test
 {
 protected:
     std::string write_file(const std::string& filename, const std::string& content)
@@ -22,7 +22,7 @@ protected:
     }
 };
 
-TEST_F(YYTest, ReadFunctions)
+TEST_F(TokenizerTest, ReadFunctions)
 {
     // expected values: results of the scr4 YYFILE versions of the K_read_*() functions
     // (removed when the last caller was migrated to Tokenizer)
@@ -74,7 +74,7 @@ TEST_F(YYTest, ReadFunctions)
     EXPECT_EQ(tok.read_smpl(), nullptr);
 }
 
-TEST_F(YYTest, Tokens)
+TEST_F(TokenizerTest, Tokens)
 {
     Tokenizer tok("abc 12 4.5 \"s\\tr\" 'c' + _x1 // comment\n/* comment */ 1234567890 .5 . 1e3",
                     TOKEN_MEM);
@@ -131,7 +131,7 @@ TEST_F(YYTest, Tokens)
     EXPECT_EQ(tok4.text(), "ETE");
 }
 
-TEST_F(YYTest, Keywords)
+TEST_F(TokenizerTest, Keywords)
 {
     Tokenizer tok("sample < <= < = <> > >= = { other", TOKEN_MEM, TEST_KEYWORDS);
     EXPECT_EQ(tok.lex(), 1001);
@@ -154,7 +154,7 @@ TEST_F(YYTest, Keywords)
     EXPECT_EQ(tok2.lex(), 1);
 }
 
-TEST_F(YYTest, Characters)
+TEST_F(TokenizerTest, Characters)
 {
     Tokenizer tok("a\tb\r\nc;d", TOKEN_MEM);
     EXPECT_EQ(tok.get_char(), 'a');
@@ -176,7 +176,7 @@ TEST_F(YYTest, Characters)
     EXPECT_EQ(tok.get_char(), TOKEN_EOF);
 }
 
-TEST_F(YYTest, Errors)
+TEST_F(TokenizerTest, Errors)
 {
     std::string filepath = write_file("yy_errors.txt", "abc\n\tdef");
     Tokenizer tok(filepath, TOKEN_FILE);
@@ -202,7 +202,7 @@ TEST_F(YYTest, Errors)
     EXPECT_THROW(Tokenizer("abc", 99), std::invalid_argument);
 }
 
-TEST_F(YYTest, Directives)
+TEST_F(TokenizerTest, Directives)
 {
     // $NAME
     Tokenizer tok("#define A 12 3\n$A $B #ifdef A\nyes\n#else\nno\n#endif\n#ifndef A\nno\n#endif end",
@@ -251,7 +251,7 @@ TEST_F(YYTest, Directives)
     EXPECT_EQ(tok3.lex(), TOKEN_EOF);
 }
 
-TEST_F(YYTest, File)
+TEST_F(TokenizerTest, File)
 {
     // the input is a string: no file
     Tokenizer tok_mem("abc def", TOKEN_MEM);
