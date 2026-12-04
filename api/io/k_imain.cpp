@@ -194,8 +194,12 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
     return kdb;
 
 err:
-    kdb->clear();
-    kdb.reset();
+    // kdb is still null if the header could not be read
+    if(kdb)
+    {
+        kdb->clear();
+        kdb.reset();
+    }
     kerror(0, "%s : incorrect filter (%s : offending entry)", YY_error(yy), yy->yy_text);
     YY_close(yy);
     SW_nfree(vector);
