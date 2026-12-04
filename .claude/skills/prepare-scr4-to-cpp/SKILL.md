@@ -1,0 +1,131 @@
+---
+name: prepare-scr4-to-cpp
+description: Prepare the migration of one sub-folder of scr4 (e.g. scr4/strs, scr4/base, scr4/date, scr4/swap, scr4/a2m...) to C++. Lists the functions and macros of that sub-folder used in api/, tests/ and pyiode/, documents their direct C++ equivalent in the skill scr4-to-cpp, and writes C++ inline helpers in api/utils/utils.h for those without one. Use when the user asks to prepare, inventory or analyse a scr4 sub-folder before replacing its calls. It does not change the callers (that is the job of the skill scr4-to-cpp).
+allowed-tools: Read(.claude/skills/scr4-to-cpp/SKILL.md), Edit(.claude/skills/scr4-to-cpp/SKILL.md)
+---
+
+# Preparing the migration of a scr4 sub-folder to C++
+
+Input: one sub-folder of `scr4/` (e.g. `scr4/strs`). If the user did not name one, ask.
+
+Output:
+- a list of the functions and macros of that sub-folder used in `api/`, `tests/` and `pyiode/`;
+- for each of them, a row in the skill [scr4-to-cpp](../scr4-to-cpp/SKILL.md), in the section of
+  that sub-folder;
+- new C++ inline functions in [api/utils/utils.h](../../../api/utils/utils.h), with unit tests,
+  for the functions and macros without a direct C++ equivalent.
+
+**This skill does not change the callers** in `api/`, `tests/` or `pyiode/`, and it does not
+change `scr4/`. Replacing the calls is done afterwards with the skill `scr4-to-cpp`.
+
+**This skill is allowed to update the file
+[.claude/skills/scr4-to-cpp/SKILL.md](../scr4-to-cpp/SKILL.md)** (see `allowed-tools` above):
+steps 2 and 3 add or correct its rows, sub-sections and sections without asking first. Only
+change the parts of that file about the scr4 sub-folder being prepared (its section and the
+*No direct equivalent* section), and keep its CRLF line endings.
+
+Follow the general rules of [scr4-to-cpp](../scr4-to-cpp/SKILL.md) (read the scr4 source,
+preserve the behaviour, CP850 encoding, CRLF line endings).
+
+## Step 1: list the functions and macros used in `api/`, `tests/` and `pyiode/`
+
+1. **List the symbols of the sub-folder**:
+   - functions: the functions defined in `scr4/<sub>/*.c`. In these K&R files, a definition is
+     a line starting with the return type and the name, followed by `(`, without a final `;`.
+     Their prototypes are in the `s_pro*.h` header of the sub-folder (e.g. `scr4/strs/s_prost.h`,
+     `scr4/base/s_prodir.h`, `scr4/date/s_prodt.h`, `scr4/swap/s_prosw.h`) and sometimes in
+     `scr4/s_probas.h` or `scr4/scr4.h`;
+   - macros: the `#define` of the headers of the sub-folder (e.g. `scr4/strs/s_strs.h`) that
+     are not include guards. Some functions are called through a macro of `scr4/s_alldoc.h`
+     (`SCR_malloc` -> `SCR_malloc_orig` in `scr4/strs/s_allc.c`): list the macro name;
+   - global variables declared `extern` in these headers, when they are used by `api/`.
+   A function may be defined in another sub-folder than its header suggests: check where it is
+   defined (`git grep -n "^[a-zA-Z_].*\bNAME\s*(" -- scr4 | grep -v ";"`).
+2. **Search each symbol** in `api/`, `tests/` and `pyiode/` (whole words, code only):
+   ```
+   git grep -nw "NAME" -- api tests pyiode ':!archives'
+   ```
+   Ignore `archives/`, the build directories (`out/`, `build/`, `_deps/`) and the generated
+   files (`*.pyi`, `gui/**/ui_*.py`). Ignore the matches in comments and in strings, and the
+   names that only appear in a comment such as `// same as SCR_xxx()`.
+3. **Keep only the symbols that are used.** For each one, note the number of uses and the
+   files (e.g. `SCR_strip`: 23 uses in 9 files of `api/`).
+4. **Show the list to the user** (a table: symbol, kind (function / macro / variable),
+   defining file, number of uses, files) before going on. Symbols already documented in
+   `scr4-to-cpp` keep their row: only check that it is still correct.
+
+## Step 2: find a direct C++ equivalent
+
+For each symbol of the list:
+
+1. **Read its scr4 source** (and the functions it calls). Note the exact behaviour: `NULL`
+   arguments, empty strings, in-place modification, return value, buffer sizes, CP850 accented
+   letters, locale, edge cases. The comment of the scr4 source can be wrong: trust the code.
+2. **Look for a direct equivalent**: a C++ / std expression (`std::string`, `std::vector`,
+   `std::filesystem`, `<algorithm>`, `<charconv>`, `<chrono>`...) or an existing helper of
+   `api/utils/utils.h` (read it first: `split_skip_empty`, `join`, `replace_all`,
+   `text_to_lines`, `format_double_fixed_width`, `long_to_date`, `trim`...). It is a direct
+   equivalent only if it gives the **same result** for the inputs used by the callers. When the
+   behaviour differs on some inputs (`NULL`, empty string, CP850 letters, locale, negative
+   values...), write the difference in the *Notes* column.
+3. **When in doubt, check it**: write a temporary gtest that calls the scr4 function and the
+   C++ code on many inputs (edge cases included) and compares the results. Remove it
+   afterwards (do not commit it).
+4. **Document it in [scr4-to-cpp](../scr4-to-cpp/SKILL.md)**, in the section of the sub-folder
+   (`## \`scr4/<sub>/\`: ...`), in the right sub-section (memory, strings, tables, search,
+   trimming, replacement, case, files, numbers, dates...). Create the section or the
+   sub-section if it does not exist, in the order of the file. One row per function (or group
+   of closely related functions):
+   ```
+   | `SCR_xxx(args)` | C++ replacement | Behaviour of scr4, differences, pitfalls. |
+   ```
+   Add a paragraph below the table for rules too long for a cell (see the *Format rules* of
+   `SCR_fmt_dbl` or `SCR_long_to_fdate`).
+
+## Step 3: write a C++ inline function when there is no direct equivalent
+
+For each symbol without a direct C++ equivalent (the std code would be long, error prone or
+repeated in many callers, or the behaviour is specific: CP850, fixed widths, scr4 rounding...):
+
+1. **Write an inline function in [api/utils/utils.h](../../../api/utils/utils.h)**:
+   - a descriptive snake_case name (e.g. `format_double_fixed_width`, `split_skip_empty`), not
+     the scr4 name;
+   - C++ types: `std::string` / `const std::string&` / `std::string_view` instead of `char*`,
+     `std::vector<std::string>` instead of `char**`, a return value instead of an output buffer
+     or an in-place modification;
+   - same results as the scr4 function, except for the documented differences (no buffer
+     limit, no crash on `NULL`, an exception instead of a silent wrong value...);
+   - independent of the C locale (no `std::isalpha`/`std::toupper` when the scr4 function is
+     CP850 aware) and portable: it must compile with MSVC and GCC (use `#ifdef _MSC_VER` for
+     platform code, as in `current_date_to_long()`);
+   - a Doxygen comment: what it does, "Same behaviour as the scr4 function SCR_xxx()", the
+     rules, an example, `@param`, `@return`, `@throw`, and the differences with scr4.
+2. **Add a unit test** `TEST_F(UtilsTest, <functionName>)` in
+   `tests/test_c_api/test_utils.cpp`. Its expected values come from the scr4 function: compare
+   both on many inputs with a temporary test first (as in step 2), then keep the expected
+   values as literals in the committed test (the committed test must not call scr4).
+3. **Document it in [scr4-to-cpp](../scr4-to-cpp/SKILL.md)** like a direct equivalent:
+   ```
+   | `SCR_xxx(args)` | `new_function(args)` (utils.h) | Same behaviour (tested in `UtilsTest.newFunction`), except ... |
+   ```
+4. **Build and run the tests**:
+   ```
+   cmake --build --preset windows-debug --target iode_c_api
+   cmake --build --preset windows-debug --target test_debug_c_api
+   out/build/windows-debug/tests/test_c_api/test_debug_c_api.exe --gtest_filter=UtilsTest.*
+   ```
+   (run it from `tests/test_c_api`). `utils.h` is included almost everywhere: run the full
+   suite `ctest --preset c-api-windows-debug` before proposing a commit.
+
+## Final report
+
+Give the user:
+- the table of step 1 with, for each symbol, its C++ replacement (direct equivalent or new
+  helper of `utils.h`);
+- the symbols left without a replacement, and why (they go to the section *No direct
+  equivalent* of `scr4-to-cpp`);
+- the behaviour differences between scr4 and the C++ code;
+- the test results.
+
+Commit only when the user asks. Commit message: `C++ API: (new_function, ...)` for the helpers
+of `utils.h` and their tests, `DOC: (skill scr4-to-cpp)` for the documentation (see CLAUDE.md).
