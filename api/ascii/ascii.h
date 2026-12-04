@@ -24,7 +24,7 @@
  *  @return                 std::unique_ptr<YYTokenizer> open tokenizer or nullptr if the file 
  *                                                       cannot be opened
  */
-inline std::unique_ptr<YYTokenizer> ascii_open(const std::string& filename, 
+inline std::unique_ptr<YYTokenizer> open_ascii(const std::string& filename, 
                                                const std::vector<YYKeyword>& keywords = {})
 {
     int type = K_ISFILE(filename.c_str()) ? YY_FILE : YY_STDIN;

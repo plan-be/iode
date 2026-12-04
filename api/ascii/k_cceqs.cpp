@@ -286,7 +286,7 @@ bool KDBEquations::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> yy = ascii_open(trim_filename, EQS_KEYWORDS);
+    std::unique_ptr<YYTokenizer> yy = open_ascii(trim_filename, EQS_KEYWORDS);
     if(!yy)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";
