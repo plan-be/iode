@@ -25,58 +25,58 @@
 #include "api/io/import.h"
 
 
-double ImportObjsPRN::read_real(YYFILE* yy)
+double ImportObjsPRN::read_real(YYTokenizer& tok)
 {
     double    val;
     int     minus = 1;
 
 ag:
-    switch(YY_lex(yy)) {
+    switch(tok.lex()) {
         case YY_DOUBLE :
-            val = minus * yy->yy_double;
+            val = minus * tok.double_value();
             break;
         case YY_LONG   :
-            val = minus * yy->yy_long;
+            val = minus * tok.long_value();
             break;
         case YY_SPECIAL:
-            if(yy->yy_text[0] == '-') {
+            if(tok.text().c_str()[0] == '-') {
                 minus = -1;
                 goto ag;
             }
-            YY_unread(yy);
+            tok.unread();
             return IODE_NAN;
 
         case YY_STRING :
         case YY_WORD   :
-            if(strcmp("NA", (char*) yy->yy_text) != 0)
-                YY_unread(yy);
+            if(strcmp("NA", tok.string_value().c_str()) != 0)
+                tok.unread();
             return IODE_NAN;
         default :
-            YY_unread(yy);
+            tok.unread();
             return IODE_NAN;
     }
 
     return(val);
 }
 
-int ImportObjsPRN::read_variable(YYFILE* yy, char* name, int dim, double* vector)
+int ImportObjsPRN::read_variable(YYTokenizer& tok, char* name, int dim, double* vector)
 {
     int i, key;
 
     while(1) {
-        key = YY_lex(yy);
+        key = tok.lex();
         switch(key)  {
             case YY_EOF :
                 return -1;
             case YY_WORD :
             case YY_STRING :
-                if(strcmp((char*) yy->yy_text, "na") == 0) continue;
+                if(strcmp(tok.string_value().c_str(), "na") == 0) continue;
 
-                SCR_strlcpy((unsigned char*) name, yy->yy_text, 79); /* JMP 13-02-2013 */
+                SCR_strlcpy((unsigned char*) name, (unsigned char*) tok.string_value().c_str(), 79); /* JMP 13-02-2013 */
                 name[80] = '\0';
                 if(key == YY_STRING) SCR_asqz((unsigned char*) name, (unsigned char*) "_");
 
-                for(i = 0; i < dim; i++) vector[i] = read_real(yy);
+                for(i = 0; i < dim; i++) vector[i] = read_real(tok);
                 return 0;
         }
     }
@@ -87,35 +87,36 @@ int ImportObjsPRN::read_variable(YYFILE* yy, char* name, int dim, double* vector
 int ImportCommentsPRN::read_header(char* file, int lang)
 {
     SCR_strip((unsigned char*) file);
-    PYY = YY_open(file, imp_keys, imp_dim, YY_FILE);
-
-    if(PYY == 0) {
+    PYY = std::make_unique<YYTokenizer>(file, YY_FILE, imp_keys);
+    if(!PYY->is_open()) {
+        PYY.reset();
         kerror(0,"Cannot open '%s'", file);
         return -1;
     }
+    PYY->set_case_sensitive(true);
 
     return 0;
 }
 
 int ImportCommentsPRN::read_comment(char* name, char** cmt)
 {
-    YYFILE  *yy = PYY;
+    YYTokenizer& tok = *PYY;
     int     key;
 
-    key = YY_lex(yy);
+    key = tok.lex();
     if(key == YY_EOF) goto err;
 
     if(key == YY_WORD || key == YY_STRING) {
-        SCR_strlcpy((unsigned char*) name, yy->yy_text, 79); /* JMP 13-02-2013 */
+        SCR_strlcpy((unsigned char*) name, (unsigned char*) tok.string_value().c_str(), 79); /* JMP 13-02-2013 */
         name[80] = '\0';
     }
     else goto err;
 
-    key = YY_lex(yy);
+    key = tok.lex();
     if(key == YY_EOF) return -1;
 
     if(key == YY_WORD || key == YY_STRING)
-        *cmt = (char*) SCR_stracpy(yy->yy_text);
+        *cmt = (char*) SCR_stracpy((unsigned char*) tok.string_value().c_str());
     else goto err;
 
     return 0;

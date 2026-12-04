@@ -147,6 +147,11 @@ public:
         return string_value().substr(0, max_lg);
     }
 
+    // file being read (yy->yy_fd), nullptr if the input is a string (YY_MEM) or stdin (YY_STDIN).
+    // The tokenizer does not read ahead: a caller can read the file directly (e.g. with fgets())
+    // as long as it does not mix these reads with the tokenizer functions.
+    std::FILE* file() const { return current().fd.get(); }
+
     // position of the last token read, as "file[line;col]", "(string)[pos]" or "(stdin)[line;col]"
     std::string error() const;                         // YY_error()
     int line() const { return current().line; }
@@ -187,11 +192,3 @@ std::shared_ptr<Period> K_read_per(YYTokenizer& tok);
 std::shared_ptr<Sample> K_read_smpl(YYTokenizer& tok);
 int K_read_align(YYTokenizer& tok);
 void write_def(FILE& fd, const std::vector<YYKeyword>& keywords, int def);
-
-// --- legacy versions (scr4 YYFILE): to be removed when all the callers use YYTokenizer ---
-double K_read_real(YYFILE& yy);
-long K_read_long(YYFILE& yy);
-std::string K_read_str(YYFILE& yy);
-std::shared_ptr<Period> K_read_per(YYFILE& yy);
-std::shared_ptr<Sample> K_read_smpl(YYFILE& yy);
-int K_read_align(YYFILE& yy);

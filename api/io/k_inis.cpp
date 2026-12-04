@@ -18,22 +18,22 @@
 #include "api/io/import.h"
 
 
-int ImportObjsNIS::read_header(YYFILE* yy, Sample* smpl)
+int ImportObjsNIS::read_header(YYTokenizer& tok, Sample* smpl)
 {
     return 0;
 }
 
-int ImportObjsNIS::read_variable(YYFILE* yy, char* name, int dim, double* vector)
+int ImportObjsNIS::read_variable(YYTokenizer& tok, char* name, int dim, double* vector)
 {
     char    line[85], value[11], *ptr;
     int     i, lg, nb;
 
     nb = std::min(6, dim);
-    if(YY_read_to_char(yy, '\n') == YY_EOF) return -1;
+    if(tok.read_to_char('\n') == YY_EOF) return -1;
 
-    lg = (int)strlen((char*) yy->yy_text);
+    lg = (int)strlen(tok.string_value().c_str());
 
-    strcpy(line, (char*) yy->yy_text);
+    strcpy(line, tok.string_value().c_str());
     SCR_strlcpy((unsigned char*) name, (unsigned char*) line, 4);                 /* JMP 13-02-2013 */
     SCR_strlcpy((unsigned char*) name + 4, (unsigned char*) line + 5, 3);         /* JMP 13-02-2013 */
     name[7] = 0;
