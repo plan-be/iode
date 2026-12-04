@@ -471,6 +471,25 @@ inline std::vector<std::string> text_to_lines(const std::string& str, const std:
 }
 
 /**
+ * Wraps a text (by inserting '\n') to limit each line to lg characters (see text_to_lines()).
+ * A line is cut after a space or one of the characters ";,*+-/)".
+ * If the text already contains a '\n', it is returned unchanged.
+ *
+ * For example:
+ * wrap_text("AAAA+BBBB+CCCC", 6) returns "AAAA+\nBBBB+\nCCCC".
+ *
+ * @param str   text to wrap
+ * @param lg    max number of characters of a line
+ * @return      wrapped text
+ */
+inline std::string wrap_text(const std::string& str, const int lg)
+{
+    if(str.find('\n') != std::string::npos)
+        return str;
+    return join(text_to_lines(str, ";,*+-/) ", lg), "\n");
+}
+
+/**
  *  Formats a double value with std::snprintf() and a format containing a width
  *  and a precision given as arguments ('*'), e.g. "%*.*lf".
  *

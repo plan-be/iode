@@ -1061,24 +1061,6 @@ int K_read_align(YYTokenizer& yy)
     }
 }
 
-/**
- *  Wraps a string (by inserting \n) to limit each line to lg characters.
- *  Splits after a space or one of ";,*+-/)".
- *  If the string already contains a \n, returns it unchanged.
- *
- *  @param [in] in  const std::string&  input string
- *  @param [in] lg  int                 max length of a line
- *  @return         std::string         wrapped string
- */
-std::string K_wrap(const std::string& in, int lg)
-{
-    if(in.find('\n') != std::string::npos)
-        return in;
-
-    std::vector<std::string> lines = text_to_lines(in, ";,*+-/) ", lg); /* JMP 09-03-95 */
-    return join(lines, "\n");
-}
-
 
 /**
  *  Searches a def value in a list of keywords and writes the corresponding keyword followed 

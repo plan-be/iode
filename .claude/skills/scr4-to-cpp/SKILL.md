@@ -99,8 +99,8 @@ Notes:
 `UtilsTest.textToLines`), except that it returns an empty vector if `lg <= 0`. It uses the
 fixed set of white spaces of `SCR_is_space` (not `std::isspace`, which depends on the locale).
 
-Typical use: `K_wrap()` (`api/utils/yy.cpp`) wraps a text and joins the lines with `'\n'`:
-`join(text_to_lines(in, ";,*+-/) ", lg), "\n")`.
+Typical use: `wrap_text(str, lg)` (utils.h) wraps a text and joins the lines with `'\n'`:
+`join(text_to_lines(str, ";,*+-/) ", lg), "\n")`.
 
 To pass a `std::vector<std::string>` to a function still expecting a `char**`:
 `vector_to_double_char(vec)` (utils.h) allocates with `new[]`, so free each element with
@@ -229,7 +229,7 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 | `K_read_real/long/smpl/align(YYFILE*)` | same names with a `YYTokenizer&` | |
 | `char* K_read_str(YYFILE*)` | `std::string K_read_str(YYTokenizer&)` | `NULL` -> `""`. To distinguish an empty string token from a token that is not a string, check `yy.type() == YY_STRING` after the call. |
 | `Period* K_read_per(YYFILE*)` | `std::shared_ptr<Period> K_read_per(YYTokenizer&)` | `NULL` -> `nullptr`. |
-| `char* K_wrap(char*, int)` | `std::string K_wrap(const std::string&, int)` | `K_wrap(char*)` was removed. |
+| `char* K_wrap(char*, int)` | `wrap_text(const std::string&, int)` (utils.h) | `K_wrap()` was removed. Returns the text unchanged if it contains a `'\n'`. |
 | `write_def(fd, YYKEYS*, def)` | `write_def(*fd, const std::vector<YYKeyword>&, def)` (`FILE&`) | Writes the first keyword whose `def` matches. The `YYKEYS*` version was removed. |
 
 Behaviours kept from YY (check them when migrating a caller):

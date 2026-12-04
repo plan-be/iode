@@ -36,7 +36,7 @@ static int read_lst(KDBLists& kdb, YYTokenizer& yy, const std::string& name)
     /* READ A STRING */
     std::string lst;
     if(yy.lex() == YY_STRING)  
-        lst = K_wrap(yy.string_value(), 60);
+        lst = wrap_text(yy.string_value(), 60);
     else 
         yy.unread();
 

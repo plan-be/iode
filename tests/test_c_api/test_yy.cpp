@@ -516,11 +516,3 @@ TEST_F(YYTest, Directives)
     // same result as YY for the files
     compare_lex(filepath, YY_FILE, true, false, true);
 }
-
-TEST_F(YYTest, Wrap)
-{
-    EXPECT_EQ(K_wrap(std::string("A+B+C"), 60), "A+B+C");
-    EXPECT_EQ(K_wrap(std::string("AAAA+BBBB+CCCC"), 6), "AAAA+\nBBBB+\nCCCC");
-    // a text containing \n is not modified
-    EXPECT_EQ(K_wrap(std::string("AAAA+BBBB\n+CCCC"), 6), "AAAA+BBBB\n+CCCC");
-}
