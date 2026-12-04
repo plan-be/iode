@@ -227,7 +227,7 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 | `yy->yy_text[K_MAX_NAME] = 0; strcpy(name, yy->yy_text);` | `std::string name = yy.object_name();` | Same as `string_value()`, truncated to `K_MAX_NAME` chars (or to the length given as argument). |
 | `YY_error(yy)` | `yy.error()` | `std::string`, no 80-chars limit. |
 | `K_read_real/long/smpl/align(YYFILE*)` | same names with a `YYTokenizer&` | |
-| `char* K_read_str(YYFILE*)` | `std::optional<std::string> K_read_str(YYTokenizer&)` | `NULL` -> `std::nullopt`. |
+| `char* K_read_str(YYFILE*)` | `std::string K_read_str(YYTokenizer&)` | `NULL` -> `""`. To distinguish an empty string token from a token that is not a string, check `yy.type() == YY_STRING` after the call. |
 | `Period* K_read_per(YYFILE*)` | `std::optional<Period> K_read_per(YYTokenizer&)` | |
 | `char* K_wrap(char*, int)` | `std::string K_wrap(const std::string&, int)` | `K_wrap(char*)` was removed. |
 | `write_def(fd, YYKEYS*, def)` | `write_def(*fd, const std::vector<YYKeyword>&, def)` (`FILE&`) | Writes the first keyword whose `def` matches. The `YYKEYS*` version was removed. |

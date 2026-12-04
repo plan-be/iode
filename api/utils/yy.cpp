@@ -964,18 +964,21 @@ long K_read_long(YYTokenizer& yy)
 }
 
 /**
- *  Reads a token. If it is a string, returns it.
+ *  Reads a token. If it is a string, returns it. If not, returns an empty string
+ *  (the token is not rewound).
  *
- *  @param [in, out]    yy  YYTokenizer&                open tokenizer
- *  @return                 std::optional<std::string>  the string or std::nullopt if the
- *                                                      token is not a string (not rewound)
+ *  To distinguish an empty string token ("") from a token which is not a string,
+ *  check yy.type() (YY_STRING or not) after the call.
+ *
+ *  @param [in, out]    yy  YYTokenizer&    open tokenizer
+ *  @return                 std::string     the string or "" if the token is not a string
  */
-std::optional<std::string> K_read_str(YYTokenizer& yy)
+std::string K_read_str(YYTokenizer& yy)
 {
     if(yy.lex() != YY_STRING)
-        return std::nullopt;
+        return "";
     // the YY version returned a C string
-    return std::string(yy.text().c_str());
+    return yy.string_value();
 }
 
 /**

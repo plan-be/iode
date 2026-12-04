@@ -183,7 +183,7 @@ private:
 // --- YYTokenizer versions ---
 double K_read_real(YYTokenizer& yy);
 long K_read_long(YYTokenizer& yy);
-std::optional<std::string> K_read_str(YYTokenizer& yy);
+std::string K_read_str(YYTokenizer& yy);
 std::optional<Period> K_read_per(YYTokenizer& yy);
 std::shared_ptr<Sample> K_read_smpl(YYTokenizer& yy);
 int K_read_align(YYTokenizer& yy);
