@@ -190,7 +190,7 @@ int Tokenizer::get_char()
  *  Records characters which will be the next ones read (LIFO). Equivalent of YY_record().
  *
  *  As in YY, the text stops at the first '\0' and the size of the record buffer is limited
- *  to YY_MAX_RECORD chars: if the limit is reached, the text is not recorded.
+ *  to TOKEN_MAX_RECORD chars: if the limit is reached, the text is not recorded.
  *
  *  @param [in] txt     std::string_view    characters to record
  *  @return             int                 0 on success, -1 if the buffer is full
@@ -208,7 +208,7 @@ int Tokenizer::record(std::string_view txt)
     int add = 100 * (1 + lg / 100);
     if(lg + rec_lg >= src.rec_alloc)
     {
-        if(add + src.rec_alloc >= YY_MAX_RECORD)
+        if(add + src.rec_alloc >= TOKEN_MAX_RECORD)
         {
             std::fprintf(stderr, "\nYY_record() : Cannot record more text.\n");
             return -1;
@@ -295,13 +295,13 @@ int Tokenizer::read_to_chars(std::string_view chars)
     }
 }
 
-// Appends ch to m_text. The text is limited to YY_MAX_STRING_LG chars.
+// Appends ch to m_text. The text is limited to TOKEN_MAX_STRING_LG chars.
 void Tokenizer::add_to_text(int ch)
 {
-    if(m_text.size() >= YY_MAX_STRING_LG)
+    if(m_text.size() >= TOKEN_MAX_STRING_LG)
     {
         if(!text_overflow_msg)
-            std::fprintf(stderr, "%s : string exceeds %d chars\n", error().c_str(), YY_MAX_STRING_LG);
+            std::fprintf(stderr, "%s : string exceeds %d chars\n", error().c_str(), TOKEN_MAX_STRING_LG);
         text_overflow_msg = true;
         return;
     }
@@ -554,7 +554,7 @@ int Tokenizer::define()
     skip_spaces();
     if(read_word() == 0)
         return -1;
-    std::string name = m_text.substr(0, YY_MAX_DEF_LG);
+    std::string name = m_text.substr(0, TOKEN_MAX_DEF_LG);
     m_text.clear();
     while(true)
     {
@@ -579,7 +579,7 @@ int Tokenizer::ifdef(bool flag)
     skip_spaces();
     if(read_word() == 0)
         return -1;
-    std::string name = m_text.substr(0, YY_MAX_DEF_LG);
+    std::string name = m_text.substr(0, TOKEN_MAX_DEF_LG);
     bool found = defines.find(name) != defines.end();
     if(flag != found)
         if(find_end_else() != 0)
@@ -616,7 +616,7 @@ int Tokenizer::include()
 {
     skip_spaces();
     int ch = get_char();
-    if(ch != YY_STRING_DELIMITER && ch != YY_CHAR_DELIMITER)
+    if(ch != TOKEN_STRING_DELIMITER && ch != TOKEN_CHAR_DELIMITER)
         return TOKEN_ERROR;
     read_string(ch);
     std::string filename(m_text.c_str());
@@ -680,7 +680,7 @@ int Tokenizer::read()
 
         switch(ch)
         {
-            case YY_STRING_DELIMITER:
+            case TOKEN_STRING_DELIMITER:
                 read_string(ch);
                 m_type = TOKEN_STRING;
                 return m_type;

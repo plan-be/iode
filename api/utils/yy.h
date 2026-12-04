@@ -11,14 +11,12 @@
 #include <vector>
 
 
-// Constants of the scr4 YY lexer (scr4/yy/s_yy.h), also used by Tokenizer.
-// NOTE: the values must stay identical to the ones in s_yy.h (still included by scr4/scr4.h):
-//       a macro can be defined twice only if both definitions are identical.
-#define YY_MAX_STRING_LG 40000
-#define YY_MAX_RECORD    40000
-#define YY_STRING_DELIMITER '"'
-#define YY_CHAR_DELIMITER '\''
-#define YY_MAX_DEF_LG    15
+// Limits and delimiters of Tokenizer (same values as the scr4 macros YY_MAX_STRING_LG... of s_yy.h)
+#define TOKEN_MAX_STRING_LG     40000       // max length of a string or a text (longer: truncated)
+#define TOKEN_MAX_RECORD        40000       // max number of recorded chars (record())
+#define TOKEN_STRING_DELIMITER  '"'
+#define TOKEN_CHAR_DELIMITER    '\''
+#define TOKEN_MAX_DEF_LG        15          // max length of a #define name (longer: truncated)
 
 // token types returned by Tokenizer::lex() and Tokenizer::read()
 // plain C enum: the values convert implicitly to int (lex() and read() return an int, which
@@ -87,7 +85,7 @@ struct FileCloser
  *    - directives: #include "file", #define NAME text, #ifdef, #ifndef, #else, #endif, #debug
  *      and the expansion of $NAME (if NAME is not defined, $NAME gives the special '$' followed
  *      by the word NAME)
- *    - strings and texts longer than YY_MAX_STRING_LG chars are truncated
+ *    - strings and texts longer than TOKEN_MAX_STRING_LG chars are truncated
  *
  *  Differences with the scr4 YY functions:
  *    - the input string of a TOKEN_MEM tokenizer is copied (YY kept a pointer to it)
