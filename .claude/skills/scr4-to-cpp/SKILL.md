@@ -7,9 +7,11 @@ description: Replace calls to legacy scr4 C functions (SCR_*, U_*, SW_*, YY_*) i
 
 The `scr4/` directory is a legacy K&R C library. New code in `api/` must use the STL and the
 helpers of [api/utils/utils.h](../../../api/utils/utils.h) instead. This skill lists, for each
-scr4 function, its exact behaviour and its C++ replacement.
+scr4 function, its exact behaviour and its C++ replacement. The sections follow the
+sub-folders of `scr4/` where the functions are defined.
 
-**Do not change `scr4/` itself.** Only the callers in `api/` are migrated.
+**Do not change `scr4/` itself** (unless the user asks for it). Only the callers in `api/` are
+migrated.
 
 ## General rules
 
@@ -40,20 +42,25 @@ scr4 function, its exact behaviour and its C++ replacement.
    letters; `std::toupper`/`std::isalpha` (and utils.h `to_upper()`) do **not**. See the
    *Case and character classes* table.
 
-## Memory and string copies
+## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
+
+### Memory and string copies
+
+`SCR_malloc` and `SCR_realloc` are macros of `scr4/s_alldoc.h` calling the functions of
+`scr4/strs/s_allc.c`. For `SW_nalloc`/`SW_nfree`, see [`scr4/swap/`](#scr4swap-swap-allocator).
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `SCR_malloc(n)`, `SW_nalloc(n)` | `std::string`, `std::vector<T>`, `std::make_shared<T>()`, `new T()` | Both zero-fill the memory. Return `NULL` if `n == 0`. |
-| `SCR_free(p)`, `SW_nfree(p)` | destructor / `delete` / nothing | Both accept `NULL`. |
-| `SCR_realloc(p, elsize, oldn, newn)`, `SW_nrealloc(p, old, new)` | `vec.resize(newn)`, `str.append(...)`, `str.push_back(...)` | New elements are zero-filled. |
+| `SCR_malloc(n)` | `std::string`, `std::vector<T>`, `std::make_shared<T>()`, `new T()` | Zero-fills the memory. Returns `NULL` if `n == 0`. |
+| `SCR_free(p)` | destructor / `delete` / nothing | Accepts `NULL`. |
+| `SCR_realloc(p, elsize, oldn, newn)` | `vec.resize(newn)`, `str.append(...)`, `str.push_back(...)` | New elements are zero-filled. |
 | `SCR_stracpy(in)` | `std::string out(in);` | Returns `NULL` if `in == NULL`: guard with `in ? std::string(in) : std::string()`. |
 | `SCR_strfacpy(&old, in)` | `old = in;` | Frees `old` then copies `in`. |
 | `SCR_stracat(in, add)` | `std::string res = in + add;` | Returns `NULL` if both are empty or `NULL`. |
 | `SCR_strafcat(in, add)` | `in += add;` | Frees `in`. Returns `in` unchanged if `add == NULL`. |
 | `SCR_strlcpy(out, in, n)` | `out = std::string(in).substr(0, n);` | Copies at most `n` chars, always 0-terminated. `in == NULL` gives `""`. |
 
-## Tables of strings (`char**` terminated by a `NULL` pointer)
+### Tables of strings (`char**` terminated by a `NULL` pointer)
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
@@ -76,7 +83,7 @@ Do **not** use `split(str, sep)` or `split_multi(str, seps)` (utils.h) to replac
 When the separators are exactly the white spaces (`" \t\n\r\v\f"`), `split_whitespace(str)`
 (utils.h) gives the same result as `split_skip_empty`.
 
-### `SCR_text(str, seps, lg)`: wrap a text into lines
+#### `SCR_text(str, seps, lg)`: wrap a text into lines
 
 Behaviour of `SCR_text()` (`scr4/strs/s_sttext.c`), for each line:
 
@@ -106,7 +113,7 @@ To pass a `std::vector<std::string>` to a function still expecting a `char**`:
 `vector_to_double_char(vec)` (utils.h) allocates with `new[]`, so free each element with
 `delete[]` and then the table with `delete[]`. **Never** free it with `SCR_free_tbl`.
 
-## Search and comparison
+### Search and comparison
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
@@ -117,7 +124,7 @@ To pass a `std::vector<std::string>` to a function still expecting a `char**`:
 | `SCR_cstrcmp(s1, s2)` | compare `SCR_upper`-equivalent copies (see *Case*) | Case-insensitive, **including accented CP850 letters** (é == E). `NULL` handling: both `NULL` -> 0, one `NULL` -> -1. `to_upper(a) == to_upper(b)` is only correct for ASCII strings. |
 | `SCR_cstrncmp(s1, s2, lg)` | same as above with `.compare(0, lg, ...)` | |
 
-## Trimming, squeezing, justification (all in place in scr4)
+### Trimming, squeezing, justification (all in place in scr4)
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
@@ -131,7 +138,7 @@ To pass a `std::vector<std::string>` to a function still expecting a `char**`:
 | `U_sqz_text(str)` | `SCR_sqz` equivalent + pad with `' '` to the original length | |
 | `SCR_asqz(str, chars)` | `std::erase_if(str, [&](unsigned char c){ return !(SCR_is_anum(c) \|\| chars.find(c) != std::string::npos); });` | Keeps letters (**including CP850 accented letters**), digits and the chars of `chars`. Keep calling `SCR_is_anum` until a CP850-aware C++ helper exists. |
 
-## Replacement
+### Replacement
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
@@ -139,7 +146,7 @@ To pass a `std::vector<std::string>` to a function still expecting a `char**`:
 | `SCR_areplace(txt, repl, by)` | `std::string res = txt; replace_all(res, repl, by);` | Result allocated, `txt` unchanged. |
 | `SCR_replace_word(txt, repl, by)`, `SCR_areplace_word` | same, but only when `repl` is not preceded or followed by a letter (CP850 included), a digit or `'_'` | `"AB+ABC+AB_C+AB/2"`, `"AB"` -> `"XXXX"` gives `"XXXX+ABC+AB_C+XXXX/2"`. |
 
-## Case and character classes (CP850 aware)
+### Case and character classes (CP850 aware)
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
@@ -157,20 +164,57 @@ negative as `char`, which is undefined behaviour. The `std::isxxx`/`std::toxxx` 
 depend on the current C locale (see `SCR_lower` above): prefer explicit character sets or the
 scr4 functions when the exact behaviour matters.
 
-## File names and files
+### File names and files
+
+For the directory functions (`SCR_split_dir`, `SCR_fullpath`, `SCR_getcwd`), see
+[`scr4/base/`](#scr4base-directories).
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
 | `SCR_cat_ext(res, filename, ext)` | `add_file_extension(filename, "." + ext)` (utils.h) | Adds the extension only if there is none. `scr4` takes `ext` **without** the dot. |
 | `SCR_change_ext(res, filename, ext)` | `std::filesystem::path(filename).replace_extension(ext).string()` | Always replaces the extension. `ext == ""` removes it. scr4 also stops at `':'` and `'!'`. Or use `set_file_extension()` (api/) when available. |
-| `SCR_split_dir(dir, file)` | `std::filesystem::path p(...); p.parent_path(); p.filename();` | |
-| `SCR_fullpath(in, out)` | `std::filesystem::absolute(path)` | |
-| `SCR_getcwd(...)` | `std::filesystem::current_path()` | |
 | `SCR_rename(a, b)` | `std::filesystem::rename(a, b)` | Throws on error: wrap in `try/catch` or use the `std::error_code` overload. |
 | `SCR_copy_file(a, b)` | `std::filesystem::copy_file(a, b, std::filesystem::copy_options::overwrite_existing)` | Check the scr4 source for the overwrite behaviour. |
 | reading a text file line by line with `SCR_add_ptr` | `std::ifstream` + `std::getline`, or `fopen`/`getc` + `std::string` | Keep the existing maximum line length checks (e.g. `RP_LINELENGTH`). |
 
-## Dates
+### Number formatting
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `SCR_fmt_dbl(d, txt, size, nb_dec); SCR_sqz(txt);` | `format_double_value(d, size, nb_dec)` (utils.h) | Returns a `std::string` without spaces. **Returns `"-.-"` if `d` is not a number** (`!IODE_IS_A_NUMBER(d)`), where `SCR_fmt_dbl` gives `"--"`: test `IODE_IS_A_NUMBER(d)` first when the caller must keep `"--"` (e.g. `RP_fmt()`) or write its own missing value (e.g. `EXP_NA`). |
+| `SCR_fmt_dbl(d, txt, size, nb_dec)` (without `SCR_sqz`) | `format_double_fixed_width(d, size, nb_dec)` (utils.h) | Exactly the same string as `SCR_fmt_dbl`: padded with spaces (or truncated) to `size` characters, `"--"` if `d <= -1.0e37`. Checked on ~27000 combinations of values, sizes and decimals. A negative `size` is replaced by 0. Unlike `SCR_fmt_dbl` (internal buffers of 80 bytes), there is no limit on `size`. |
+
+Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free format):
+- `nb_dec < 0` or `|d| > 1e20`: `"%<size>.<min(8, size)>lg"`;
+- otherwise `"%<size>.<nb_dec>lf"`; if the result is longer than `size`, the trailing `'0'`
+  (only if `nb_dec > 0`) then the trailing `'.'` are removed, and if it is still too long, `"%lg"`;
+- if the result is still longer than `size`: `"%<size>.<size - 8>le"` if `size >= 8`, otherwise
+  `"%lg"` and, if still too long, `size` `'*'`;
+- the example in the scr4 comment is wrong: `SCR_fmt_dbl(12.3456789, buf, 6, 2)` gives
+  `" 12.35"` (rounded, right-aligned), not `"12.34 "`.
+
+## `scr4/swap/`: swap allocator
+
+`SW_nalloc` and `SW_nrealloc` are macros of `scr4/s_alldoc.h` calling the functions of
+`scr4/swap/s_swallc.c`. They are interchangeable with the `SCR_*` allocation functions of
+[`scr4/strs/`](#memory-and-string-copies): `SW_nalloc` calls `SCR_malloc`, `SW_nfree` calls
+`SCR_free`.
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `SW_nalloc(n)` | `std::string`, `std::vector<T>`, `std::make_shared<T>()`, `new T()` | Zero-fills the memory. Returns `NULL` if `n == 0`. |
+| `SW_nfree(p)` | destructor / `delete` / nothing | Accepts `NULL`. |
+| `SW_nrealloc(p, old, new)` | `vec.resize(newn)`, `str.append(...)`, `str.push_back(...)` | New elements are zero-filled. |
+
+## `scr4/base/`: directories
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `SCR_split_dir(dir, file)` | `std::filesystem::path p(...); p.parent_path(); p.filename();` | |
+| `SCR_fullpath(in, out)` | `std::filesystem::absolute(path)` | |
+| `SCR_getcwd(...)` | `std::filesystem::current_path()` | |
+
+## `scr4/date/`: dates
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
@@ -191,23 +235,7 @@ Format rules of `SCR_long_to_fdate` / `long_to_date`:
 Note that if `current_date_to_long()` fails, it returns 0 and `long_to_date()` then **throws** (scr4
 printed `"00/00/0000"`).
 
-## Number formatting
-
-| scr4 | C++ replacement | Notes |
-|------|-----------------|-------|
-| `SCR_fmt_dbl(d, txt, size, nb_dec); SCR_sqz(txt);` | `format_double_value(d, size, nb_dec)` (utils.h) | Returns a `std::string` without spaces. **Returns `"-.-"` if `d` is not a number** (`!IODE_IS_A_NUMBER(d)`), where `SCR_fmt_dbl` gives `"--"`: test `IODE_IS_A_NUMBER(d)` first when the caller must keep `"--"` (e.g. `RP_fmt()`) or write its own missing value (e.g. `EXP_NA`). |
-| `SCR_fmt_dbl(d, txt, size, nb_dec)` (without `SCR_sqz`) | `format_double_fixed_width(d, size, nb_dec)` (utils.h) | Exactly the same string as `SCR_fmt_dbl`: padded with spaces (or truncated) to `size` characters, `"--"` if `d <= -1.0e37`. Checked on ~27000 combinations of values, sizes and decimals. A negative `size` is replaced by 0. Unlike `SCR_fmt_dbl` (internal buffers of 80 bytes), there is no limit on `size`. |
-
-Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free format):
-- `nb_dec < 0` or `|d| > 1e20`: `"%<size>.<min(8, size)>lg"`;
-- otherwise `"%<size>.<nb_dec>lf"`; if the result is longer than `size`, the trailing `'0'`
-  (only if `nb_dec > 0`) then the trailing `'.'` are removed, and if it is still too long, `"%lg"`;
-- if the result is still longer than `size`: `"%<size>.<size - 8>le"` if `size >= 8`, otherwise
-  `"%lg"` and, if still too long, `size` `'*'`;
-- the example in the scr4 comment is wrong: `SCR_fmt_dbl(12.3456789, buf, 6, 2)` gives
-  `" 12.35"` (rounded, right-aligned), not `"12.34 "`.
-
-## YY lexer (`scr4/yy/`, moved to `archives/scr4_yy/`)
+## `scr4/yy/` (moved to `archives/scr4_yy/`): YY lexer
 
 The scr4 YY lexer is no longer part of the build: every caller of `api/` uses `Tokenizer` and
 `scr4/scr4.h` no longer includes `s_yy.h`. The table below is kept to read old code.
@@ -278,13 +306,15 @@ then a reserved word, and an object named like it (`DATE`, `LEFT`...) is not rea
 These functions have no simple drop-in replacement. Keep them unless the user asks to migrate
 them, and then read their source first:
 
-- number formatting: `SCR_fmt_long` (for `SCR_fmt_dbl`, see *Number formatting* above).
-- dates and times: `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`
-  (for `SCR_current_date` and `SCR_long_to_fdate`, see *Dates* above).
-- code pages: `SCR_OemToAnsi`, `SCR_AnsiToOem`, `SCR_ConvertToUTF8`: see
-  `oem_to_utf8()` / `utf8_to_oem()` in utils.h for OEM <-> UTF-8.
-- a2m output (`SCR_fprintf_esc`...), swap allocator internals (`SW_init`, `SW_end`,
-  `SW_status`, `SW_getptr`), `SCR_grep`, `SCR_HttpGetFile`, `SCR_sleep`, `SCR_panic`.
+- `scr4/strs/`:
+  - number formatting: `SCR_fmt_long` (for `SCR_fmt_dbl`, see *Number formatting* above);
+  - code pages: `SCR_OemToAnsi`, `SCR_AnsiToOem`, `SCR_ConvertToUTF8`: see
+    `oem_to_utf8()` / `utf8_to_oem()` in utils.h for OEM <-> UTF-8;
+  - a2m output (`SCR_fprintf_esc`...), `SCR_grep`, `SCR_sleep`, `SCR_panic`.
+- `scr4/swap/`: swap allocator internals (`SW_init`, `SW_end`, `SW_status`, `SW_getptr`).
+- `scr4/date/`: dates and times `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`
+  (for `SCR_current_date` and `SCR_long_to_fdate`, see [`scr4/date/`](#scr4date-dates) above).
+- `SCR_HttpGetFile` is only declared in `scr4/scr4.h` (not defined in scr4).
 
 ## Workflow
 
