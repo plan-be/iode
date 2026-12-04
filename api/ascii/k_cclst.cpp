@@ -17,7 +17,7 @@
  *  Reads on an open YY stream (file or string) the ascii definition of an IODE LST and adds the new LST to kdb. 
  *  Subfn of KC_load_asc().
  *  
- *  Reads the next token on yy. 
+ *  Reads the next token on tok. 
  *      If a string (between "") is found, its content becomes the new content of the LST named *name*.
  *      If not, "" is stored in LST *name*
  *  The content of the list is split in max 60-chars lines.
@@ -25,29 +25,29 @@
  *  All other tokens found between the definition and the next name are ignored.
  *  
  *  @param [in, out ]   kdb     KDBLists&       KDB of LST
- *  @param [in, out]    yy      YYTokenizer&    stream (file or string) to be read from
+ *  @param [in, out]    tok     YYTokenizer&    stream (file or string) to be read from
  *  @param [in]         name    std::string     LST name
  *  @return                     int             0 if the LST is read and saved, 
  *                                              -1 if the LST can't be created. (call to kerror() in that case)
  *  
  */
-static int read_lst(KDBLists& kdb, YYTokenizer& yy, const std::string& name)
+static int read_lst(KDBLists& kdb, YYTokenizer& tok, const std::string& name)
 {
     /* READ A STRING */
     std::string lst;
-    if(yy.lex() == YY_STRING)  
-        lst = wrap_text(yy.string_value(), 60);
+    if(tok.lex() == YY_STRING)  
+        lst = wrap_text(tok.string_value(), 60);
     else 
-        yy.unread();
+        tok.unread();
 
     /* CONTINUE READING UNTIL END OF VALUES */
     while(1) 
     {
-        int keyw = yy.lex();
+        int keyw = tok.lex();
         if(keyw == YY_WORD || keyw == YY_EOF) 
             break;
     }
-    yy.unread();
+    tok.unread();
 
     std::string key = kdb.to_key(name);
     try
@@ -57,7 +57,7 @@ static int read_lst(KDBLists& kdb, YYTokenizer& yy, const std::string& name)
     }
     catch(const std::exception&) 
     {
-        kerror(0, "%s : unable to create %s", yy.error().c_str(), key.c_str());
+        kerror(0, "%s : unable to create %s", tok.error().c_str(), key.c_str());
         return -1;
     }
 
@@ -99,8 +99,8 @@ bool KDBLists::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> yy = open_ascii(trim_filename);
-    if(!yy)
+    std::unique_ptr<YYTokenizer> tok = open_ascii(trim_filename);
+    if(!tok)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";
         kwarning(error_msg.c_str());
@@ -113,7 +113,7 @@ bool KDBLists::load_asc(const std::string& filename)
     this->set_fullpath(trim_filename);
     while(1) 
     {
-        switch(yy->lex()) 
+        switch(tok->lex()) 
         {
             case YY_EOF :
             {
@@ -126,14 +126,14 @@ bool KDBLists::load_asc(const std::string& filename)
             }
             case YY_WORD :
             {
-                std::string name = yy->object_name();
+                std::string name = tok->object_name();
                 kmsg("Reading object %d : %s", cmpt+1, name.c_str());
-                if(read_lst(*this, *yy, name) == 0) 
+                if(read_lst(*this, *tok, name) == 0) 
                     cmpt++;
                 break;
             }
             default :
-                kwarning("Incorrect entry : %s", yy->error().c_str());
+                kwarning("Incorrect entry : %s", tok->error().c_str());
                 break;
         }
     }

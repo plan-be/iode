@@ -890,37 +890,37 @@ int YYTokenizer::lex()
  *  The token can be a double, a long (possibly preceded by '-') or the string "na" (= IODE_NAN).
  *  The special characters '/' and '.' are also read as IODE_NAN.
  *
- *  @param [in, out]    yy  YYTokenizer&    open tokenizer
+ *  @param [in, out]    tok YYTokenizer&    open tokenizer
  *  @return                 double          value of the next token or IODE_NAN.
  */
-double K_read_real(YYTokenizer& yy)
+double K_read_real(YYTokenizer& tok)
 {
     int minus = 1;
 
     while(true)
     {
-        switch(yy.lex())
+        switch(tok.lex())
         {
             case YY_DOUBLE:
-                return minus * yy.double_value();
+                return minus * tok.double_value();
             case YY_LONG:
-                return (double) (minus * yy.long_value());
+                return (double) (minus * tok.long_value());
             case TABLE_ASCII_BREAK:
             case YY_SPECIAL:
-                if(yy.text().c_str()[0] == '-')
+                if(tok.text().c_str()[0] == '-')
                 {
                     minus = -1;
                     continue;
                 }
-                if(yy.text().c_str()[0] != '/' && yy.text().c_str()[0] != '.')
-                    yy.unread();
+                if(tok.text().c_str()[0] != '/' && tok.text().c_str()[0] != '.')
+                    tok.unread();
                 return IODE_NAN;
             case YY_WORD:
-                if(yy.text() != "na")
-                    yy.unread();
+                if(tok.text() != "na")
+                    tok.unread();
                 return IODE_NAN;
             default:
-                yy.unread();
+                tok.unread();
                 return IODE_NAN;
         }
     }
@@ -930,34 +930,34 @@ double K_read_real(YYTokenizer& yy)
  *  Reads a token and returns it as a long (possibly preceded by '-' or '+').
  *  If the token is not a long, returns 0 and rewinds the stream.
  *
- *  @param [in, out]    yy  YYTokenizer&    open tokenizer
+ *  @param [in, out]    tok YYTokenizer&    open tokenizer
  *  @return                 long            value of the next token or 0.
  */
-long K_read_long(YYTokenizer& yy)
+long K_read_long(YYTokenizer& tok)
 {
     long minus = 1;
 
     while(true)
     {
-        switch(yy.lex())
+        switch(tok.lex())
         {
             case YY_LONG:
-                return minus * yy.long_value();
+                return minus * tok.long_value();
             case YY_SPECIAL:
-                if(yy.text().c_str()[0] == '-')
+                if(tok.text().c_str()[0] == '-')
                 {
                     minus = -1;
                     continue;
                 }
-                if(yy.text().c_str()[0] == '+')
+                if(tok.text().c_str()[0] == '+')
                 {
                     minus = 1;
                     continue;
                 }
-                yy.unread();
+                tok.unread();
                 return 0;
             default:
-                yy.unread();
+                tok.unread();
                 return 0;
         }
     }
@@ -968,40 +968,40 @@ long K_read_long(YYTokenizer& yy)
  *  (the token is not rewound).
  *
  *  To distinguish an empty string token ("") from a token which is not a string,
- *  check yy.type() (YY_STRING or not) after the call.
+ *  check tok.type() (YY_STRING or not) after the call.
  *
- *  @param [in, out]    yy  YYTokenizer&    open tokenizer
+ *  @param [in, out]    tok YYTokenizer&    open tokenizer
  *  @return                 std::string     the string or "" if the token is not a string
  */
-std::string K_read_str(YYTokenizer& yy)
+std::string K_read_str(YYTokenizer& tok)
 {
-    if(yy.lex() != YY_STRING)
+    if(tok.lex() != YY_STRING)
         return "";
     // the YY version returned a C string
-    return yy.string_value();
+    return tok.string_value();
 }
 
 /**
  *  Reads the next tokens and tries to interpret them as a Period (<long><char><long>).
  *
- *  @param [in, out]    yy  YYTokenizer&            open tokenizer
+ *  @param [in, out]    tok YYTokenizer&            open tokenizer
  *  @return                 std::shared_ptr<Period> the period or nullptr
  *  @throw std::invalid_argument if the text read is not a valid period (e.g. 2000X1)
  */
-std::shared_ptr<Period> K_read_per(YYTokenizer& yy)
+std::shared_ptr<Period> K_read_per(YYTokenizer& tok)
 {
     // read the year
-    if(yy.lex() != YY_LONG)
+    if(tok.lex() != YY_LONG)
         return nullptr;
-    std::string buf = yy.text();
+    std::string buf = tok.text();
 
     // read the periodicity (Y, Q, M, W, D)
-    buf += (char) yy.get_char();
+    buf += (char) tok.get_char();
 
     // read the period step
-    if(yy.lex() != YY_LONG)
+    if(tok.lex() != YY_LONG)
         return nullptr;
-    buf += yy.text();
+    buf += tok.text();
 
     return std::make_shared<Period>(buf);
 }
@@ -1010,28 +1010,28 @@ std::shared_ptr<Period> K_read_per(YYTokenizer& yy)
  *  Reads the next tokens and tries to interpret them as a Sample (2 periods).
  *  If it is not possible, displays an error message and returns nullptr.
  *
- *  @param [in, out]    yy  YYTokenizer&            open tokenizer
+ *  @param [in, out]    tok YYTokenizer&            open tokenizer
  *  @return                 shared_ptr<Sample>      the sample or nullptr
  */
-std::shared_ptr<Sample> K_read_smpl(YYTokenizer& yy)
+std::shared_ptr<Sample> K_read_smpl(YYTokenizer& tok)
 {
-    std::shared_ptr<Period> one = K_read_per(yy);
+    std::shared_ptr<Period> one = K_read_per(tok);
     if(!one)
     {
-        kerror(0, "%s incorrect period", yy.error().c_str());
+        kerror(0, "%s incorrect period", tok.error().c_str());
         return nullptr;
     }
 
-    std::shared_ptr<Period> two = K_read_per(yy);
+    std::shared_ptr<Period> two = K_read_per(tok);
     if(!two)
     {
-        kerror(0, "%s incorrect period", yy.error().c_str());
+        kerror(0, "%s incorrect period", tok.error().c_str());
         return nullptr;
     }
 
     if(two->difference(*one) < 0)
     {
-        kerror(0, "%s second period is before the first one", yy.error().c_str());
+        kerror(0, "%s second period is before the first one", tok.error().c_str());
         return nullptr;
     }
 
@@ -1042,12 +1042,12 @@ std::shared_ptr<Sample> K_read_smpl(YYTokenizer& yy)
  *  Reads the next token: LEFT, RIGHT or CENTER (keywords TABLE_CELL_*).
  *  If the token is not one of them, returns 0 (LEFT) and rewinds the stream.
  *
- *  @param [in, out]    yy  YYTokenizer&    open tokenizer
+ *  @param [in, out]    tok YYTokenizer&    open tokenizer
  *  @return                 int             1 for CENTER, 2 for RIGHT, 0 otherwise
  */
-int K_read_align(YYTokenizer& yy)
+int K_read_align(YYTokenizer& tok)
 {
-    switch(yy.lex())
+    switch(tok.lex())
     {
         case TABLE_CELL_LEFT:
             return 0;
@@ -1056,7 +1056,7 @@ int K_read_align(YYTokenizer& yy)
         case TABLE_CELL_RIGHT:
             return 2;
         default:
-            yy.unread();
+            tok.unread();
             return 0;
     }
 }

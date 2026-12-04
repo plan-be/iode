@@ -180,12 +180,12 @@ private:
 /* yy.cpp */
 
 // --- YYTokenizer versions ---
-double K_read_real(YYTokenizer& yy);
-long K_read_long(YYTokenizer& yy);
-std::string K_read_str(YYTokenizer& yy);
-std::shared_ptr<Period> K_read_per(YYTokenizer& yy);
-std::shared_ptr<Sample> K_read_smpl(YYTokenizer& yy);
-int K_read_align(YYTokenizer& yy);
+double K_read_real(YYTokenizer& tok);
+long K_read_long(YYTokenizer& tok);
+std::string K_read_str(YYTokenizer& tok);
+std::shared_ptr<Period> K_read_per(YYTokenizer& tok);
+std::shared_ptr<Sample> K_read_smpl(YYTokenizer& tok);
+int K_read_align(YYTokenizer& tok);
 void write_def(FILE& fd, const std::vector<YYKeyword>& keywords, int def);
 
 // --- legacy versions (scr4 YYFILE): to be removed when all the callers use YYTokenizer ---

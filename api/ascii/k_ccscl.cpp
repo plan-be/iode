@@ -17,38 +17,38 @@
  *  Reads on an open YY stream (file or string) the ascii definition of an IODE Scalar and adds the new Scalar to kdb. 
  *  Subfn of load_asc().
  *  
- *  Reads 3 values on yy. Each token must be a number (long or double). If not : 
+ *  Reads 3 values on tok. Each token must be a number (long or double). If not : 
  *      the first value is replaced by 0.9 (value of the scalar)
  *      the second value (relax) is replaced by 1.0
  *      the 3d value (stderr) is replaced by IODE_NAN
  *  
  *  @param [in, out ]   kdb     KDBScalars&     KDB of Scalars
- *  @param [in, out]    yy      YYTokenizer&    stream (file or string) to be read 
+ *  @param [in, out]    tok     YYTokenizer&    stream (file or string) to be read 
  *  @param [in]         name    std::string     Scalar name
  *  @return                     int             0 if the Scalar is read and saved, -1 if it can't be created.
  *  
  */
-static int read_scl(KDBScalars& kdb, YYTokenizer& yy, const std::string& name)
+static int read_scl(KDBScalars& kdb, YYTokenizer& tok, const std::string& name)
 {
     std::shared_ptr<Scalar> scl_ptr = std::make_shared<Scalar>();
 
     /* READ AT MOST 3 REALS */
-    scl_ptr->value = K_read_real(yy);
+    scl_ptr->value = K_read_real(tok);
     if(!IODE_IS_A_NUMBER(scl_ptr->value)) 
         scl_ptr->value = 0.9;
-    scl_ptr->relax = K_read_real(yy);
+    scl_ptr->relax = K_read_real(tok);
     if(!IODE_IS_A_NUMBER(scl_ptr->relax)) 
         scl_ptr->relax = 1.0;
-    scl_ptr->std = K_read_real(yy);
+    scl_ptr->std = K_read_real(tok);
 
     /* CONTINUE READING UNTIL END OF VALUES */
     while(1) 
     {
-        int keyw = yy.lex();
+        int keyw = tok.lex();
         if(keyw == YY_WORD || keyw == YY_EOF) 
             break;
     }
-    yy.unread();
+    tok.unread();
 
     std::string key = kdb.to_key(name);
     try
@@ -57,7 +57,7 @@ static int read_scl(KDBScalars& kdb, YYTokenizer& yy, const std::string& name)
     }
     catch(const std::exception&) 
     {
-        kerror(0, "%s : unable to create %s", yy.error().c_str(), key.c_str());
+        kerror(0, "%s : unable to create %s", tok.error().c_str(), key.c_str());
         return -1;
     }
 
@@ -96,8 +96,8 @@ bool KDBScalars::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> yy = open_ascii(trim_filename);
-    if(!yy)
+    std::unique_ptr<YYTokenizer> tok = open_ascii(trim_filename);
+    if(!tok)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";
         kwarning(error_msg.c_str());
@@ -110,7 +110,7 @@ bool KDBScalars::load_asc(const std::string& filename)
     this->set_fullpath(trim_filename);
     while(1) 
     {
-        switch(yy->lex()) 
+        switch(tok->lex()) 
         {
             case YY_EOF :
             {
@@ -123,14 +123,14 @@ bool KDBScalars::load_asc(const std::string& filename)
             }
             case YY_WORD :
             {
-                std::string name = yy->object_name();
+                std::string name = tok->object_name();
                 kmsg("Reading object %d : %s", cmpt+1, name.c_str());
-                if(read_scl(*this, *yy, name) == 0) 
+                if(read_scl(*this, *tok, name) == 0) 
                     cmpt++;
                 break;
             }
             default :
-                kwarning("Incorrect entry : %s", yy->error().c_str());
+                kwarning("Incorrect entry : %s", tok->error().c_str());
                 break;
         }
     }

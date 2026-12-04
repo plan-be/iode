@@ -17,20 +17,20 @@
 /**
  *  Reads a TableCell definition on a YYTokenizer stream.
  *
- *  If mode is not null, the next token read on yy must be of type mode. For example, if mode == YY_STRING, the
- *  next token must be a string. If not, the stream yy is "rewound".
+ *  If mode is not null, the next token read on tok must be of type mode. For example, if mode == YY_STRING, the
+ *  next token must be a string. If not, the stream tok is "rewound".
  *
- *  @param [in, out] yy      YYTokenizer&               stream
+ *  @param [in, out] tok     YYTokenizer&               stream
  *  @param [in]      mode    int                        if not null, type of the next token on the stream
  *  @return                  std::optional<TableCell>   the cell read or std::nullopt if the next
  *                                                      token is not of type mode
  */
-static std::optional<TableCell> read_cell(YYTokenizer& yy, int mode)
+static std::optional<TableCell> read_cell(YYTokenizer& tok, int mode)
 {
-    int keyw = yy.lex();
+    int keyw = tok.lex();
     if(mode != 0 && mode != keyw)
     {
-        yy.unread();
+        tok.unread();
         return std::nullopt;
     }
 
@@ -69,35 +69,35 @@ static std::optional<TableCell> read_cell(YYTokenizer& yy, int mode)
             case TABLE_ASCII_CELL_LEC    :
                 if(ok)
                 {
-                    yy.unread();
+                    tok.unread();
                     return cell;
                 }
                 ok = true;
-                if(yy.lex() != YY_STRING)
+                if(tok.lex() != YY_STRING)
                 {
-                    yy.unread();
+                    tok.unread();
                     break;
                 }
-                cell.set_lec(yy.string_value());
+                cell.set_lec(tok.string_value());
                 cell.set_align(TABLE_CELL_DECIMAL);
                 break;
 
             case YY_STRING :
                 if(ok)
                 {
-                    yy.unread();
+                    tok.unread();
                     return cell;
                 }
                 ok = true;
-                cell.set_text(yy.string_value());
+                cell.set_text(tok.string_value());
                 break;
 
             default       :
                 // YY_EOF, TABLE_ASCII_BREAK, other tokens
-                yy.unread();
+                tok.unread();
                 return cell;
         }
-        keyw = yy.lex();
+        keyw = tok.lex();
     }
 }
 
@@ -114,14 +114,14 @@ static std::optional<TableCell> read_cell(YYTokenizer& yy, int mode)
  *  DIV LEC "1" LEC "PIB[2010]"
  *    
  *  @param [in, out] std::shared_ptr<Table> tbl_ptr Table whose divisors (one by column) is to be read
- *  @param [in, out] YYTokenizer&   yy     stream
+ *  @param [in, out] YYTokenizer&   tok    stream
  *  @return          void
  *
  */
-static void read_div(std::shared_ptr<Table> tbl_ptr, YYTokenizer& yy)
+static void read_div(std::shared_ptr<Table> tbl_ptr, YYTokenizer& tok)
 {
     for(int i = 0; i < tbl_ptr->nb_columns; i++)
-        tbl_ptr->divider_line.cells[i] = *read_cell(yy, 0);
+        tbl_ptr->divider_line.cells[i] = *read_cell(tok, 0);
 }
 
 /**
@@ -151,23 +151,23 @@ static void read_div(std::shared_ptr<Table> tbl_ptr, YYTokenizer& yy)
  *  
  *    
  *  @param [in, out] std::shared_ptr<Table> tbl_ptr Table where a new line will be added
- *  @param [in, out] YYTokenizer&   yy     stream
+ *  @param [in, out] YYTokenizer&   tok    stream
  *  @return          int                0 if success
  *                                      -1 if the Table cannot be created
  *
  */
-static int read_line(std::shared_ptr<Table> tbl_ptr, YYTokenizer& yy)
+static int read_line(std::shared_ptr<Table> tbl_ptr, YYTokenizer& tok)
 {
     int keyw;
     TableLine* line = nullptr;
 
     while(1)
     {
-        keyw = yy.lex();
+        keyw = tok.lex();
         switch(keyw)
         {
             case YY_EOF    :
-                yy.unread();
+                tok.unread();
                 return 0;
             case TABLE_CELL_RIGHT  :
             case TABLE_CELL_LEFT   :
@@ -177,7 +177,7 @@ static int read_line(std::shared_ptr<Table> tbl_ptr, YYTokenizer& yy)
             case TABLE_CELL_BOLD   :
             case TABLE_CELL_UNDERLINE:
             case TABLE_CELL_NORMAL :
-                kerror(0, "Attribute definition %s, skipped", yy.error().c_str());
+                kerror(0, "Attribute definition %s, skipped", tok.error().c_str());
                 break;
             case TABLE_ASCII_LINE_SEP   :
             case TABLE_ASCII_LINE_MODE  :
@@ -186,7 +186,7 @@ static int read_line(std::shared_ptr<Table> tbl_ptr, YYTokenizer& yy)
                 // line already read
                 if(line)
                 {
-                    yy.unread();
+                    tok.unread();
                     return 0;
                 }
                 tbl_ptr->lines.push_back(TableLine((TableLineType) keyw));
@@ -197,13 +197,13 @@ static int read_line(std::shared_ptr<Table> tbl_ptr, YYTokenizer& yy)
                 // line already read
                 if(line)
                 {
-                    yy.unread();
+                    tok.unread();
                     return 0;
                 }
                 tbl_ptr->lines.push_back(TableLine((TableLineType) keyw));
                 line = &(tbl_ptr->lines.back());
                 // TITLE not followed by a string: empty title
-                std::optional<TableCell> cell = read_cell(yy, YY_STRING);
+                std::optional<TableCell> cell = read_cell(tok, YY_STRING);
                 line->cells.push_back(cell ? *cell : TableCell(TABLE_CELL_STRING));
                 break;
             }
@@ -211,14 +211,14 @@ static int read_line(std::shared_ptr<Table> tbl_ptr, YYTokenizer& yy)
                 // line already read
                 if(line)
                 {
-                    yy.unread();
+                    tok.unread();
                     return 0;
                 }
                 // empty string
                 tbl_ptr->lines.push_back(TableLine(TableLineType::TABLE_LINE_TITLE));
                 line = &(tbl_ptr->lines.back());
                 line->cells.push_back(TableCell(TABLE_CELL_STRING));
-                yy.unread();
+                tok.unread();
                 return 0;
             case TABLE_ASCII_LEFT_AXIS :
                 line->right_axis = false;
@@ -239,50 +239,50 @@ static int read_line(std::shared_ptr<Table> tbl_ptr, YYTokenizer& yy)
                 // line already read
                 if(line)
                 {
-                    yy.unread();
+                    tok.unread();
                     return 0;
                 }
-                yy.unread();
+                tok.unread();
                 // Assume it is a line of type CELL
                 tbl_ptr->lines.push_back(TableLine(TableLineType::TABLE_LINE_CELL));
                 line = &(tbl_ptr->lines.back());
                 line->set_graph_type(T_GRAPHDEFAULT);
                 line->cells.clear();
                 for(int i = 0; i < tbl_ptr->nb_columns; i++)
-                    line->cells.push_back(*read_cell(yy, 0));
+                    line->cells.push_back(*read_cell(tok, 0));
                 break;
         }
     }
 }
 
 /**
- *  Reads on the stream yy the full definition of a Table.
+ *  Reads on the stream tok the full definition of a Table.
  *  
  * for the full syntax.
  *  
- *  @param [in]  yy  YYTokenizer&   stream to be read
+ *  @param [in]  tok YYTokenizer&   stream to be read
  *  @return std::shared_ptr<Table>  new allocated table
  *
  */
-static std::shared_ptr<Table> read_tbl(YYTokenizer& yy)
+static std::shared_ptr<Table> read_tbl(YYTokenizer& tok)
 {
-    int keyw = yy.lex();
+    int keyw = tok.lex();
     if(keyw != TABLE_ASCII_OPEN)
     {
-        kerror(0, "%s: Expected { - Got %s ", yy.text().c_str(), yy.error().c_str());
+        kerror(0, "%s: Expected { - Got %s ", tok.text().c_str(), tok.error().c_str());
         return nullptr;
     }
 
     int dim = 2;
-    keyw = yy.lex();
+    keyw = tok.lex();
     if(keyw != TABLE_ASCII_DIM)
-        yy.unread();
+        tok.unread();
     else
     {
-        if(yy.lex() != YY_LONG)
-            yy.unread();
+        if(tok.lex() != YY_LONG)
+            tok.unread();
         else
-            dim = (int) yy.long_value();
+            dim = (int) tok.long_value();
     }
 
     std::shared_ptr<Table> tbl_ptr = std::make_shared<Table>(dim);
@@ -291,7 +291,7 @@ static std::shared_ptr<Table> read_tbl(YYTokenizer& yy)
 
     while(1) 
     {
-        keyw = yy.lex();
+        keyw = tok.lex();
         switch(keyw)
         {
             case TABLE_ASCII_CLOSE   :
@@ -306,45 +306,45 @@ static std::shared_ptr<Table> read_tbl(YYTokenizer& yy)
                 tbl_ptr->set_language(TableLang::TABLE_ENGLISH);
                 break;
             case TABLE_ASCII_DIM     :
-                kerror(0, "Double dim definition skipped : %s", yy.error().c_str());
+                kerror(0, "Double dim definition skipped : %s", tok.error().c_str());
                 break;
             case TABLE_ASCII_DIVIDER     :
-                read_div(tbl_ptr, yy);
+                read_div(tbl_ptr, tok);
                 break;
             case TABLE_ASCII_BOX     :
-                tbl_ptr->chart_box = (char) K_read_long(yy);
+                tbl_ptr->chart_box = (char) K_read_long(tok);
                 break;
             case TABLE_ASCII_AXIS     :
-                tbl_ptr->set_graph_axis((TableGraphAxis) K_read_long(yy));
+                tbl_ptr->set_graph_axis((TableGraphAxis) K_read_long(tok));
                 break;
             case TABLE_ASCII_XGRID    :
-                tbl_ptr->set_gridx((TableGraphGrid) K_read_long(yy));
+                tbl_ptr->set_gridx((TableGraphGrid) K_read_long(tok));
                 break;
             case TABLE_ASCII_YGRID    :
-                tbl_ptr->set_gridy((TableGraphGrid) K_read_long(yy));
+                tbl_ptr->set_gridy((TableGraphGrid) K_read_long(tok));
                 break;
             case TABLE_ASCII_YMIN     :
-                tbl_ptr->y_min  = (float) K_read_real(yy);
+                tbl_ptr->y_min  = (float) K_read_real(tok);
                 break;
             case TABLE_ASCII_YMAX     :
-                tbl_ptr->y_max  = (float) K_read_real(yy);
+                tbl_ptr->y_max  = (float) K_read_real(tok);
                 break;
             case TABLE_ASCII_ZMIN     :
-                tbl_ptr->z_min  = (float) K_read_real(yy);
+                tbl_ptr->z_min  = (float) K_read_real(tok);
                 break;
             case TABLE_ASCII_ZMAX     :
-                tbl_ptr->z_max  = (float) K_read_real(yy);
+                tbl_ptr->z_max  = (float) K_read_real(tok);
                 break;
             case TABLE_ASCII_ALIGN:
-                tbl_ptr->set_text_alignment((TableTextAlign) K_read_align(yy));
+                tbl_ptr->set_text_alignment((TableTextAlign) K_read_align(tok));
                 break;
             case TABLE_ASCII_BREAK   :
-                if(read_line(tbl_ptr, yy) < 0) 
+                if(read_line(tbl_ptr, tok) < 0) 
                     return nullptr;
                 break;
             default :
             {
-                kerror(0, "Incorrect entry : %s", yy.error().c_str());
+                kerror(0, "Incorrect entry : %s", tok.error().c_str());
                 return nullptr;
             }
         }
@@ -372,8 +372,8 @@ bool KDBTables::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> yy = open_ascii(trim_filename, TABLE_KEYWORDS);
-    if(!yy)
+    std::unique_ptr<YYTokenizer> tok = open_ascii(trim_filename, TABLE_KEYWORDS);
+    if(!tok)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";
         kwarning(error_msg.c_str());
@@ -386,7 +386,7 @@ bool KDBTables::load_asc(const std::string& filename)
     this->set_fullpath(trim_filename);
     while(1)
     {
-        switch(yy->lex())
+        switch(tok->lex())
         {
             case YY_EOF :
             {
@@ -399,15 +399,15 @@ bool KDBTables::load_asc(const std::string& filename)
             }
             case YY_WORD :
             {
-                std::string name = yy->object_name();
+                std::string name = tok->object_name();
                 std::string key = this->to_key(name);
                 try
                 {
                     kmsg("Reading object %d : %s", cmpt+1, key.c_str());
-                    std::shared_ptr<Table> tbl_ptr = read_tbl(*yy);
+                    std::shared_ptr<Table> tbl_ptr = read_tbl(*tok);
                     if(!tbl_ptr)
                     {
-                        std::string error_msg = yy->error() + " : table defined";
+                        std::string error_msg = tok->error() + " : table defined";
                         throw std::runtime_error(error_msg);
                     }
                     this->add_obj_ptr(key, tbl_ptr);
@@ -421,7 +421,7 @@ bool KDBTables::load_asc(const std::string& filename)
             }
             default :
             {
-                kwarning("Incorrect entry : %s", yy->error().c_str());
+                kwarning("Incorrect entry : %s", tok->error().c_str());
                 break;
             }
         }
