@@ -12,8 +12,9 @@
 
 
 // Constants of the scr4 YY lexer (scr4/yy/s_yy.h), also used by YYTokenizer.
-// NOTE: the definitions must stay identical to the ones in s_yy.h: a macro can be defined twice
-//       only if both definitions are identical (s_yy.h is still included by scr4/scr4.h).
+// NOTE: the values must stay identical to the ones in s_yy.h (still included by scr4/scr4.h):
+//       a macro can be defined twice only if both definitions are identical, and the token
+//       types are shared by the scr4 YY functions and YYTokenizer.
 #define YY_MAX_STRING_LG 40000
 #define YY_MAX_RECORD    40000
 #define YY_STRING_DELIMITER '"'
@@ -21,22 +22,50 @@
 #define YY_MAX_DEF_LG    15
 
 // token types
-#define YY_EOF          -1
-#define YY_LONG         -2
-#define YY_DOUBLE       -3
-#define YY_STRING       -4
-#define YY_SPECIAL      -5
-#define YY_COMMENT      -100
-#define YY_LETTER       -110
-#define YY_WORD         -8
-#define YY_UNKNOWN      -9
-#define YY_MEMORY_FULL  -10
-#define YY_ERROR        -11
+// NOTE: s_yy.h defines the same names as macros. They are undefined here, otherwise the
+//       preprocessor would replace the names of the enumerators below by their values if s_yy.h
+//       was included before this file. If s_yy.h is included after this file, its macros
+//       replace the enumerators by the same values.
+#undef YY_EOF
+#undef YY_LONG
+#undef YY_DOUBLE
+#undef YY_STRING
+#undef YY_SPECIAL
+#undef YY_COMMENT
+#undef YY_LETTER
+#undef YY_WORD
+#undef YY_UNKNOWN
+#undef YY_MEMORY_FULL
+#undef YY_ERROR
 
-// input types
-#define YY_FILE         0
-#define YY_MEM          1
-#define YY_STDIN        2
+// plain C enum: the values convert implicitly to int (lex() and read() return an int, which
+// can also be the def value of a keyword)
+enum YYTokenType
+{
+    YY_EOF          = -1,
+    YY_LONG         = -2,
+    YY_DOUBLE       = -3,
+    YY_STRING       = -4,
+    YY_SPECIAL      = -5,
+    YY_COMMENT      = -100,
+    YY_LETTER       = -110,
+    YY_WORD         = -8,
+    YY_UNKNOWN      = -9,
+    YY_MEMORY_FULL  = -10,
+    YY_ERROR        = -11
+};
+
+// input types (same NOTE as for the token types: also defined as macros in s_yy.h)
+#undef YY_FILE
+#undef YY_MEM
+#undef YY_STDIN
+
+enum YYInputType
+{
+    YY_FILE         = 0,
+    YY_MEM          = 1,
+    YY_STDIN        = 2
+};
 
 // scr4 struct YYKEYS (typedef struct _yykeys {...} YYKEYS in s_yy.h)
 struct _yykeys;
