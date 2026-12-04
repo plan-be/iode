@@ -210,8 +210,10 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 ## YY lexer (`scr4/yy/`)
 
 `Tokenizer` ([api/utils/yy.h](../../../api/utils/yy.h)) replaces the `YYFILE` stream and the
-`YY_*` functions. It gives the same tokens, texts, values and error positions as YY (tested in
-`YYTest.CompareWith*`, which runs both on the same inputs).
+`YY_*` functions. It gives the same tokens, texts, values and error positions as YY (this was
+checked by comparison tests running both on the same inputs, removed once every caller of `api/`
+was migrated). Its constants have the prefix `TOKEN_` instead of `YY_` (same values):
+`TOKEN_EOF`, `TOKEN_WORD`..., `TOKEN_FILE`, `TOKEN_MEM`, `TOKEN_STDIN`, `TOKEN_MAX_STRING_LG`...
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
@@ -237,11 +239,11 @@ Behaviours kept from YY (check them when migrating a caller):
 - the 2nd char of a 2-char operator keyword (`"<="`) is read **after skipping spaces**: `"< ="`
   gives `"<="`. After `unread()`, `lex()` searches the operator again and reads one more char;
 - `$NAME` expands a `#define`; an undefined `$NAME` gives the special `"$"` then the word `NAME`
-  (used in the lists files). Define names are truncated to 15 chars (`YY_MAX_DEF_LG`);
+  (used in the lists files). Define names are truncated to 15 chars (`TOKEN_MAX_DEF_LG`);
 - a number of 10 digits or more, or with `.`/`E`, is a `TOKEN_DOUBLE`; numbers have no sign
   (`'-'` is a `TOKEN_SPECIAL`);
 - tabs are expanded to the next multiple of 8 columns, `'\r'` and `'\032'` are skipped;
-- texts longer than `YY_MAX_STRING_LG` (40000) chars are truncated (YY left `yy_text` without
+- texts longer than `TOKEN_MAX_STRING_LG` (40000) chars are truncated (YY left `yy_text` without
   its `'\0'`: do not compare YY and `Tokenizer` texts beyond that limit).
 
 `api/ascii` (see `open_ascii()` in `api/ascii/ascii.h`) and `api/io` (the import functions:

@@ -1,16 +1,5 @@
 #include "pch.h"
 
-#include <random>
-
-// the tests compare the values returned by Tokenizer and by the scr4 YY functions
-static_assert(TOKEN_EOF == YY_EOF && TOKEN_LONG == YY_LONG && TOKEN_DOUBLE == YY_DOUBLE
-              && TOKEN_STRING == YY_STRING && TOKEN_SPECIAL == YY_SPECIAL
-              && TOKEN_COMMENT == YY_COMMENT && TOKEN_LETTER == YY_LETTER && TOKEN_WORD == YY_WORD
-              && TOKEN_UNKNOWN == YY_UNKNOWN && TOKEN_MEMORY_FULL == YY_MEMORY_FULL
-              && TOKEN_ERROR == YY_ERROR, "token types different from the scr4 ones");
-static_assert(TOKEN_FILE == YY_FILE && TOKEN_MEM == YY_MEM && TOKEN_STDIN == YY_STDIN,
-              "input types different from the scr4 ones");
-
 
 // Keywords used by the tests: words and operators of 1 and 2 chars
 static const std::vector<TokenKeyword> TEST_KEYWORDS = {
@@ -19,74 +8,10 @@ static const std::vector<TokenKeyword> TEST_KEYWORDS = {
     { "<>", 1022 }, { ">", 1023 }, { ">=", 1024 }, { "=", 1025 }
 };
 
-// State of a lexer after one operation
-struct YYState
-{
-    int         ret;
-    std::string text;
-    long        lval;
-    double      dval;
-    std::string err;
-
-    bool operator==(const YYState& other) const
-    {
-        if(ret != other.ret || text != other.text || err != other.err) return false;
-        if(ret == TOKEN_LONG && lval != other.lval) return false;
-        if(ret == TOKEN_DOUBLE && !(dval == other.dval || (std::isnan(dval) && std::isnan(other.dval))))
-            return false;
-        return true;
-    }
-};
-
-static std::ostream& operator<<(std::ostream& os, const YYState& st)
-{
-    return os << "{ret=" << st.ret << ", text=\"" << st.text << "\", long=" << st.lval
-              << ", double=" << st.dval << ", err=" << st.err << "}";
-}
-
 
 class YYTest : public TestAbstract, public ::testing::Test
 {
 protected:
-    // the scr4 YYKEYS table (sorted) pointing to the words of TEST_KEYWORDS
-    std::vector<YYKEYS> yykeys;
-    int old_case_sensitive;
-    int old_comment2;
-
-    void SetUp() override
-    {
-        for(const TokenKeyword& kw : TEST_KEYWORDS)
-        {
-            YYKEYS yk;
-            yk.yk_word = (unsigned char*) kw.word.c_str();
-            yk.yk_def = (short) kw.def;
-            yykeys.push_back(yk);
-        }
-        std::sort(yykeys.begin(), yykeys.end(), [](const YYKEYS& a, const YYKEYS& b) {
-            return strcmp((char*) a.yk_word, (char*) b.yk_word) < 0; });
-
-        old_case_sensitive = YY_CASE_SENSITIVE;
-        old_comment2 = YY_COMMENT2;
-    }
-
-    void TearDown() override
-    {
-        YY_CASE_SENSITIVE = old_case_sensitive;
-        YY_COMMENT2 = old_comment2;
-    }
-
-    static YYState state(YYFILE* yy, int ret)
-    {
-        std::string text = yy->yy_text ? std::string((char*) yy->yy_text) : std::string();
-        return { ret, text, yy->yy_long, yy->yy_double, std::string(YY_error(yy)) };
-    }
-
-    static YYState state(Tokenizer& tok, int ret)
-    {
-        // YY gives a C string: compare up to the first '\0'
-        return { ret, std::string(tok.text().c_str()), tok.long_value(), tok.double_value(), tok.error() };
-    }
-
     std::string write_file(const std::string& filename, const std::string& content)
     {
         std::string filepath = str_output_test_dir + filename;
@@ -95,190 +20,7 @@ protected:
         fclose(fd);
         return filepath;
     }
-
-    // Opens the same input with YY and Tokenizer
-    void open_both(const std::string& input, int type, bool with_keys, bool case_sensitive,
-                   bool comment2, YYFILE*& yy, std::unique_ptr<Tokenizer>& tok)
-    {
-        YY_CASE_SENSITIVE = case_sensitive ? 1 : 0;
-        YY_COMMENT2 = comment2 ? 1 : 0;
-        yy = YY_open((char*) input.c_str(), with_keys ? yykeys.data() : NULL,
-                     with_keys ? (int) yykeys.size() : 0, type);
-        tok = std::make_unique<Tokenizer>(input, type, with_keys ? TEST_KEYWORDS : std::vector<TokenKeyword>());
-        tok->set_case_sensitive(case_sensitive);
-        tok->set_double_slash_comments(comment2);
-        ASSERT_NE(yy, nullptr);
-        ASSERT_TRUE(tok->is_open());
-    }
-
-    // Compares all the tokens returned by YY_lex() and Tokenizer::lex()
-    void compare_lex(const std::string& input, int type, bool with_keys, bool case_sensitive, bool comment2)
-    {
-        YYFILE* yy;
-        std::unique_ptr<Tokenizer> tok;
-        open_both(input, type, with_keys, case_sensitive, comment2, yy, tok);
-
-        for(int i = 0; i < 100000; i++)
-        {
-            YYState expected = state(yy, YY_lex(yy));
-            YYState result = state(*tok, tok->lex());
-            ASSERT_EQ(result, expected) << "token " << i << " of input:\n" << input.substr(0, 200);
-            if(expected.ret == YY_EOF) break;
-        }
-        YY_close(yy);
-    }
-
-    // Applies the same random sequence of operations on YY and Tokenizer
-    void compare_random_ops(const std::string& input, int type, unsigned int seed)
-    {
-        YYFILE* yy;
-        std::unique_ptr<Tokenizer> tok;
-        open_both(input, type, true, (seed % 2) == 0, true, yy, tok);
-
-        std::mt19937 gen(seed);
-        std::uniform_int_distribution<int> dist(0, 9);
-        int last_ch = 'a';
-        int nb_eof = 0;
-        for(int i = 0; i < 2000 && nb_eof < 5; i++)
-        {
-            int op = dist(gen);
-            YYState expected, result;
-            switch(op)
-            {
-                case 0: case 1: case 2:
-                    expected = state(yy, YY_lex(yy));
-                    result = state(*tok, tok->lex());
-                    break;
-                case 3:
-                    expected = state(yy, YY_read(yy));
-                    result = state(*tok, tok->read());
-                    break;
-                case 4:
-                    YY_unread(yy);
-                    tok->unread();
-                    expected = state(yy, 0);
-                    result = state(*tok, 0);
-                    break;
-                case 5:
-                    last_ch = YY_getc(yy);
-                    expected = state(yy, last_ch);
-                    result = state(*tok, tok->get_char());
-                    break;
-                case 6:
-                    YY_ungetc(last_ch, yy);
-                    tok->unget_char(last_ch);
-                    expected = state(yy, 0);
-                    result = state(*tok, 0);
-                    break;
-                case 7:
-                    YY_skip_spaces(yy);
-                    tok->skip_spaces();
-                    expected = state(yy, 0);
-                    result = state(*tok, 0);
-                    break;
-                case 8:
-                    // NOTE: '\n' and not a char absent from a big file: if more than 
-                    //       YY_MAX_STRING_LG chars are read, YY leaves yy_text without '\0' 
-                    expected = state(yy, YY_read_to_char(yy, '\n'));
-                    result = state(*tok, tok->read_to_char('\n'));
-                    break;
-                case 9:
-                    YY_record(yy, (unsigned char*) "x1 <= ");
-                    tok->record("x1 <= ");
-                    expected = state(yy, 0);
-                    result = state(*tok, 0);
-                    break;
-            }
-            ASSERT_EQ(result, expected) << "operation " << i << " (" << op << "), seed " << seed
-                                        << ", input:\n" << input.substr(0, 200);
-            if(expected.ret == YY_EOF) nb_eof++;
-        }
-        YY_close(yy);
-    }
-
-    // Compares YY and Tokenizer on a text, read from memory and from a file
-    void compare_all(const std::string& input, int index)
-    {
-        std::string filepath = write_file("yy_compare_" + std::to_string(index) + ".txt", input);
-        for(int type : { TOKEN_MEM, TOKEN_FILE })
-        {
-            const std::string& in = (type == TOKEN_MEM) ? input : filepath;
-            for(bool with_keys : { false, true })
-                for(bool case_sensitive : { false, true })
-                    for(bool comment2 : { false, true })
-                    {
-                        compare_lex(in, type, with_keys, case_sensitive, comment2);
-                        if(HasFatalFailure()) return;
-                    }
-            for(unsigned int seed = 0; seed < 20; seed++)
-            {
-                compare_random_ops(in, type, seed);
-                if(HasFatalFailure()) return;
-            }
-        }
-    }
 };
-
-
-// Texts read by YY and Tokenizer
-static const std::vector<std::string> TEST_TEXTS = {
-    "",
-    "   \n\t \n",
-    "abc DEF Abc _x x_1 a1b2 123 4.5 .5 1e5 1E-3 1e+2 1e 1.2.3 3.e2 007 0.0 1.5e3e4",
-    "123456789 1234567890 12345678901234567890 1e999 1e-999",
-    "\"str\\n\\\"q\\\"\\t\\\\ ^A ^z ^[ ^1 end\" 'x' '\\n' '^[' 'ab' '' 'x",
-    "\"\\x41\\x4a\\d065\\101\\q\\a\\b\\f\\r\\v\\^\\'\" \"\\x4\" \"abc\\",
-    "\"unterminated string\n on 2 lines",
-    "// comment\nx /* block\n comment */ y /* unterminated",
-    "x/y/ a//b\nc /*/ d */ e / * f",
-    "a\tb\t\tc\n  d\t\te\r\nline2\r\n\032end",
-    "< <= < = <> > >= >> = == { } {{ }} - -5 + +3 ; , . .x ( ) [ ] ! ? @ % & * ~ |",
-    "LEFT left Left CENTER center RIGHT SAMPLE sample na NA Na",
-    "\x82t\x82 \x87\x85 \x8A\x94 \xB0\xB1 \xFF \x01\x02 \x7F",
-    "$UNDEF $ x $1 $$A #define A 12\n$A #define B\n$B b #define C  text with  spaces  \n$C!",
-    "#define A 1\n#ifdef A\nyes\n#else\nno\n#endif\n#ifndef A\nno2\n#else\nyes2\n#endif end",
-    "#ifdef B\nb1\n#ifdef C\nc\n#else\nc2\n#endif\nb2\n#else\nnb\n#ifndef D\nd\n#endif\n#endif end",
-    "#define LONGNAME_ABCDEFGHIJ 5\n$LONGNAME_ABCDEFGHIJ $LONGNAME_ABCDEF #ifdef LONGNAME_ABCDEFGHIJ\nyes\n#endif",
-    "#endif x #else y #foo z # w #1 #debug message\nafter",
-    "#define\n x #ifdef\n y",
-    "#ifdef UNDEFINED\n \"#\" not ended",
-    "SAMPLE 1990Y1 2015Y1\nA 1 2 -3 na / . 4.5 -6.7e2 x\nB \"text\" 'c' {LEFT CENTER RIGHT}",
-};
-
-TEST_F(YYTest, CompareWithScr4Texts)
-{
-    for(size_t i = 0; i < TEST_TEXTS.size(); i++)
-    {
-        compare_all(TEST_TEXTS[i], (int) i);
-        if(HasFatalFailure()) return;
-    }
-}
-
-TEST_F(YYTest, CompareWithScr4Files)
-{
-    // ASCII files and reports of the test data directory
-    std::vector<std::string> filepaths;
-    for(const std::string& dir : { str_input_test_dir, str_report_test_dir })
-        for(const auto& entry : std::filesystem::directory_iterator(dir))
-        {
-            std::string ext = entry.path().extension().string();
-            if(ext.size() == 3 && ext[1] == 'a' && ext != ".a2m")
-                filepaths.push_back(entry.path().string());
-            else if(ext == ".rep")
-                filepaths.push_back(entry.path().string());
-        }
-    ASSERT_GT(filepaths.size(), 10);
-
-    for(const std::string& filepath : filepaths)
-    {
-        compare_lex(filepath, TOKEN_FILE, true, true, true);
-        if(HasFatalFailure()) return;
-        compare_lex(filepath, TOKEN_FILE, true, false, true);
-        if(HasFatalFailure()) return;
-        compare_random_ops(filepath, TOKEN_FILE, 1);
-        if(HasFatalFailure()) return;
-    }
-}
 
 TEST_F(YYTest, ReadFunctions)
 {
@@ -507,9 +249,6 @@ TEST_F(YYTest, Directives)
     EXPECT_EQ(tok3.lex(), TOKEN_WORD);
     EXPECT_EQ(tok3.text(), "END");
     EXPECT_EQ(tok3.lex(), TOKEN_EOF);
-
-    // same result as YY for the files
-    compare_lex(filepath, TOKEN_FILE, true, false, true);
 }
 
 TEST_F(YYTest, File)

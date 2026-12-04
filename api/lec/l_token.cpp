@@ -187,7 +187,7 @@ int LecParser::macro()
 /**
  *  Reads characters on the L_YY stream until reaching a single quote (') char or EOF.
  *  read_string() is called after a single quote is read, indicating the beginning of a string.
- *  As with YY (yy->yy_text), the string is truncated to YY_MAX_STRING_LG chars.
+ *  As with YY (yy->yy_text), the string is truncated to TOKEN_MAX_STRING_LG chars.
  *
  *  @return     std::string     chars read (without the closing quote)
  */
@@ -199,7 +199,7 @@ std::string LecParser::read_string()
         int ch = getc();
         if(ch == '\'' || ch == TOKEN_EOF)
             return text;
-        if(text.size() < YY_MAX_STRING_LG)
+        if(text.size() < TOKEN_MAX_STRING_LG)
             text.push_back((char) ch);
     }
 }
