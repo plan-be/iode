@@ -159,8 +159,9 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
                 continue;
               
             var_name = std::string(oname);
+            // creates the variable (filled with NaN) the first time it is read
             found = kdb->contains(var_name);
-            if(found) 
+            if(!found)
             {
                 kmsg("Reading object %d : %s", cmpt+1, oname);
                 try
