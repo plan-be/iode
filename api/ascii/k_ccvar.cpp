@@ -46,7 +46,7 @@ static int read_vec(KDBVariables& kdb, Tokenizer& tok, const std::string& name)
     while(1)
     {
         int keyw = tok.lex();
-        if((keyw == YY_WORD && tok.string_value() != "na") || keyw == YY_EOF)
+        if((keyw == TOKEN_WORD && tok.string_value() != "na") || keyw == TOKEN_EOF)
             break;
     }
     tok.unread();
@@ -116,9 +116,9 @@ static bool load_yy(KDBVariables& kdb, Tokenizer& tok, int ask)
     {
         switch(tok.lex())
         {
-            case YY_EOF :
+            case TOKEN_EOF :
                 return true;
-            case YY_WORD :
+            case TOKEN_WORD :
             {
                 if(smpl->nb_periods == 0)
                 {
@@ -155,9 +155,9 @@ bool KDBVariables::load_asc_type_ask(const std::string& file_or_string, int type
 {
     int yytype;
     if(type == 0)
-        yytype = K_ISFILE(file_or_string.c_str()) ? YY_FILE : YY_STDIN;
+        yytype = K_ISFILE(file_or_string.c_str()) ? TOKEN_FILE : TOKEN_STDIN;
     else
-        yytype = YY_MEM;
+        yytype = TOKEN_MEM;
 
     Tokenizer tok(file_or_string, yytype, VARIABLE_KEYWORDS);
     if(!tok.is_open())

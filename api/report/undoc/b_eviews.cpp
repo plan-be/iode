@@ -122,7 +122,7 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
 
     lec[0] = endo[0] = 0;
     strcpy(scl, "c");
-    Tokenizer tok(eveq, YY_MEM);
+    Tokenizer tok(eveq, TOKEN_MEM);
     if(!tok.is_open()) return -1;
 
     // Skip spaces
@@ -130,9 +130,9 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
         //tok.skip_spaces();
         keyw = tok.read();
         switch(keyw) {
-            case YY_EOF:
+            case TOKEN_EOF:
                 goto fin;
-            case YY_WORD:
+            case TOKEN_WORD:
                 strcpy(word, tok.string_value().c_str());
                 SCR_upper((unsigned char*) word);
 
@@ -159,12 +159,12 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
                 // C(123) -> c_123
                 else if(strcmp(tok.string_value().c_str(), "C") == 0) {
                     tok.skip_spaces();
-                    if(tok.read() != YY_SPECIAL || tok.text()[0] != '(') return -1; // Erreur de syntaxe
+                    if(tok.read() != TOKEN_SPECIAL || tok.text()[0] != '(') return -1; // Erreur de syntaxe
                     tok.skip_spaces();
-                    if(tok.read() != YY_LONG) return -1; // Erreur de syntaxe
+                    if(tok.read() != TOKEN_LONG) return -1; // Erreur de syntaxe
                     tok.skip_spaces();
                     sprintf(lec + strlen(lec), "%s_%ld", scl, tok.long_value());
-                    if(tok.read() != YY_SPECIAL || tok.text()[0] != ')') return -1; // Erreur de syntaxe
+                    if(tok.read() != TOKEN_SPECIAL || tok.text()[0] != ')') return -1; // Erreur de syntaxe
                     var = 0;
                 }
 
@@ -173,10 +173,10 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
                 else {
                     tok.skip_spaces();
                     isscl = 0;
-                    if(tok.read() == YY_SPECIAL && tok.text()[0] == '(') {
+                    if(tok.read() == TOKEN_SPECIAL && tok.text()[0] == '(') {
                         // NAME(
                         tok.skip_spaces();
-                        if(tok.read() == YY_LONG) {
+                        if(tok.read() == TOKEN_LONG) {
                             // NAME(n => param
                             isscl = 1;
                             if(EV_ISKEEPCOEFS)                                                        // JMP 2017-02-05
@@ -185,17 +185,17 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
                                 sprintf(lec + strlen(lec), "%s", SCR_lower((unsigned char*) word));                  // JMP 2017-02-05
 
                             tok.skip_spaces();
-                            if(tok.read() != YY_SPECIAL || tok.text()[0] != ')') return -1; // Syntax
+                            if(tok.read() != TOKEN_SPECIAL || tok.text()[0] != ')') return -1; // Syntax
                         }
                         else if(U_is_in(tok.text()[0], "-+")) {
                             // NAME(+ ou NAME[-
                             ch = tok.text()[0];
                             tok.skip_spaces();
-                            if(tok.read() != YY_LONG) return -1; // Syntax
+                            if(tok.read() != TOKEN_LONG) return -1; // Syntax
                             lag = (int) tok.long_value();
                             sprintf(lec + strlen(lec), "%s[%c%d]", word, ch, lag);
                             tok.skip_spaces();
-                            if(tok.read() != YY_SPECIAL || tok.text()[0] != ')') return -1;
+                            if(tok.read() != TOKEN_SPECIAL || tok.text()[0] != ')') return -1;
                         }
                         else return -1; // syntax
                     }
@@ -213,20 +213,20 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
                 }
                 break;
 
-            case YY_SPECIAL :
+            case TOKEN_SPECIAL :
                 ch = tok.text()[0];
                 if(ch == '(') {
                     if(var == 1) {
                         // (-n)  => [-n]
                         tok.skip_spaces();
-                        if(tok.read() != YY_SPECIAL) return -1;
+                        if(tok.read() != TOKEN_SPECIAL) return -1;
                         ch = tok.text()[0];
                         if(U_is_in(ch, "-+")) {
                             tok.skip_spaces();
-                            if(tok.read() != YY_LONG) return -1;
+                            if(tok.read() != TOKEN_LONG) return -1;
                             lag = (int) tok.long_value();
                             tok.skip_spaces();
-                            if(tok.read() != YY_SPECIAL || tok.text()[0] != ')') return -1;
+                            if(tok.read() != TOKEN_SPECIAL || tok.text()[0] != ')') return -1;
                             sprintf(lec + strlen(lec), "[%c%d]", ch, lag);
                         }
                         var = 1;
@@ -246,7 +246,7 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
 
                 // @PCH -> grt @TREND -> t
                 else if(ch == '@') {
-                    if(tok.read() != YY_WORD) return -1;
+                    if(tok.read() != TOKEN_WORD) return -1;
                     if(strcmp(tok.string_value().c_str(), "PCH") == 0) {
                         sprintf(lec + strlen(lec), " 0.01 * grt"); // JMP 19/2/2013
                         var = 0;
@@ -287,8 +287,8 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
 
                 break;
 
-            case YY_LONG:
-            case YY_DOUBLE:
+            case TOKEN_LONG:
+            case TOKEN_DOUBLE:
             default :
                 strcat(lec, tok.string_value().c_str());
                 var = 0;

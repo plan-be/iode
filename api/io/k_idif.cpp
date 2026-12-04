@@ -41,7 +41,7 @@ int dif_skip_to(Tokenizer& tok, int skey)
 
     while(1) {
         rkey = tok.lex();
-        if(rkey == YY_EOF || rkey == DIF_EOD) return -1;
+        if(rkey == TOKEN_EOF || rkey == DIF_EOD) return -1;
         if(rkey == skey) break;
     }
     return 0;
@@ -87,7 +87,7 @@ int dif_read_cell(Tokenizer& tok, char** str, double* value)
         {
             std::string cell = tok.read_str();
             // Tokenizer::read_str() returns "" if the token is not a string
-            if(tok.type() != YY_STRING) return -1;
+            if(tok.type() != TOKEN_STRING) return -1;
             *str = (char*) SCR_stracpy((unsigned char*) cell.c_str());
             if(*str == NULL) return -1;
             break;

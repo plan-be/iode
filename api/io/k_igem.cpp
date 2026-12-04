@@ -56,13 +56,13 @@ double ImportObjsGEM::GEM_read_real(Tokenizer& tok)
 
 ag:
     switch(tok.lex()) {
-        case YY_DOUBLE :
+        case TOKEN_DOUBLE :
             val = minus * tok.double_value();
             break;
-        case YY_LONG   :
+        case TOKEN_LONG   :
             val = minus * tok.long_value();
             break;
-        case YY_SPECIAL:
+        case TOKEN_SPECIAL:
             if(tok.text().c_str()[0] == '-') {
                 minus = -1;
                 goto ag;
@@ -70,7 +70,7 @@ ag:
             tok.unread();
             return IODE_NAN;
 
-        case YY_WORD   :
+        case TOKEN_WORD   :
             if(strcmp("na", tok.string_value().c_str()) != 0)
                 tok.unread();
             return IODE_NAN;
@@ -79,7 +79,7 @@ ag:
             return IODE_NAN;
     }
 
-    if(tok.lex() == YY_WORD) {
+    if(tok.lex() == TOKEN_WORD) {
         // tok.lex(); /* JMP 16-05-00 */
         p = tok.read_long();
         val *= pow(10.0, (double) p);

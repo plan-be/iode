@@ -439,7 +439,7 @@ static int read_long_period(Tokenizer& tok)
 {
     int     keyw = tok.lex();
 
-    if(keyw == YY_LONG)
+    if(keyw == TOKEN_LONG)
         return(tok.long_value());
     else if(keyw == COL_PER)
         return(get_nb_periods_per_year(global_ws_var->get_sample()->start_period.periodicity));
@@ -481,7 +481,7 @@ static int read_period(Tokenizer& tok, Period* per)
     keyw = tok.lex();
     switch(keyw)
     {
-        case YY_LONG :
+        case TOKEN_LONG :
             per->year = tok.long_value();
             if(per->year < 50) per->year += 2000;
             else if(per->year < 200) per->year += 1900;
@@ -527,7 +527,7 @@ static int read_period(Tokenizer& tok, Period* per)
     if(pos >= 0)
     {
         per->periodicity = ch1;
-        if(tok.lex() != YY_LONG)
+        if(tok.lex() != TOKEN_LONG)
             return -1;
 
         per->step = tok.long_value();
@@ -731,7 +731,7 @@ static int read_one_file(Tokenizer& tok, FIL& file)
 {
     file.fl_op = COL_NOP;
     file.fl_2  = 0;
-    if(tok.lex() != YY_LONG)
+    if(tok.lex() != TOKEN_LONG)
         return -1;
 
     if(tok.long_value() < 1 || tok.long_value() > 10)
@@ -746,7 +746,7 @@ static int read_one_file(Tokenizer& tok, FIL& file)
     }
 
     file.fl_op = op;
-    if(tok.lex() != YY_LONG)
+    if(tok.lex() != TOKEN_LONG)
         return -1;
 
     file.fl_2 = (short)tok.long_value();
@@ -996,7 +996,7 @@ static std::vector<COL> read_columns(Tokenizer& tok)
         key = tok.lex();
         switch(key)
         {
-            case YY_LONG :      // -2
+            case TOKEN_LONG :      // -2
             case COL_BOS:       // 8
             case COL_EOS:       // 9
             case COL_NOW:       // 10
@@ -1043,7 +1043,7 @@ static std::vector<COL> read_columns(Tokenizer& tok)
 
             case COL_COMMA :    // 6 ';'
             case COL_CPAR :     // 4 ')'
-            case YY_EOF :       // -1
+            case TOKEN_EOF :       // -1
                 if(columns_to_add.empty())
                     goto err;
                 // Given a partial GSample compilation,
@@ -1095,7 +1095,7 @@ std::vector<COL> compile_gsample(char* gsample)
     if(gsample == nullptr)
         return {};
 
-    Tokenizer tok(gsample, YY_MEM, COL_KEYWS);
+    Tokenizer tok(gsample, TOKEN_MEM, COL_KEYWS);
     if(!tok.is_open())
         return {};
     tok.set_case_sensitive(true);

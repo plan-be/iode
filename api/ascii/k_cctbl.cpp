@@ -17,7 +17,7 @@
 /**
  *  Reads a TableCell definition on a Tokenizer stream.
  *
- *  If mode is not null, the next token read on tok must be of type mode. For example, if mode == YY_STRING, the
+ *  If mode is not null, the next token read on tok must be of type mode. For example, if mode == TOKEN_STRING, the
  *  next token must be a string. If not, the stream tok is "rewound".
  *
  *  @param [in, out] tok     Tokenizer&               stream
@@ -73,7 +73,7 @@ static std::optional<TableCell> read_cell(Tokenizer& tok, int mode)
                     return cell;
                 }
                 ok = true;
-                if(tok.lex() != YY_STRING)
+                if(tok.lex() != TOKEN_STRING)
                 {
                     tok.unread();
                     break;
@@ -82,7 +82,7 @@ static std::optional<TableCell> read_cell(Tokenizer& tok, int mode)
                 cell.set_align(TABLE_CELL_DECIMAL);
                 break;
 
-            case YY_STRING :
+            case TOKEN_STRING :
                 if(ok)
                 {
                     tok.unread();
@@ -93,7 +93,7 @@ static std::optional<TableCell> read_cell(Tokenizer& tok, int mode)
                 break;
 
             default       :
-                // YY_EOF, TABLE_ASCII_BREAK, other tokens
+                // TOKEN_EOF, TABLE_ASCII_BREAK, other tokens
                 tok.unread();
                 return cell;
         }
@@ -166,7 +166,7 @@ static int read_line(std::shared_ptr<Table> tbl_ptr, Tokenizer& tok)
         keyw = tok.lex();
         switch(keyw)
         {
-            case YY_EOF    :
+            case TOKEN_EOF    :
                 tok.unread();
                 return 0;
             case TABLE_CELL_RIGHT  :
@@ -203,7 +203,7 @@ static int read_line(std::shared_ptr<Table> tbl_ptr, Tokenizer& tok)
                 tbl_ptr->lines.push_back(TableLine((TableLineType) keyw));
                 line = &(tbl_ptr->lines.back());
                 // TITLE not followed by a string: empty title
-                std::optional<TableCell> cell = read_cell(tok, YY_STRING);
+                std::optional<TableCell> cell = read_cell(tok, TOKEN_STRING);
                 line->cells.push_back(cell ? *cell : TableCell(TABLE_CELL_STRING));
                 break;
             }
@@ -279,7 +279,7 @@ static std::shared_ptr<Table> read_tbl(Tokenizer& tok)
         tok.unread();
     else
     {
-        if(tok.lex() != YY_LONG)
+        if(tok.lex() != TOKEN_LONG)
             tok.unread();
         else
             dim = (int) tok.long_value();
@@ -388,7 +388,7 @@ bool KDBTables::load_asc(const std::string& filename)
     {
         switch(tok->lex())
         {
-            case YY_EOF :
+            case TOKEN_EOF :
             {
                 if(cmpt)
                 {
@@ -397,7 +397,7 @@ bool KDBTables::load_asc(const std::string& filename)
                 }
                 return true;
             }
-            case YY_WORD :
+            case TOKEN_WORD :
             {
                 std::string name = tok->object_name();
                 std::string key = this->to_key(name);

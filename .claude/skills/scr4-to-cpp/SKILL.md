@@ -215,7 +215,7 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `YYFILE* yy = YY_open(name, table, size, type)` | `Tokenizer tok(name, type, keywords);` | `type`: `YY_FILE`, `YY_MEM` (the text is copied) or `YY_STDIN`. A missing file gives `tok.is_open() == false` (YY: `NULL`). An invalid type throws `std::invalid_argument`. |
+| `YYFILE* yy = YY_open(name, table, size, type)` | `Tokenizer tok(name, type, keywords);` | `type`: `TOKEN_FILE`, `TOKEN_MEM` (the text is copied) or `TOKEN_STDIN`. A missing file gives `tok.is_open() == false` (YY: `NULL`). An invalid type throws `std::invalid_argument`. |
 | `YYKEYS table[]` + `qsort(...)` | `std::vector<TokenKeyword>` | The keywords no longer need to be sorted by the caller. |
 | `YY_close(yy)` | destructor | |
 | `YY_CASE_SENSITIVE = 1` | `tok.set_case_sensitive(true)` | Per tokenizer (YY: global). Default `false`: `lex()` converts the words to uppercase, CP850 accented letters included. |
@@ -227,8 +227,8 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 | `yy->yy_text[K_MAX_NAME] = 0; strcpy(name, yy->yy_text);` | `std::string name = tok.object_name();` | Same as `string_value()`, truncated to `K_MAX_NAME` chars (or to the length given as argument). |
 | `YY_error(yy)` | `tok.error()` | `std::string`, no 80-chars limit. |
 | `K_read_real/long/smpl/align(YYFILE*)` | `tok.read_real()`, `tok.read_long()`, `tok.read_smpl()`, `tok.read_align()` | Methods of `Tokenizer`. The `K_read_*()` functions were removed. |
-| `yy->yy_fd` (file read directly, e.g. with `fgets()`) | `std::shared_ptr<std::FILE> fd = tok.file();` | The ownership is shared: the file is closed when the tokenizer and every copy of `fd` are destroyed or reset. `nullptr` for a `YY_MEM` or `YY_STDIN` input. The tokenizer does not buffer the file, but the char that ended the last token was already read (as with YY): do not mix direct reads with the tokenizer functions. |
-| `char* K_read_str(YYFILE*)` | `std::string tok.read_str()` | `NULL` -> `""`. To distinguish an empty string token from a token that is not a string, check `tok.type() == YY_STRING` after the call. |
+| `yy->yy_fd` (file read directly, e.g. with `fgets()`) | `std::shared_ptr<std::FILE> fd = tok.file();` | The ownership is shared: the file is closed when the tokenizer and every copy of `fd` are destroyed or reset. `nullptr` for a `TOKEN_MEM` or `TOKEN_STDIN` input. The tokenizer does not buffer the file, but the char that ended the last token was already read (as with YY): do not mix direct reads with the tokenizer functions. |
+| `char* K_read_str(YYFILE*)` | `std::string tok.read_str()` | `NULL` -> `""`. To distinguish an empty string token from a token that is not a string, check `tok.type() == TOKEN_STRING` after the call. |
 | `Period* K_read_per(YYFILE*)` | `std::shared_ptr<Period> tok.read_per()` | `NULL` -> `nullptr`. |
 | `char* K_wrap(char*, int)` | `wrap_text(const std::string&, int)` (utils.h) | `K_wrap()` was removed. Returns the text unchanged if it contains a `'\n'`. |
 | `write_def(fd, YYKEYS*, def)` | `write_def(*fd, const std::vector<TokenKeyword>&, def)` (`FILE&`) | Writes the first keyword whose `def` matches. The `YYKEYS*` version was removed. |
@@ -238,8 +238,8 @@ Behaviours kept from YY (check them when migrating a caller):
   gives `"<="`. After `unread()`, `lex()` searches the operator again and reads one more char;
 - `$NAME` expands a `#define`; an undefined `$NAME` gives the special `"$"` then the word `NAME`
   (used in the lists files). Define names are truncated to 15 chars (`YY_MAX_DEF_LG`);
-- a number of 10 digits or more, or with `.`/`E`, is a `YY_DOUBLE`; numbers have no sign
-  (`'-'` is a `YY_SPECIAL`);
+- a number of 10 digits or more, or with `.`/`E`, is a `TOKEN_DOUBLE`; numbers have no sign
+  (`'-'` is a `TOKEN_SPECIAL`);
 - tabs are expanded to the next multiple of 8 columns, `'\r'` and `'\032'` are skipped;
 - texts longer than `YY_MAX_STRING_LG` (40000) chars are truncated (YY left `yy_text` without
   its `'\0'`: do not compare YY and `Tokenizer` texts beyond that limit).

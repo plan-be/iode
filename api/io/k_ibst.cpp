@@ -103,7 +103,7 @@ int ImportObjsBST::read_numerical_value(Tokenizer& tok, char* name, int* shift, 
 std::unique_ptr<Tokenizer> ImportCommentsBST::open_file(const std::vector<TokenKeyword>& keys, char* name, char* suffix)
 {
     std::string filename = std::string(name) + std::string(suffix);
-    auto tok = std::make_unique<Tokenizer>(filename, YY_FILE, keys);
+    auto tok = std::make_unique<Tokenizer>(filename, TOKEN_FILE, keys);
     if(!tok->is_open())
         return nullptr;
     tok->set_case_sensitive(true);

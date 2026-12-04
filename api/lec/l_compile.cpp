@@ -648,7 +648,7 @@ again:
                     return L_errno;
                 beg = 0;
                 break;
-            case YY_EOF:
+            case TOKEN_EOF:
             case L_EOE :        // End of expression
                 if(start) 
                 {
@@ -665,7 +665,7 @@ again:
                 else 
                     empty_ops_stack();
                 return L_errno;
-            case YY_ERROR :
+            case TOKEN_ERROR :
                 return L_errno;
             default :
             {

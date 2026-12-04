@@ -67,9 +67,9 @@ int ImportObjsASCII::read_variable(Tokenizer& tok, char* name, int dim, double* 
 
     while(1) {
         switch(tok.lex())  {
-            case YY_EOF :
+            case TOKEN_EOF :
                 return -1;
-            case YY_WORD :
+            case TOKEN_WORD :
                 if(strcmp(tok.string_value().c_str(), "na") == 0) continue;
 
                 SCR_strlcpy((unsigned char*) name, (unsigned char*) tok.string_value().c_str(), 79); /* JMP 13-02-2013 */
@@ -94,7 +94,7 @@ int ImportObjsASCII::read_variable(Tokenizer& tok, char* name, int dim, double* 
 int ImportCommentsASCII::read_header(char* file, int lang)
 {
     SCR_strip((unsigned char*) file);
-    AYY = std::make_unique<Tokenizer>(file, YY_FILE, imp_keys);
+    AYY = std::make_unique<Tokenizer>(file, TOKEN_FILE, imp_keys);
     if(!AYY->is_open())
     {
         AYY.reset();
@@ -120,18 +120,18 @@ int ImportCommentsASCII::read_comment(char* name, char** cmt)
     int     key;
 
     key = tok.lex();
-    if(key == YY_EOF) goto err;
+    if(key == TOKEN_EOF) goto err;
 
-    if(key == YY_WORD || key == YY_STRING) {
+    if(key == TOKEN_WORD || key == TOKEN_STRING) {
         SCR_strlcpy((unsigned char*) name, (unsigned char*) tok.string_value().c_str(), 79); /* JMP 13-02-2013 */
         name[80] = '\0';
     }
     else goto err;
 
     key = tok.lex();
-    if(key == YY_EOF) return -1;
+    if(key == TOKEN_EOF) return -1;
 
-    if(key == YY_WORD || key == YY_STRING)
+    if(key == TOKEN_WORD || key == TOKEN_STRING)
         *cmt = (char*) SCR_stracpy((unsigned char*) tok.string_value().c_str());
     else goto err;
 
