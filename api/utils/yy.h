@@ -1,7 +1,4 @@
 #pragma once
-#include "api/iode_scr4.h"
-#include "scr4/yy/s_yy.h"
-
 #include "api/pch.h"
 #include "api/time/period.h"
 #include "api/time/sample.h"
@@ -12,6 +9,37 @@
 #include <string>
 #include <string_view>
 #include <vector>
+
+
+// Constants of the scr4 YY lexer (scr4/yy/s_yy.h), also used by YYTokenizer.
+// NOTE: the definitions must stay identical to the ones in s_yy.h: a macro can be defined twice
+//       only if both definitions are identical (s_yy.h is still included by scr4/scr4.h).
+#define YY_MAX_STRING_LG 40000
+#define YY_MAX_RECORD    40000
+#define YY_STRING_DELIMITER '"'
+#define YY_CHAR_DELIMITER '\''
+#define YY_MAX_DEF_LG    15
+
+// token types
+#define YY_EOF          -1
+#define YY_LONG         -2
+#define YY_DOUBLE       -3
+#define YY_STRING       -4
+#define YY_SPECIAL      -5
+#define YY_COMMENT      -100
+#define YY_LETTER       -110
+#define YY_WORD         -8
+#define YY_UNKNOWN      -9
+#define YY_MEMORY_FULL  -10
+#define YY_ERROR        -11
+
+// input types
+#define YY_FILE         0
+#define YY_MEM          1
+#define YY_STDIN        2
+
+// scr4 struct YYKEYS (typedef struct _yykeys {...} YYKEYS in s_yy.h)
+struct _yykeys;
 
 
 /**
@@ -26,7 +54,7 @@ struct YYKeyword
     int         def;
 };
 
-std::vector<YYKeyword> yykeys_to_keywords(const YYKEYS* table, int size);
+std::vector<YYKeyword> yykeys_to_keywords(const struct _yykeys* table, int size);
 
 
 // Deleter of a std::FILE smart pointer: closes the file.

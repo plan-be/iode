@@ -7,6 +7,9 @@
  * (see http://www.xon.be/scr4/libs1/libs157.htm). The functions K_read_*() taking a YYFILE*
  * are kept until all their callers use YYTokenizer.
  */
+#include "api/iode_scr4.h"
+#include "scr4/yy/s_yy.h"     // YYKEYS (yykeys_to_keywords())
+
 #include "api/pch.h"
 #include "api/k_super.h"
 #include "api/objs/tables.h"
