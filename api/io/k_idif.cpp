@@ -21,7 +21,7 @@
  *      int close()                                                   Cleanup the DIF global variables.
  *
  */
-#include "api/utils/yy.h"
+#include "api/utils/tokenizer.h"
 #include "api/time/period.h"
 #include "api/time/sample.h"
 #include "api/io/dif.h"

@@ -46,7 +46,7 @@
 
 #include "api/pch.h"
 #include "api/k_lang.h"
-#include "api/utils/yy.h"
+#include "api/utils/tokenizer.h"
 #include "api/objs/kdb.h"
 #include "api/objs/variables.h"
 #include "api/gsample/gsample.h"

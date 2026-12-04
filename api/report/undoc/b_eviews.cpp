@@ -79,7 +79,7 @@
 #include "api/pch.h"
 #include "api/k_super.h"
 #include "api/objs/objs.h"
-#include "api/utils/yy.h"
+#include "api/utils/tokenizer.h"
 
 #include "api/report/commands/commands.h"
 #include "api/report/undoc/undoc.h"
