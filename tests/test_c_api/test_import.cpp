@@ -270,9 +270,8 @@ TEST_F(ImportTest, EViewsFile)
              "UVW = uvw(1) + @TREND\n";
     }
 
-    // NOTE: the equations must already exist in the workspace
-    for(const std::string name : { "B_PQVC", "GRO_W_PRODUZ_DEF", "XYZ", "UVW" })
-        global_ws_eqs->add(name, Equation(name, name + " := 0", "LSQ", "", "", "", "", "", false));
+    // XYZ already exists: it is updated. The other equations are created
+    global_ws_eqs->add("XYZ", Equation("XYZ", "XYZ := 0", "ZELLNER", "", "", "old comment", "", "", false));
 
     EXPECT_EQ(B_WsImportEviews(filepath), 0);
     EXPECT_EQ(global_ws_eqs->get_obj_ptr("B_PQVC")->get_lec(),
@@ -283,6 +282,10 @@ TEST_F(ImportTest, EViewsFile)
               "GRO_W_PRODUZ_DEF := W_PRODUZ_DEF/W_PRODUZ_DEF[-1]-1");
     EXPECT_EQ(global_ws_eqs->get_obj_ptr("XYZ")->get_lec(), "XYZ := xyz_1+xyz_2*exp(ABC)");
     EXPECT_EQ(global_ws_eqs->get_obj_ptr("UVW")->get_lec(), "UVW := uvw+ t");
+    EXPECT_EQ(global_ws_eqs->size(), 4);
+    EXPECT_EQ(global_ws_eqs->get_obj_ptr("XYZ")->get_comment(), "XYZ = XYZ(1) + XYZ(2) * EXP(ABC)");
+    EXPECT_EQ(global_ws_eqs->get_obj_ptr("XYZ")->get_method(), "ZELLNER");      // unchanged
+    EXPECT_EQ(global_ws_eqs->get_obj_ptr("UVW")->get_method(), "LSQ");      // new equation
     EXPECT_DOUBLE_EQ(global_ws_scl->get_obj_ptr("b_pqvc_1")->value, 0.894662);   // written with "%lf"
     EXPECT_DOUBLE_EQ(global_ws_scl->get_obj_ptr("b_pqvc_2")->value, -0.028453);
     EXPECT_DOUBLE_EQ(global_ws_scl->get_obj_ptr("b_pqvc_3")->value, 0.241546);

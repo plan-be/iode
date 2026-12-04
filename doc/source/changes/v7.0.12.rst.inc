@@ -18,6 +18,10 @@ Improvements
 Fixed Bugs
 ----------
 
+- IODE REPORT: `$WsImportEviews` creates the equations that are not yet in the
+  Equations workspace (method LSQ, no sample). It stopped with the error
+  "equation with name '...' not found".
+
 - IODE REPORT: fixed a possible memory corruption in `$EqsSetCmt` and `$EqsSetInstrs`
   when the equation name is longer than 15 characters.
 
