@@ -293,14 +293,14 @@ TEST_F(YYTest, CompareReadFunctionsWithScr4)
     EXPECT_EQ(state(*tok, tok->lex()), state(yy, YY_lex(yy)));  // abc
     EXPECT_EQ(K_read_long(*tok), K_read_long(*yy));          // +7
 
-    char* c_str = K_read_str(*yy);
+    std::string yy_str = K_read_str(*yy);
     std::optional<std::string> str = K_read_str(*tok);
-    ASSERT_NE(c_str, nullptr);
+    EXPECT_EQ(yy->yy_type, YY_STRING);
     ASSERT_TRUE(str.has_value());
-    EXPECT_EQ(*str, std::string(c_str));
-    SCR_free(c_str);
-    // not a string: NULL / nullopt (the token is not unread)
-    EXPECT_EQ(K_read_str(*yy), nullptr);
+    EXPECT_EQ(*str, yy_str);
+    // not a string: "" / nullopt (the token is not unread)
+    EXPECT_EQ(K_read_str(*yy), "");
+    EXPECT_NE(yy->yy_type, YY_STRING);
     EXPECT_FALSE(K_read_str(*tok).has_value());
 
     EXPECT_EQ(K_read_align(*tok), K_read_align(*yy));        // LEFT

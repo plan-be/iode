@@ -193,7 +193,7 @@ void K_wrdef(FILE* fd, const std::vector<YYKeyword>& keywords, int def);
 // --- legacy versions (scr4 YYFILE): to be removed when all the callers use YYTokenizer ---
 double K_read_real(YYFILE& yy);
 long K_read_long(YYFILE& yy);
-char* K_read_str(YYFILE& yy);
+std::string K_read_str(YYFILE& yy);
 Period* K_read_per(YYFILE& yy);
 std::shared_ptr<Sample> K_read_smpl(YYFILE& yy);
 int K_read_align(YYFILE& yy);

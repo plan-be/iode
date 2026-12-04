@@ -84,9 +84,14 @@ int dif_read_cell(YYFILE* yy, char** str, double* value)
         case 1  :
             if(dif_skip_to(yy, DIF_COMMA) < 0) return -1;
             K_read_long(*yy);
-            *str = K_read_str(*yy);
+        {
+            std::string cell = K_read_str(*yy);
+            // K_read_str() returns "" if the token is not a string
+            if(yy->yy_type != YY_STRING) return -1;
+            *str = (char*) SCR_stracpy((unsigned char*) cell.c_str());
             if(*str == NULL) return -1;
             break;
+        }
 
         case -1 :
             if(dif_skip_to(yy, DIF_BOT) < 0) return -1;
