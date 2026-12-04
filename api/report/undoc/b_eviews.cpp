@@ -76,6 +76,9 @@
 
 //================================================================================================================= */
 
+#include "api/iode_scr4.h"
+#include "scr4/yy/s_yy.h"     // YYFILE, YY_open(), YY_read()...
+
 #include "api/pch.h"
 #include "api/k_super.h"
 #include "api/objs/objs.h"
