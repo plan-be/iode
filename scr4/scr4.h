@@ -103,7 +103,6 @@
 //#include <ctype.h>
 
 //#include <s_alldoc.h>
-#include "yy/s_yy.h"
 #include "date/s_date.h"
 #include "strs/s_strs.h"
 #include "base/s_dir.h"
@@ -882,10 +881,7 @@ extern FILE_TABLE   SCR_READ_FILES;
 extern int          SCR_BC_OPERATION;
 extern int          SCR_PG_OPERATION;
 extern int          SCR_NB_KEYS;
-extern YYKEYS       *SCR_SPECIAL_KEYS;
 extern int          SCR_NB_CAPS;
-extern YYKEYS       *SCR_CAPABILITIES;
-extern YYKEYS       *SCR_MAP_OUT;
 extern int          SCR_USER_CATG;
 extern int          SCR_PG_ABORT;
 extern char         **ARG_VALUES;
@@ -902,9 +898,6 @@ extern int          CNF_REVERSE_TITLE;
 extern IMAGE        *SCR_TMP_IMAGE;
 extern int          TXT_nb_tt;
 extern int          ERR_TYPE;
-extern YYFILE       *SCR_YY;
-extern YYKEYS       YY_TBL[];
-extern int          YY_COMMENT2; /* JMP 03-03-2004 */
 extern char         *ERR_MSG_TEXT[];
 extern char         *ERR_LEVEL[];
 extern char         **SCR_CFNS;

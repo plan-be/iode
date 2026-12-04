@@ -60,7 +60,6 @@ extern int CNF_display_cols(int col, int bf);
 extern int CNF_display(int co);
 
 /* s_mnauto.c */
-extern int MN_edit_auto(YYKEYS *ytbl,int l,int c,int attr);
 
 /* s_cmtmn.c */
 extern int MN_read_opt(MENU *mn);
@@ -524,7 +523,6 @@ extern int HLP_resize(void);
 extern int HLP_move(void);
 extern int HLP_mouse_keyw(HELP *hlp);
 extern int HLP_mouse_event(HELP *hlp);
-extern int HLP_scmts(YYKEYS *keys);
 extern int HLP_stack_edit(void);
 
 /* s_hlpstk.c */
@@ -595,7 +593,6 @@ extern int CMT_read_len(char **txt);
 extern int SCR_scmt_txt(char *txt);
 extern int SCR_scmt_free(void);
 extern int SCR_scmt_add_key(int key,char *txt);
-extern int SCR_scmt_set_keys(YYKEYS *keys);
 extern int SCR_scmt_add_fnk(int fnknu);
 extern int SCR_scmt_set_txt(void);
 extern int SCR_scmt_txt_1(char *buf,int key,char *txt);
@@ -762,7 +759,6 @@ extern int PR_error(PR_DEF *pr);
 
 /* s_drv.c */
 extern int SCR_read_driver(void);
-extern int SCR_read_ykword(FILE *fd,YYKEYS **Yk,int *nb);
 
 /* s_pgtp.c */
 
@@ -878,7 +874,6 @@ extern int IS_find_cmp_nb(ISAM *is,char *cmp_name);
 extern int SCR_read_alias_isam(void);
 
 /* s_tbl.c */
-extern YYFILE *SCR_yyopen_tbl(char *filename);
 extern int SCR_yyopen(char *filename);
 extern int SCR_yyopen_app(char *filename);
 extern int SCR_yyclose(void);
@@ -1305,7 +1300,6 @@ extern int ED_del_lines(int line,int n);
 extern int ED_move_lines(int from,int to,int n);
 
 /* s_mmtmn.c */
-extern int ED_menu_gnrl(YYKEYS *ytbl);
 extern int ED_menu_win(void);
 extern int ED_menu_txt(void);
 extern int ED_menu_curs(void);
@@ -1313,11 +1307,9 @@ extern int ED_menu_bloc(void);
 extern int ED_menu_misc(void);
 extern int ED_menu_box(void);
 extern char *ED_quick_help_prep1(int key,MMTFN *mmtfns);
-extern int ED_quick_help_prep(YYKEYS *ytbl);
 extern int ED_quick_help(void);
 extern int ED_quick_help_set_image(void);
 extern int ED_quick_help_disp_image(void);
-extern int ED_quick_help_display(YYKEYS *ytbl);
 
 /* s_rprdev.c */
 extern PRTDEV **SCR_ReadPrts(char *filename);   /* JMP 30-08-98 */

@@ -22,7 +22,6 @@ int SCR_MEM_POS[2] = {-1, 72};
 int SCR_KEY_POS[2] = {-1, 72};
 int SCR_BREAK_ON = 0;
 IMAGE *SCR_TMP_IMAGE = 0;
-YYFILE *SCR_YY = 0;
 int SCR_PG_ABORT = 0;
 int SCR_FLD_SKIP    = 0;
 int SCR_FLD_REEDIT  = 0;
@@ -53,10 +52,7 @@ long    SCR_LOCK_TIME = 0L;
 char    *SCR_LOCK_TXT = 0;
 
 int     SCR_NB_KEYS = 0;
-YYKEYS  *SCR_SPECIAL_KEYS;
 int     SCR_NB_CAPS;
-YYKEYS  *SCR_CAPABILITIES;
-YYKEYS  *SCR_MAP_OUT;
 int     SCR_EXPORT_YN;
 /* int     SCRE_first_table; */
 int     SCR_level = 0;
