@@ -40,7 +40,7 @@
 
 // plain C enum: the values convert implicitly to int (lex() and read() return an int, which
 // can also be the def value of a keyword)
-enum YYTokenType
+enum EnumTokenType
 {
     YY_EOF          = -1,
     YY_LONG         = -2,
