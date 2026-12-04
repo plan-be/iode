@@ -37,7 +37,7 @@ int ImportObjsRevertASCII::read_header(YYFILE* yy, Sample* smpl)
     if(YY_lex(yy) != ASC_SMPL) 
         return -1;
 
-    std::shared_ptr<Sample> rsmpl = K_read_smpl(yy);
+    std::shared_ptr<Sample> rsmpl = K_read_smpl(*yy);
     if(!rsmpl) 
         return -1;
     
@@ -93,7 +93,7 @@ int ImportObjsRevertASCII::read_numerical_value(YYFILE* yy, char* name, int* shi
         *shift = RASC_cy;
     }
     strcpy(name, RASC_toc[RASC_cv].c_str());
-    *value = K_read_real(yy);
+    *value = K_read_real(*yy);
     RASC_cv ++;
 
     return 0;

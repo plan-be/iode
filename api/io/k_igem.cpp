@@ -81,7 +81,7 @@ ag:
 
     if(YY_lex(yy) == YY_WORD) {
         // YY_lex(yy); /* JMP 16-05-00 */
-        p = K_read_long(yy);
+        p = K_read_long(*yy);
         val *= pow(10.0, (double) p);
     }
     else YY_unread(yy);
@@ -94,8 +94,8 @@ int ImportObjsGEM::read_variable(YYFILE* yy, char* name, int dim, double* vector
 
     if(GEM_cser == GEM_nser) {
         GEM_cser = 0;
-        GEM_nobs = K_read_long(yy);
-        GEM_nser = K_read_long(yy);
+        GEM_nobs = K_read_long(*yy);
+        GEM_nser = K_read_long(*yy);
 
         if(GEM_nser * GEM_nobs == 0)  return -1;
 
