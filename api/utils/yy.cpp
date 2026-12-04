@@ -1081,21 +1081,21 @@ std::string K_wrap(const std::string& in, int lg)
  *  Searches a def value in a list of keywords and writes the corresponding keyword followed 
  *  by a space onto fd. If def is not found, writes the comment "UNDEFINED".
  *  
- *  @param [in] fd          FILE*                       output stream
+ *  @param [in] fd          FILE&                       output stream
  *  @param [in] keywords    std::vector<YYKeyword>&     keywords (searched in their order)
  *  @param [in] def         int                         def value of the keyword to write
  */
-void write_def(FILE* fd, const std::vector<YYKeyword>& keywords, int def)
+void write_def(FILE& fd, const std::vector<YYKeyword>& keywords, int def)
 {
     for(const YYKeyword& keyword : keywords)
     {
         if(keyword.def == def) 
         {
-            fprintf(fd, "%s ", keyword.word.c_str());
+            fprintf(&fd, "%s ", keyword.word.c_str());
             return;
         }
     }
-    fprintf(fd, "/* UNDEFINED */ ");
+    fprintf(&fd, "/* UNDEFINED */ ");
 }
 
 

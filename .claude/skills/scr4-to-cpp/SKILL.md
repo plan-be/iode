@@ -230,7 +230,7 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 | `char* K_read_str(YYFILE*)` | `std::optional<std::string> K_read_str(YYTokenizer&)` | `NULL` -> `std::nullopt`. |
 | `Period* K_read_per(YYFILE*)` | `std::optional<Period> K_read_per(YYTokenizer&)` | |
 | `char* K_wrap(char*, int)` | `std::string K_wrap(const std::string&, int)` | `K_wrap(char*)` was removed. |
-| `write_def(fd, YYKEYS*, def)` | `write_def(fd, const std::vector<YYKeyword>&, def)` | Writes the first keyword whose `def` matches. The `YYKEYS*` version was removed. |
+| `write_def(fd, YYKEYS*, def)` | `write_def(*fd, const std::vector<YYKeyword>&, def)` (`FILE&`) | Writes the first keyword whose `def` matches. The `YYKEYS*` version was removed. |
 
 Behaviours kept from YY (check them when migrating a caller):
 - the 2nd char of a 2-char operator keyword (`"<="`) is read **after skipping spaces**: `"< ="`
