@@ -72,7 +72,7 @@ protected:
         return { ret, text, yy->yy_long, yy->yy_double, std::string(YY_error(yy)) };
     }
 
-    static YYState state(YYTokenizer& tok, int ret)
+    static YYState state(Tokenizer& tok, int ret)
     {
         // YY gives a C string: compare up to the first '\0'
         return { ret, std::string(tok.text().c_str()), tok.long_value(), tok.double_value(), tok.error() };
@@ -87,26 +87,26 @@ protected:
         return filepath;
     }
 
-    // Opens the same input with YY and YYTokenizer
+    // Opens the same input with YY and Tokenizer
     void open_both(const std::string& input, int type, bool with_keys, bool case_sensitive,
-                   bool comment2, YYFILE*& yy, std::unique_ptr<YYTokenizer>& tok)
+                   bool comment2, YYFILE*& yy, std::unique_ptr<Tokenizer>& tok)
     {
         YY_CASE_SENSITIVE = case_sensitive ? 1 : 0;
         YY_COMMENT2 = comment2 ? 1 : 0;
         yy = YY_open((char*) input.c_str(), with_keys ? yykeys.data() : NULL,
                      with_keys ? (int) yykeys.size() : 0, type);
-        tok = std::make_unique<YYTokenizer>(input, type, with_keys ? TEST_KEYWORDS : std::vector<TokenKeyword>());
+        tok = std::make_unique<Tokenizer>(input, type, with_keys ? TEST_KEYWORDS : std::vector<TokenKeyword>());
         tok->set_case_sensitive(case_sensitive);
         tok->set_double_slash_comments(comment2);
         ASSERT_NE(yy, nullptr);
         ASSERT_TRUE(tok->is_open());
     }
 
-    // Compares all the tokens returned by YY_lex() and YYTokenizer::lex()
+    // Compares all the tokens returned by YY_lex() and Tokenizer::lex()
     void compare_lex(const std::string& input, int type, bool with_keys, bool case_sensitive, bool comment2)
     {
         YYFILE* yy;
-        std::unique_ptr<YYTokenizer> tok;
+        std::unique_ptr<Tokenizer> tok;
         open_both(input, type, with_keys, case_sensitive, comment2, yy, tok);
 
         for(int i = 0; i < 100000; i++)
@@ -119,11 +119,11 @@ protected:
         YY_close(yy);
     }
 
-    // Applies the same random sequence of operations on YY and YYTokenizer
+    // Applies the same random sequence of operations on YY and Tokenizer
     void compare_random_ops(const std::string& input, int type, unsigned int seed)
     {
         YYFILE* yy;
-        std::unique_ptr<YYTokenizer> tok;
+        std::unique_ptr<Tokenizer> tok;
         open_both(input, type, true, (seed % 2) == 0, true, yy, tok);
 
         std::mt19937 gen(seed);
@@ -187,7 +187,7 @@ protected:
         YY_close(yy);
     }
 
-    // Compares YY and YYTokenizer on a text, read from memory and from a file
+    // Compares YY and Tokenizer on a text, read from memory and from a file
     void compare_all(const std::string& input, int index)
     {
         std::string filepath = write_file("yy_compare_" + std::to_string(index) + ".txt", input);
@@ -211,7 +211,7 @@ protected:
 };
 
 
-// Texts read by YY and YYTokenizer
+// Texts read by YY and Tokenizer
 static const std::vector<std::string> TEST_TEXTS = {
     "",
     "   \n\t \n",
@@ -274,11 +274,11 @@ TEST_F(YYTest, CompareWithScr4Files)
 TEST_F(YYTest, ReadFunctions)
 {
     // expected values: results of the scr4 YYFILE versions of the K_read_*() functions
-    // (removed when the last caller was migrated to YYTokenizer)
+    // (removed when the last caller was migrated to Tokenizer)
     std::string input = "1.5 -2 na / . 12 -x abc +7 \"str\" 3 LEFT RIGHT CENTER other "
                         "2000Y1 2010Y1 2000Q1 2001Q4 2010Y1 2000Y1 1999 Y1";
 
-    YYTokenizer tok(input, YY_MEM, TEST_KEYWORDS);
+    Tokenizer tok(input, YY_MEM, TEST_KEYWORDS);
     tok.set_case_sensitive(true);
 
     EXPECT_DOUBLE_EQ(tok.read_real(), 1.5);
@@ -325,7 +325,7 @@ TEST_F(YYTest, ReadFunctions)
 
 TEST_F(YYTest, Tokens)
 {
-    YYTokenizer tok("abc 12 4.5 \"s\\tr\" 'c' + _x1 // comment\n/* comment */ 1234567890 .5 . 1e3",
+    Tokenizer tok("abc 12 4.5 \"s\\tr\" 'c' + _x1 // comment\n/* comment */ 1234567890 .5 . 1e3",
                     YY_MEM);
     EXPECT_EQ(tok.lex(), YY_WORD);
     EXPECT_EQ(tok.text(), "ABC");       // not case sensitive -> uppercase
@@ -356,7 +356,7 @@ TEST_F(YYTest, Tokens)
     EXPECT_EQ(tok.lex(), YY_EOF);
 
     // unread
-    YYTokenizer tok2("a b", YY_MEM);
+    Tokenizer tok2("a b", YY_MEM);
     EXPECT_EQ(tok2.lex(), YY_WORD);
     tok2.unread();
     EXPECT_EQ(tok2.lex(), YY_WORD);
@@ -365,7 +365,7 @@ TEST_F(YYTest, Tokens)
     EXPECT_EQ(tok2.text(), "B");
 
     // case sensitive + // not a comment
-    YYTokenizer tok3("abc //x", YY_MEM);
+    Tokenizer tok3("abc //x", YY_MEM);
     tok3.set_case_sensitive(true);
     tok3.set_double_slash_comments(false);
     EXPECT_EQ(tok3.lex(), YY_WORD);
@@ -375,14 +375,14 @@ TEST_F(YYTest, Tokens)
     EXPECT_EQ(tok3.lex(), YY_WORD);
 
     // CP850 accented letters are letters and are converted to unaccented capitals
-    YYTokenizer tok4("\x82t\x82", YY_MEM);
+    Tokenizer tok4("\x82t\x82", YY_MEM);
     EXPECT_EQ(tok4.lex(), YY_WORD);
     EXPECT_EQ(tok4.text(), "ETE");
 }
 
 TEST_F(YYTest, Keywords)
 {
-    YYTokenizer tok("sample < <= < = <> > >= = { other", YY_MEM, TEST_KEYWORDS);
+    Tokenizer tok("sample < <= < = <> > >= = { other", YY_MEM, TEST_KEYWORDS);
     EXPECT_EQ(tok.lex(), 1001);
     EXPECT_EQ(tok.lex(), 1020);
     EXPECT_EQ(tok.lex(), 1021);
@@ -397,7 +397,7 @@ TEST_F(YYTest, Keywords)
 
     // the keywords do not need to be sorted
     std::vector<TokenKeyword> unsorted = { { "ZZZ", 1 }, { "AAA", 2 }, { "MMM", 3 } };
-    YYTokenizer tok2("aaa mmm zzz", YY_MEM, unsorted);
+    Tokenizer tok2("aaa mmm zzz", YY_MEM, unsorted);
     EXPECT_EQ(tok2.lex(), 2);
     EXPECT_EQ(tok2.lex(), 3);
     EXPECT_EQ(tok2.lex(), 1);
@@ -410,7 +410,7 @@ TEST_F(YYTest, Keywords)
 
 TEST_F(YYTest, Characters)
 {
-    YYTokenizer tok("a\tb\r\nc;d", YY_MEM);
+    Tokenizer tok("a\tb\r\nc;d", YY_MEM);
     EXPECT_EQ(tok.get_char(), 'a');
     // tab -> spaces up to column 8
     for(int i = 1; i < 8; i++)
@@ -433,7 +433,7 @@ TEST_F(YYTest, Characters)
 TEST_F(YYTest, Errors)
 {
     std::string filepath = write_file("yy_errors.txt", "abc\n\tdef");
-    YYTokenizer tok(filepath, YY_FILE);
+    Tokenizer tok(filepath, YY_FILE);
     ASSERT_TRUE(tok.is_open());
     tok.lex();
     EXPECT_EQ(tok.error(), filepath + "[1;1]");
@@ -442,24 +442,24 @@ TEST_F(YYTest, Errors)
     EXPECT_EQ(tok.line(), 2);
     EXPECT_EQ(tok.col(), 9);
 
-    YYTokenizer tok2("abc def", YY_MEM);
+    Tokenizer tok2("abc def", YY_MEM);
     tok2.lex();
     tok2.lex();
     EXPECT_EQ(tok2.error(), "(string)[7]");
 
     // file not found
-    YYTokenizer tok3(str_output_test_dir + "yy_does_not_exist.txt", YY_FILE);
+    Tokenizer tok3(str_output_test_dir + "yy_does_not_exist.txt", YY_FILE);
     EXPECT_FALSE(tok3.is_open());
     EXPECT_EQ(tok3.lex(), YY_EOF);
 
     // invalid input type
-    EXPECT_THROW(YYTokenizer("abc", 99), std::invalid_argument);
+    EXPECT_THROW(Tokenizer("abc", 99), std::invalid_argument);
 }
 
 TEST_F(YYTest, Directives)
 {
     // $NAME
-    YYTokenizer tok("#define A 12 3\n$A $B #ifdef A\nyes\n#else\nno\n#endif\n#ifndef A\nno\n#endif end",
+    Tokenizer tok("#define A 12 3\n$A $B #ifdef A\nyes\n#else\nno\n#endif\n#ifndef A\nno\n#endif end",
                     YY_MEM);
     EXPECT_EQ(tok.lex(), YY_LONG);
     EXPECT_EQ(tok.long_value(), 12);
@@ -476,7 +476,7 @@ TEST_F(YYTest, Directives)
     EXPECT_EQ(tok.text(), "END");
     EXPECT_EQ(tok.lex(), YY_EOF);
 
-    YYTokenizer tok2("#endif #foo", YY_MEM);
+    Tokenizer tok2("#endif #foo", YY_MEM);
     EXPECT_EQ(tok2.lex(), YY_UNKNOWN);
     EXPECT_EQ(tok2.lex(), YY_ERROR);
 
@@ -484,7 +484,7 @@ TEST_F(YYTest, Directives)
     write_file("yy_include_2.txt", "#define INC 5\ninc1 \"#\" inc2");
     std::string filepath = write_file("yy_include_1.txt",
         "before #include \"yy_include_2.txt\" rest of the line skipped\nafter $INC #include \"yy_missing.txt\"\nend");
-    YYTokenizer tok3(filepath, YY_FILE);
+    Tokenizer tok3(filepath, YY_FILE);
     EXPECT_EQ(tok3.lex(), YY_WORD);
     EXPECT_EQ(tok3.text(), "BEFORE");
     EXPECT_EQ(tok3.lex(), YY_WORD);
@@ -511,7 +511,7 @@ TEST_F(YYTest, Directives)
 TEST_F(YYTest, File)
 {
     // the input is a string: no file
-    YYTokenizer tok_mem("abc def", YY_MEM);
+    Tokenizer tok_mem("abc def", YY_MEM);
     EXPECT_EQ(tok_mem.file(), nullptr);
     EXPECT_EQ(tok_mem.lex(), YY_WORD);
 
@@ -519,7 +519,7 @@ TEST_F(YYTest, File)
     std::string filepath = write_file("yy_file.txt", "first line\nsecond line\n");
     std::shared_ptr<std::FILE> fd;
     {
-        YYTokenizer tok(filepath, YY_FILE);
+        Tokenizer tok(filepath, YY_FILE);
         ASSERT_TRUE(tok.is_open());
         EXPECT_EQ(tok.lex(), YY_WORD);
         EXPECT_EQ(tok.string_value(), "FIRST");

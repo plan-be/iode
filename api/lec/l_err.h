@@ -5,7 +5,7 @@
 #include "api/pch.h"
 
 inline int L_errno = 0;             // LEC error number (during compilation)
-inline std::unique_ptr<YYTokenizer> L_YY;  // LEC stream the compiler is reading from
+inline std::unique_ptr<Tokenizer> L_YY;  // LEC stream the compiler is reading from
 
 enum LecError
 {

@@ -17,7 +17,7 @@
 #include "api/ascii/ascii.h"
 
 /**
- * Keywords recognized by YYTokenizer::lex() in an EQS ascii file (.ae).
+ * Keywords recognized by Tokenizer::lex() in an EQS ascii file (.ae).
  */
 static const std::vector<TokenKeyword> EQS_KEYWORDS = {
     { "{",            EQ_ASCII_OPEN },
@@ -51,11 +51,11 @@ static const std::vector<TokenKeyword> EQS_KEYWORDS = {
  *   
  *  Splits the LEC expression in multiple lines of max 60 chars.
  *  
- *  @param [in, out]  tok     YYTokenizer&    stream to read data from
+ *  @param [in, out]  tok     Tokenizer&    stream to read data from
  *  @param [in]       name    std::string     equation name
  *  @return std::shared_ptr<Equation>         a new allocated EQ or nullptr on error
  */
-static std::shared_ptr<Equation> read_eq(YYTokenizer& tok, const std::string& name)
+static std::shared_ptr<Equation> read_eq(Tokenizer& tok, const std::string& name)
 {
     int keyw;
     std::string lec;
@@ -286,7 +286,7 @@ bool KDBEquations::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> tok = open_ascii(trim_filename, EQS_KEYWORDS);
+    std::unique_ptr<Tokenizer> tok = open_ascii(trim_filename, EQS_KEYWORDS);
     if(!tok)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";

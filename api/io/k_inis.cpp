@@ -18,12 +18,12 @@
 #include "api/io/import.h"
 
 
-int ImportObjsNIS::read_header(YYTokenizer& tok, Sample* smpl)
+int ImportObjsNIS::read_header(Tokenizer& tok, Sample* smpl)
 {
     return 0;
 }
 
-int ImportObjsNIS::read_variable(YYTokenizer& tok, char* name, int dim, double* vector)
+int ImportObjsNIS::read_variable(Tokenizer& tok, char* name, int dim, double* vector)
 {
     char    line[85], value[11], *ptr;
     int     i, lg, nb;

@@ -25,13 +25,13 @@
  *  All other tokens found between the definition and the next name are ignored.
  *  
  *  @param [in, out ]   kdb     KDBLists&       KDB of LST
- *  @param [in, out]    tok     YYTokenizer&    stream (file or string) to be read from
+ *  @param [in, out]    tok     Tokenizer&    stream (file or string) to be read from
  *  @param [in]         name    std::string     LST name
  *  @return                     int             0 if the LST is read and saved, 
  *                                              -1 if the LST can't be created. (call to kerror() in that case)
  *  
  */
-static int read_lst(KDBLists& kdb, YYTokenizer& tok, const std::string& name)
+static int read_lst(KDBLists& kdb, Tokenizer& tok, const std::string& name)
 {
     /* READ A STRING */
     std::string lst;
@@ -99,7 +99,7 @@ bool KDBLists::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> tok = open_ascii(trim_filename);
+    std::unique_ptr<Tokenizer> tok = open_ascii(trim_filename);
     if(!tok)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";

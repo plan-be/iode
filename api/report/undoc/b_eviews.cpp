@@ -122,7 +122,7 @@ int EV_cc_eq(char *eveq, char *endo, char *lec)
 
     lec[0] = endo[0] = 0;
     strcpy(scl, "c");
-    YYTokenizer tok(eveq, YY_MEM);
+    Tokenizer tok(eveq, YY_MEM);
     if(!tok.is_open()) return -1;
 
     // Skip spaces

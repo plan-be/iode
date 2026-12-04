@@ -23,12 +23,12 @@
  *      the 3d value (stderr) is replaced by IODE_NAN
  *  
  *  @param [in, out ]   kdb     KDBScalars&     KDB of Scalars
- *  @param [in, out]    tok     YYTokenizer&    stream (file or string) to be read 
+ *  @param [in, out]    tok     Tokenizer&    stream (file or string) to be read 
  *  @param [in]         name    std::string     Scalar name
  *  @return                     int             0 if the Scalar is read and saved, -1 if it can't be created.
  *  
  */
-static int read_scl(KDBScalars& kdb, YYTokenizer& tok, const std::string& name)
+static int read_scl(KDBScalars& kdb, Tokenizer& tok, const std::string& name)
 {
     std::shared_ptr<Scalar> scl_ptr = std::make_shared<Scalar>();
 
@@ -96,7 +96,7 @@ bool KDBScalars::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> tok = open_ascii(trim_filename);
+    std::unique_ptr<Tokenizer> tok = open_ascii(trim_filename);
     if(!tok)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";

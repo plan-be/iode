@@ -14,8 +14,8 @@
  *  
  *  List of functions 
  *  -----------------
- *      int read_header(YYTokenizer& tok, Sample* smpl)                               Reads the sample (required) and the list of VARs in a rotated ASCII variable file.
- *      int read_variable(YYTokenizer& tok, char* name, int* shift, double* value) Reads one value in an ASCII variable file format. 
+ *      int read_header(Tokenizer& tok, Sample* smpl)                               Reads the sample (required) and the list of VARs in a rotated ASCII variable file.
+ *      int read_variable(Tokenizer& tok, char* name, int* shift, double* value) Reads one value in an ASCII variable file format. 
  *      int close()                                                      Frees the allocated vars during the rotated ASCII file import session.
  */
 #include "api/utils/yy.h"
@@ -28,11 +28,11 @@
  *  Reads the sample (required) and the list of VARs in a rotated ASCII variable file.
  *  Stores the list of VAR names (to be read) in RASC_toc.
  *    
- *  @param [in, out] YYTokenizer& tok     open tokenizer
+ *  @param [in, out] Tokenizer& tok     open tokenizer
  *  @param [out]     Sample*    smpl read Sample on the tokenizer
  *  @return          int        0 on success, -1 if there is an error in the sample
  */
-int ImportObjsRevertASCII::read_header(YYTokenizer& tok, Sample* smpl)
+int ImportObjsRevertASCII::read_header(Tokenizer& tok, Sample* smpl)
 {
     if(tok.lex() != ASC_SMPL) 
         return -1;
@@ -72,14 +72,14 @@ int ImportObjsRevertASCII::read_header(YYTokenizer& tok, Sample* smpl)
  *  
  *  These 2 vars are adapted at each call.
  *   
- *  @param [in, out]    YYTokenizer& tok     open tokenizer
+ *  @param [in, out]    Tokenizer& tok     open tokenizer
  *  @param [out]        char*       name    name of the variable (= RASC_toc[RASC_cv])
  *  @param [out]        int*        shift   read period position 
  *  @param [in, out]    double*  value   read value (IODE_NAN for na values)
  *  @return             int                 0 on success, -1 if EOF is reached before the first value
  *                                          or if the file does not contain any VAR name
  */
-int ImportObjsRevertASCII::read_numerical_value(YYTokenizer& tok, char* name, int* shift, double* value)
+int ImportObjsRevertASCII::read_numerical_value(Tokenizer& tok, char* name, int* shift, double* value)
 {
     if(tok.lex() == YY_EOF) return -1;
     else tok.unread();

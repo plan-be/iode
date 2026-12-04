@@ -22,12 +22,12 @@
  *      If not, "" is stored in CMT name 
  *  
  *  @param [in, out ]   kdb     KDBComments&    KDB of CMTs
- *  @param [in, out]    tok     YYTokenizer&    stream (file or string) to be read on
+ *  @param [in, out]    tok     Tokenizer&    stream (file or string) to be read on
  *  @param [in]         name    std::string     CMT name
  *  @return                     int             0 if the CMT is read and saved, -1 if the CMT can't be created.
  *
  */
-static int read_cmt(KDBComments& kdb, YYTokenizer& tok, const std::string& name)
+static int read_cmt(KDBComments& kdb, Tokenizer& tok, const std::string& name)
 {
     /* READ A STRING */
     std::string cmt;
@@ -87,7 +87,7 @@ bool KDBComments::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> tok = open_ascii(trim_filename);
+    std::unique_ptr<Tokenizer> tok = open_ascii(trim_filename);
     if(!tok)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";

@@ -11,10 +11,10 @@
 #include <vector>
 
 
-// Constants of the scr4 YY lexer (scr4/yy/s_yy.h), also used by YYTokenizer.
+// Constants of the scr4 YY lexer (scr4/yy/s_yy.h), also used by Tokenizer.
 // NOTE: the values must stay identical to the ones in s_yy.h (still included by scr4/scr4.h):
 //       a macro can be defined twice only if both definitions are identical, and the token
-//       types are shared by the scr4 YY functions and YYTokenizer.
+//       types are shared by the scr4 YY functions and Tokenizer.
 #define YY_MAX_STRING_LG 40000
 #define YY_MAX_RECORD    40000
 #define YY_STRING_DELIMITER '"'
@@ -72,7 +72,7 @@ struct _yykeys;
 
 
 /**
- *  Keyword recognized by YYTokenizer::lex(): when the word (or the special characters) word is
+ *  Keyword recognized by Tokenizer::lex(): when the word (or the special characters) word is
  *  read, lex() returns def instead of YY_WORD (or YY_SPECIAL).
  *
  *  C++ equivalent of the scr4 struct YYKEYS.
@@ -124,7 +124,7 @@ struct FileCloser
  *    - error() has no length limit (YY: static buffer of 80 chars)
  *    - numbers are converted with std::from_chars, which does not depend on the locale
  */
-class YYTokenizer
+class Tokenizer
 {
     // One input source. #include pushes a new source on the stack.
     struct Source
@@ -158,14 +158,14 @@ class YYTokenizer
     std::string m_text;
 
 public:
-    YYTokenizer(const std::string& input, int input_type = YY_FILE,
+    Tokenizer(const std::string& input, int input_type = YY_FILE,
                 const std::vector<TokenKeyword>& keywords = {});
 
     // non copyable (owns the open files)
-    YYTokenizer(const YYTokenizer&) = delete;
-    YYTokenizer& operator=(const YYTokenizer&) = delete;
-    YYTokenizer(YYTokenizer&&) = default;
-    YYTokenizer& operator=(YYTokenizer&&) = default;
+    Tokenizer(const Tokenizer&) = delete;
+    Tokenizer& operator=(const Tokenizer&) = delete;
+    Tokenizer(Tokenizer&&) = default;
+    Tokenizer& operator=(Tokenizer&&) = default;
 
     // false if the file could not be opened (YY_open() returned NULL)
     bool is_open() const { return opened; }
