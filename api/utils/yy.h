@@ -115,6 +115,7 @@ public:
 
     // YY_COMMENT2: if true (default), // starts a comment until the end of the line
     void set_double_slash_comments(bool value) { double_slash_comments = value; }
+    bool has_double_slash_comments() const { return double_slash_comments; }
 
     // --- tokens ---
     int  lex();                                        // YY_lex()

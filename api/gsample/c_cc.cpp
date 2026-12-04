@@ -46,6 +46,7 @@
 
 #include "api/pch.h"
 #include "api/k_lang.h"
+#include "api/utils/yy.h"
 #include "api/objs/kdb.h"
 #include "api/objs/variables.h"
 #include "api/gsample/gsample.h"
@@ -54,76 +55,76 @@
 // Function declarations
 static void apply_file(COL* cl, const FIL& file);
 static void calculate_period_now(Period *per);
-static int read_long_period(YYFILE *yy);
-static int read_period(YYFILE* yy, Period* per);
-static std::vector<COL> read_yy_stream(YYFILE* yy);
+static int read_long_period(YYTokenizer& tok);
+static int read_period(YYTokenizer& tok, Period* per);
+static std::vector<COL> read_yy_stream(YYTokenizer& tok);
 static int calculate_sub_period();
-static int read_repetition(YYFILE* yy, REP* rep);
-static int read_one_file(YYFILE* yy, FIL& fil);
-static bool read_files(YYFILE* yy, std::vector<FIL>& files);
+static int read_repetition(YYTokenizer& tok, REP* rep);
+static int read_one_file(YYTokenizer& tok, FIL& fil);
+static bool read_files(YYTokenizer& tok, std::vector<FIL>& files);
 static void shift_periods(std::vector<COL>& columns, int key, int nb);
 static void construct_columns(std::vector<COL>& columns, const std::vector<COL>& columns_to_add, const std::vector<FIL>& files,
     REP* rep, int shiftdir, int shiftval);
-static std::vector<COL> read_columns(YYFILE* yy);
+static std::vector<COL> read_columns(YYTokenizer& tok);
 
 
 // GSample tokens -- may be expanded
-YYKEYS COL_KEYWS[] =
+static const std::vector<YYKeyword> COL_KEYWS =
 {
-    (unsigned char*) "[",    COL_OBRACK,
-    (unsigned char*) "]",    COL_CBRACK,
-    (unsigned char*) "(",    COL_OPAR,
-    (unsigned char*) ")",    COL_CPAR,
-    (unsigned char*) ":",    COL_COLON,
-    (unsigned char*) ";",    COL_COMMA,
-    (unsigned char*) "*",    COL_DOT,
-    (unsigned char*) "<",    COL_SHIFTL,
-    (unsigned char*) ">",    COL_SHIFTR,
+    { "[",    COL_OBRACK },
+    { "]",    COL_CBRACK },
+    { "(",    COL_OPAR },
+    { ")",    COL_CPAR },
+    { ":",    COL_COLON },
+    { ";",    COL_COMMA },
+    { "*",    COL_DOT },
+    { "<",    COL_SHIFTL },
+    { ">",    COL_SHIFTR },
 
-    (unsigned char*) "-",    COL_DIFF,
-    (unsigned char*) "--",   COL_MDIFF,
-    (unsigned char*) "~",    COL_MEAN,  /* ^ */
-    (unsigned char*) "^",    COL_MEAN,  /* ^ */
-    (unsigned char*) "+",    COL_ADD,
-    (unsigned char*) "=",    COL_BASE,
-    (unsigned char*) "/",    COL_GRT,
-    (unsigned char*) "//",   COL_MGRT,
+    { "-",    COL_DIFF },
+    { "--",   COL_MDIFF },
+    { "~",    COL_MEAN },  /* ^ */
+    { "^",    COL_MEAN },  /* ^ */
+    { "+",    COL_ADD },
+    { "=",    COL_BASE },
+    { "/",    COL_GRT },
+    { "//",   COL_MGRT },
 
-    (unsigned char*) "EOS",   COL_EOS,
-    (unsigned char*) "EOSM",  COL_EOS,
-    (unsigned char*) "EOSQ",  COL_EOS,
-    (unsigned char*) "EOSW",  COL_EOS,
+    { "EOS",   COL_EOS },
+    { "EOSM",  COL_EOS },
+    { "EOSQ",  COL_EOS },
+    { "EOSW",  COL_EOS },
 
-    (unsigned char*) "EOS1",   COL_EOS1,
-    (unsigned char*) "EOSM1",  COL_EOS1,
-    (unsigned char*) "EOSQ1",  COL_EOS1,
-    (unsigned char*) "EOSW1",  COL_EOS1,
+    { "EOS1",   COL_EOS1 },
+    { "EOSM1",  COL_EOS1 },
+    { "EOSQ1",  COL_EOS1 },
+    { "EOSW1",  COL_EOS1 },
 
-    (unsigned char*) "BOS",   COL_BOS,
-    (unsigned char*) "BOSM",  COL_BOS,
-    (unsigned char*) "BOSQ",  COL_BOS,
-    (unsigned char*) "BOSW",  COL_BOS,
+    { "BOS",   COL_BOS },
+    { "BOSM",  COL_BOS },
+    { "BOSQ",  COL_BOS },
+    { "BOSW",  COL_BOS },
 
-    (unsigned char*) "BOS1",   COL_BOS1,
-    (unsigned char*) "BOSM1",  COL_BOS1,
-    (unsigned char*) "BOSQ1",  COL_BOS1,
-    (unsigned char*) "BOSW1",  COL_BOS1,
+    { "BOS1",   COL_BOS1 },
+    { "BOSM1",  COL_BOS1 },
+    { "BOSQ1",  COL_BOS1 },
+    { "BOSW1",  COL_BOS1 },
 
-    (unsigned char*) "NOW",   COL_NOW,
-    (unsigned char*) "NOWM",  COL_NOW,
-    (unsigned char*) "NOWQ",  COL_NOW,
-    (unsigned char*) "NOWW",  COL_NOW,
+    { "NOW",   COL_NOW },
+    { "NOWM",  COL_NOW },
+    { "NOWQ",  COL_NOW },
+    { "NOWW",  COL_NOW },
 
-    (unsigned char*) "NOW1",   COL_NOW1,
-    (unsigned char*) "NOWM1",  COL_NOW1,
-    (unsigned char*) "NOWQ1",  COL_NOW1,
-    (unsigned char*) "NOWW1",  COL_NOW1,
+    { "NOW1",   COL_NOW1 },
+    { "NOWM1",  COL_NOW1 },
+    { "NOWQ1",  COL_NOW1 },
+    { "NOWW1",  COL_NOW1 },
 
-    (unsigned char*) "PER",  COL_PER,
-    (unsigned char*) "P",    COL_PER,
+    { "PER",  COL_PER },
+    { "P",    COL_PER },
 
-    (unsigned char*) "S",    COL_SUBPER,
-    (unsigned char*) "SUB",  COL_SUBPER
+    { "S",    COL_SUBPER },
+    { "SUB",  COL_SUBPER }
 
 };
 
@@ -429,17 +430,17 @@ static void calculate_period_now(Period *per)
  *      S or SUB -> sub period of the current date in the current periodicity
  *      number   -> indicates a sub period position
  *
- *  @param [in] YYFILE*  yy     YY stream
+ *  @param [in] YYTokenizer& tok YY stream
  *  @return     int             sub period position
  *
  */
 
-static int read_long_period(YYFILE *yy)
+static int read_long_period(YYTokenizer& tok)
 {
-    int     keyw = YY_lex(yy);
+    int     keyw = tok.lex();
 
     if(keyw == YY_LONG)
-        return(yy->yy_long);
+        return(tok.long_value());
     else if(keyw == COL_PER)
         return(get_nb_periods_per_year(global_ws_var->get_sample()->start_period.periodicity));
     else if(keyw == COL_SUBPER)
@@ -450,7 +451,7 @@ static int read_long_period(YYFILE *yy)
 
 
 /**
- *  Reads a GSample valid period on the YY stream yy.
+ *  Reads a GSample valid period on the YY stream tok.
  *
  *  Syntax:  Period[Pppp][<n|>n]
  *  where
@@ -459,13 +460,13 @@ static int read_long_period(YYFILE *yy)
  *      ppp    ::= integer   (sub period)
  *      n      ::= integer   (shift)
  *
- *  @param [in] YYFILE* yy      open YY stream
+ *  @param [in] YYTokenizer& tok open YY stream
  *  @param [in] Period* per     pointer to the resulting period
  *  @return     int             0 on success, -1 on error
  *
  */
 
-static int read_period(YYFILE* yy, Period* per)
+static int read_period(YYTokenizer& tok, Period* per)
 {
     int     ch, ch1, pos, sign = 1, keyw, shiftval;
 
@@ -477,11 +478,11 @@ static int read_period(YYFILE* yy, Period* per)
     //    ou     year[Pper][>n] ex 2000Y1>5  == 2005Y1
 
     // 1. year
-    keyw = YY_lex(yy);
+    keyw = tok.lex();
     switch(keyw)
     {
         case YY_LONG :
-            per->year = yy->yy_long;
+            per->year = tok.long_value();
             if(per->year < 50) per->year += 2000;
             else if(per->year < 200) per->year += 1900;
             break;
@@ -518,7 +519,7 @@ static int read_period(YYFILE* yy, Period* per)
     }
 
     // 2. Pper
-    ch1 = ch = YY_getc(yy);
+    ch1 = ch = tok.get_char();
     if(ch1 >= 'a' && ch1 <= 'z')
         ch1 += 'A' - 'a';
 
@@ -526,22 +527,22 @@ static int read_period(YYFILE* yy, Period* per)
     if(pos >= 0)
     {
         per->periodicity = ch1;
-        if(YY_lex(yy) != YY_LONG)
+        if(tok.lex() != YY_LONG)
             return -1;
 
-        per->step = yy->yy_long;
+        per->step = tok.long_value();
         if(per->step < 1 || per->step > L_Period_NB[pos])
             return -1;
 
-        YY_skip_spaces(yy);
-        ch = YY_getc(yy);       // read next char
+        tok.skip_spaces();
+        ch = tok.get_char();       // read next char
     }
 
     // 3. <n ou >n avec possible répétition (<0>1 ou <0>N comptent pour la seule période courante)
 nextshift:
     if(!U_is_in(ch, "<>"))
     {
-        YY_ungetc(ch, yy);
+        tok.unget_char(ch);
         return 0;
     }
 
@@ -550,7 +551,7 @@ nextshift:
     else
         sign = 1;
 
-    shiftval = read_long_period(yy);
+    shiftval = read_long_period(tok);
     if(shiftval < 0)
         return -1;
 
@@ -570,8 +571,8 @@ nextshift:
     }
 
     // Lit la suite des <> s'il y en a pour pouvoir écrire 2000Q5<0>1/2000Q5<0 => 2000Q2/2000Q1
-    YY_skip_spaces(yy);
-    ch	= YY_getc(yy); // Lit la suite
+    tok.skip_spaces();
+    ch	= tok.get_char(); // Lit la suite
     goto nextshift;
 
     return 0;
@@ -586,41 +587,42 @@ nextshift:
  *      per1 and per2 : see read_period()
  *      op : "" or one of "-" "--" "~" "^" "+" "=" "/" "//" (see iode manual)
  *
- *  @param [in, out] YYFILE*    yy  YY stream
+ *  @param [in, out] YYTokenizer& tok YY stream
  *  @return          std::vector<COL>           compiled column
  *
  */
 
-static std::vector<COL> read_yy_stream(YYFILE* yy)
+static std::vector<COL> read_yy_stream(YYTokenizer& tok)
 {
     Period  per;
     std::vector<COL> columns;
     int     op;
 
-    if(read_period(yy, &per))
+    if(read_period(tok, &per))
         return {};
 
     add_tbl_column(columns);
     columns[0].cl_opy = COL_NOP;
     memcpy(&(columns[0].cl_per[0]), &per, sizeof(Period));
 
-    // YY_COMMENT2 = 0 -> do not consider '//' as the beginning of a comment
-    // See function YY_read()
-    int YY_COMMENT2_OLD = YY_COMMENT2;
-    YY_COMMENT2 = 0;
+    // do not consider '//' as the beginning of a comment but as the operator COL_MGRT
+    // NOTE: as with the scr4 global YY_COMMENT2, the previous value is only restored
+    //       if an operator is read
+    bool double_slash_comments = tok.has_double_slash_comments();
+    tok.set_double_slash_comments(false);
 
-    op = YY_lex(yy);
+    op = tok.lex();
     if(op <= COL_NOP || op >= COL_LAST_OP)
     {
-        YY_unread(yy);
+        tok.unread();
         return columns;
     }
 
-    YY_COMMENT2 = YY_COMMENT2_OLD;
+    tok.set_double_slash_comments(double_slash_comments);
 
     columns[0].cl_opy = op;
 
-    if(read_period(yy, &per))
+    if(read_period(tok, &per))
         return {};
     memcpy(&(columns[0].cl_per[1]), &per, sizeof(Period));
     return columns;
@@ -666,13 +668,13 @@ static int calculate_sub_period()
  *
  *  Syntax : [:n[*[-]incr]]
  *
- *  @param [in]  YYFILE* yy     YY stream
+ *  @param [in]  YYTokenizer& tok YY stream
  *  @param [out] REP*    rep    number of repetitions (n) and increment (incr)
  *  @return      int            0 on success, -1 on syntax error
  *
  */
 
-static int read_repetition(YYFILE* yy, REP* rep)
+static int read_repetition(YYTokenizer& tok, REP* rep)
 {
     int	sign = 1;
     int	keyw;
@@ -681,25 +683,25 @@ static int read_repetition(YYFILE* yy, REP* rep)
 
     // Syntax : [:n[*[-]incr]]
     // 1. partie (optionnelle) n
-    rep->r_nb = read_long_period(yy);
+    rep->r_nb = read_long_period(tok);
     if(rep->r_nb < 0)
         return -1;
 
     // 2. partie optionnelle :[-]incr
-    if(YY_lex(yy) != COL_DOT)
+    if(tok.lex() != COL_DOT)
     {
-        YY_unread(yy);
+        tok.unread();
         return 0;
     }
 
-    keyw = YY_lex(yy);
+    keyw = tok.lex();
     // incrément négatif si -
     if(keyw == COL_DIFF)
         sign = -1;
     else
-        YY_unread(yy);
+        tok.unread();
 
-    rep->r_incr = read_long_period(yy);
+    rep->r_incr = read_long_period(tok);
     if(rep->r_incr < 0)
         return -1;
 
@@ -719,35 +721,35 @@ static int read_repetition(YYFILE* yy, REP* rep)
  *
  *  Example:  1/2
  *
- *  @param [in] YYFILE*     yy   YY stream
+ *  @param [in] YYTokenizer& tok YY stream
  *  @param [in] FIL*        fil  struct containing the file numbers and an opt. operator
  *  @return     int         0 on success, -1 on syntax error
  *
  */
 
-static int read_one_file(YYFILE* yy, FIL& file)
+static int read_one_file(YYTokenizer& tok, FIL& file)
 {
     file.fl_op = COL_NOP;
     file.fl_2  = 0;
-    if(YY_lex(yy) != YY_LONG)
+    if(tok.lex() != YY_LONG)
         return -1;
 
-    if(yy->yy_long < 1 || yy->yy_long > 10)
+    if(tok.long_value() < 1 || tok.long_value() > 10)
         return -1;
 
-    file.fl_1 = (short) yy->yy_long;
-    int op = YY_lex(yy);
+    file.fl_1 = (short) tok.long_value();
+    int op = tok.lex();
     if(op != COL_ADD && op != COL_DIFF && op != COL_GRT && op != COL_MEAN && op != COL_BASE)
     {
-        YY_unread(yy);
+        tok.unread();
         return 0;
     }
 
     file.fl_op = op;
-    if(YY_lex(yy) != YY_LONG)
+    if(tok.lex() != YY_LONG)
         return -1;
 
-    file.fl_2 = (short)yy->yy_long;
+    file.fl_2 = (short)tok.long_value();
     return 0;
 }
 
@@ -765,24 +767,24 @@ static int read_one_file(YYFILE* yy, FIL& file)
  *  @note The opening bracket is read before the call but the closing bracket
  *  is read by the function.
  *
- *  @param [in] YYFILE*     yy   YY stream
+ *  @param [in] YYTokenizer& tok YY stream
  *  @param [out] std::vector<FIL>& fils  file references and operators
  *  @return      int                    0 on success, -1 on error
  */
 
-static bool read_files(YYFILE* yy, std::vector<FIL>& files)
+static bool read_files(YYTokenizer& tok, std::vector<FIL>& files)
 {
     while(1)
     {
         FIL file;
-        if(read_one_file(yy, file))
+        if(read_one_file(tok, file))
         {
             files.clear();
             return false;
         }
         files.push_back(file);
 
-        switch(YY_lex(yy))
+        switch(tok.lex())
         {
             case COL_COMMA :
                 break;
@@ -936,7 +938,7 @@ static void construct_columns(std::vector<COL>& columns, const std::vector<COL>&
  *  Recursive function to compile a GSample.
  *  Returns a vector containing the column definitions.
  *
- *  @param [in, out] YYFILE*    yy  YY stream
+ *  @param [in, out] YYTokenizer& tok YY stream
  *  @return          std::vector<COL>           compiled columns
  *
  *  Example 1
@@ -980,7 +982,7 @@ static void construct_columns(std::vector<COL>& columns, const std::vector<COL>&
  *
  */
 
-static std::vector<COL> read_columns(YYFILE* yy)
+static std::vector<COL> read_columns(YYTokenizer& tok)
 {
     std::vector<COL> columns;
     std::vector<COL> columns_to_add;
@@ -991,7 +993,7 @@ static std::vector<COL> read_columns(YYFILE* yy)
     rep.r_nb = 0;
     while(1)
     {
-        key = YY_lex(yy);
+        key = tok.lex();
         switch(key)
         {
             case YY_LONG :      // -2
@@ -1003,9 +1005,9 @@ static std::vector<COL> read_columns(YYFILE* yy)
             case COL_NOW1:      // 13
                 if(!columns_to_add.empty())
                     goto err;
-                YY_unread(yy);
+                tok.unread();
                 // Reads a period or an operation on 2 periods
-                columns_to_add = read_yy_stream(yy);
+                columns_to_add = read_yy_stream(tok);
                 if(columns_to_add.empty())
                     goto err;
                 break;
@@ -1014,7 +1016,7 @@ static std::vector<COL> read_columns(YYFILE* yy)
                 if(!columns_to_add.empty())
                     goto err;
                 // read_columns() -> recursive function to compile a GSample
-                columns_to_add = read_columns(yy);
+                columns_to_add = read_columns(tok);
                 if(columns_to_add.empty())
                     goto err;
                 break;
@@ -1025,7 +1027,7 @@ static std::vector<COL> read_columns(YYFILE* yy)
                 if(rep.r_nb > 0)
                     goto err;
                 // Reads a repetition factor
-                if(read_repetition(yy, &rep))
+                if(read_repetition(tok, &rep))
                     goto err;
                 break;
 
@@ -1035,7 +1037,7 @@ static std::vector<COL> read_columns(YYFILE* yy)
                 if(!files.empty())
                     goto err;
                 // Reads in a GSample a list of FILE operations surrounded by brackets []
-                if(!read_files(yy, files))
+                if(!read_files(tok, files))
                     goto err;
                 break;
 
@@ -1062,7 +1064,7 @@ static std::vector<COL> read_columns(YYFILE* yy)
                     goto err;
                 // Reads "P", "PER", "S", "SUB" or a number returns the sub period
                 // corresponding position
-                shiftval = read_long_period(yy);
+                shiftval = read_long_period(tok);
                 if(shiftval < 0)
                     goto err;
                 shiftdir = key;
@@ -1090,23 +1092,15 @@ err:
 
 std::vector<COL> compile_gsample(char* gsample)
 {
-    std::vector<COL> columns;
-    YYFILE  *yy;
-    static  int sorted = 0;
-
-    YY_CASE_SENSITIVE = 1;
-    if(sorted == 0)
-    {
-        qsort(COL_KEYWS, sizeof(COL_KEYWS) / sizeof(YYKEYS), sizeof(YYKEYS), col_compare);
-        sorted = 1;
-    }
-    yy = YY_open(gsample, COL_KEYWS,
-                 sizeof(COL_KEYWS) / sizeof(YYKEYS), YY_MEM);
-    if(yy == 0)
+    if(gsample == nullptr)
         return {};
 
-    columns = read_columns(yy);
-    YY_close(yy);
+    YYTokenizer tok(gsample, YY_MEM, COL_KEYWS);
+    if(!tok.is_open())
+        return {};
+    tok.set_case_sensitive(true);
+
+    std::vector<COL> columns = read_columns(tok);
 
     // When no file is specified in a COL, force file nb 1 (i.e. workspace) and no operation on files
     for(COL& column : columns)

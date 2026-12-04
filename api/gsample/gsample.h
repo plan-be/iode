@@ -1,6 +1,5 @@
 #pragma once
 #include "api/iode_scr4.h"
-#include "scr4/yy/s_yy.h"
 
 #include "api/pch.h"
 #include "api/time/period.h"
@@ -121,11 +120,6 @@ inline char* COL_OPERS[] =
 /*----------------------- FUNCS ---------------------------------*/
 
 /*---------------- FUNCS ------------------ */
-
-inline int col_compare(const void* a, const void* b)
-{
-    return YY_strcmp((const char*) a, (const char*) b);
-}
 
 /* c_cc.c */
 std::vector<COL> compile_gsample(char* gsample);

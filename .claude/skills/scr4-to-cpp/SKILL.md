@@ -246,14 +246,17 @@ Behaviours kept from YY (check them when migrating a caller):
 
 `api/ascii` (see `open_ascii()` in `api/ascii/ascii.h`) and `api/io` (the import functions:
 `IMP_InterpretVar()` opens the tokenizer, `ImportVarFromFile::imp_keys` is a
-`std::vector<YYKeyword>`) are migrated. `api/gsample`, `api/lec` and `api/report/undoc` still
-use the scr4 YY functions. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected:
+`std::vector<YYKeyword>`) and `api/gsample` (`compile_gsample()`) are migrated. `api/lec` and
+`api/report/undoc` still use the scr4 YY functions. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected:
 migrate a whole module (the function that opens the stream and every function receiving it) in
 one step.
 
 The scr4 YY functions set `YY_CASE_SENSITIVE` globally, so a module could rely on the value
 set by **another** function (e.g. `IMP_InterpretCmt()` set it before the comment readers opened
 their files). With `YYTokenizer`, call `set_case_sensitive()` on every tokenizer that needs it.
+The same holds for `YY_COMMENT2`: `compile_gsample()` set it to 0 and did not always restore
+it, so the result of a later GSample (or of another YY reader) depended on what was read before.
+`set_double_slash_comments()` only changes one tokenizer (`has_double_slash_comments()` reads it).
 
 Give each module **its own keyword list**. YY callers often shared one `YYKEYS` table (e.g.
 the tables keywords were also used to read the variables files): every keyword of the list is
