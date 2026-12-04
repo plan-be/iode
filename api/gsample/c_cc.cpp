@@ -55,17 +55,17 @@
 // Function declarations
 static void apply_file(COL* cl, const FIL& file);
 static void calculate_period_now(Period *per);
-static int read_long_period(YYTokenizer& tok);
-static int read_period(YYTokenizer& tok, Period* per);
-static std::vector<COL> read_yy_stream(YYTokenizer& tok);
+static int read_long_period(Tokenizer& tok);
+static int read_period(Tokenizer& tok, Period* per);
+static std::vector<COL> read_yy_stream(Tokenizer& tok);
 static int calculate_sub_period();
-static int read_repetition(YYTokenizer& tok, REP* rep);
-static int read_one_file(YYTokenizer& tok, FIL& fil);
-static bool read_files(YYTokenizer& tok, std::vector<FIL>& files);
+static int read_repetition(Tokenizer& tok, REP* rep);
+static int read_one_file(Tokenizer& tok, FIL& fil);
+static bool read_files(Tokenizer& tok, std::vector<FIL>& files);
 static void shift_periods(std::vector<COL>& columns, int key, int nb);
 static void construct_columns(std::vector<COL>& columns, const std::vector<COL>& columns_to_add, const std::vector<FIL>& files,
     REP* rep, int shiftdir, int shiftval);
-static std::vector<COL> read_columns(YYTokenizer& tok);
+static std::vector<COL> read_columns(Tokenizer& tok);
 
 
 // GSample tokens -- may be expanded
@@ -430,12 +430,12 @@ static void calculate_period_now(Period *per)
  *      S or SUB -> sub period of the current date in the current periodicity
  *      number   -> indicates a sub period position
  *
- *  @param [in] YYTokenizer& tok YY stream
+ *  @param [in] Tokenizer& tok YY stream
  *  @return     int             sub period position
  *
  */
 
-static int read_long_period(YYTokenizer& tok)
+static int read_long_period(Tokenizer& tok)
 {
     int     keyw = tok.lex();
 
@@ -460,13 +460,13 @@ static int read_long_period(YYTokenizer& tok)
  *      ppp    ::= integer   (sub period)
  *      n      ::= integer   (shift)
  *
- *  @param [in] YYTokenizer& tok open YY stream
+ *  @param [in] Tokenizer& tok open YY stream
  *  @param [in] Period* per     pointer to the resulting period
  *  @return     int             0 on success, -1 on error
  *
  */
 
-static int read_period(YYTokenizer& tok, Period* per)
+static int read_period(Tokenizer& tok, Period* per)
 {
     int     ch, ch1, pos, sign = 1, keyw, shiftval;
 
@@ -587,12 +587,12 @@ nextshift:
  *      per1 and per2 : see read_period()
  *      op : "" or one of "-" "--" "~" "^" "+" "=" "/" "//" (see iode manual)
  *
- *  @param [in, out] YYTokenizer& tok YY stream
+ *  @param [in, out] Tokenizer& tok YY stream
  *  @return          std::vector<COL>           compiled column
  *
  */
 
-static std::vector<COL> read_yy_stream(YYTokenizer& tok)
+static std::vector<COL> read_yy_stream(Tokenizer& tok)
 {
     Period  per;
     std::vector<COL> columns;
@@ -668,13 +668,13 @@ static int calculate_sub_period()
  *
  *  Syntax : [:n[*[-]incr]]
  *
- *  @param [in]  YYTokenizer& tok YY stream
+ *  @param [in]  Tokenizer& tok YY stream
  *  @param [out] REP*    rep    number of repetitions (n) and increment (incr)
  *  @return      int            0 on success, -1 on syntax error
  *
  */
 
-static int read_repetition(YYTokenizer& tok, REP* rep)
+static int read_repetition(Tokenizer& tok, REP* rep)
 {
     int	sign = 1;
     int	keyw;
@@ -721,13 +721,13 @@ static int read_repetition(YYTokenizer& tok, REP* rep)
  *
  *  Example:  1/2
  *
- *  @param [in] YYTokenizer& tok YY stream
+ *  @param [in] Tokenizer& tok YY stream
  *  @param [in] FIL*        fil  struct containing the file numbers and an opt. operator
  *  @return     int         0 on success, -1 on syntax error
  *
  */
 
-static int read_one_file(YYTokenizer& tok, FIL& file)
+static int read_one_file(Tokenizer& tok, FIL& file)
 {
     file.fl_op = COL_NOP;
     file.fl_2  = 0;
@@ -767,12 +767,12 @@ static int read_one_file(YYTokenizer& tok, FIL& file)
  *  @note The opening bracket is read before the call but the closing bracket
  *  is read by the function.
  *
- *  @param [in] YYTokenizer& tok YY stream
+ *  @param [in] Tokenizer& tok YY stream
  *  @param [out] std::vector<FIL>& fils  file references and operators
  *  @return      int                    0 on success, -1 on error
  */
 
-static bool read_files(YYTokenizer& tok, std::vector<FIL>& files)
+static bool read_files(Tokenizer& tok, std::vector<FIL>& files)
 {
     while(1)
     {
@@ -938,7 +938,7 @@ static void construct_columns(std::vector<COL>& columns, const std::vector<COL>&
  *  Recursive function to compile a GSample.
  *  Returns a vector containing the column definitions.
  *
- *  @param [in, out] YYTokenizer& tok YY stream
+ *  @param [in, out] Tokenizer& tok YY stream
  *  @return          std::vector<COL>           compiled columns
  *
  *  Example 1
@@ -982,7 +982,7 @@ static void construct_columns(std::vector<COL>& columns, const std::vector<COL>&
  *
  */
 
-static std::vector<COL> read_columns(YYTokenizer& tok)
+static std::vector<COL> read_columns(Tokenizer& tok)
 {
     std::vector<COL> columns;
     std::vector<COL> columns_to_add;
@@ -1095,7 +1095,7 @@ std::vector<COL> compile_gsample(char* gsample)
     if(gsample == nullptr)
         return {};
 
-    YYTokenizer tok(gsample, YY_MEM, COL_KEYWS);
+    Tokenizer tok(gsample, YY_MEM, COL_KEYWS);
     if(!tok.is_open())
         return {};
     tok.set_case_sensitive(true);

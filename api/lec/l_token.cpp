@@ -77,7 +77,7 @@ int LecParser::open_all(char* filename, int type)
 {
     // YY_STDIN: filename is not used (it may be null)
     std::string input = (filename && type != YY_STDIN) ? filename : "";
-    L_YY = std::make_unique<YYTokenizer>(input, type, L_TABLE);
+    L_YY = std::make_unique<Tokenizer>(input, type, L_TABLE);
     if(!L_YY->is_open())
     {
         L_YY.reset();

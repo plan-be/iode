@@ -38,12 +38,12 @@ inline std::vector<std::string> IMP_rule;   // Rules read in a rule file
 inline std::vector<std::string> IMP_pat;    // Patterns read in a rule file (// to IMP_rule)
 inline int IMP_trace = 0;                   // If not null, saves a trace of the object name modifications
 
-// Keywords recognized by YYTokenizer::lex() in the ASCII and rotated ASCII variable files
+// Keywords recognized by Tokenizer::lex() in the ASCII and rotated ASCII variable files
 inline const std::vector<TokenKeyword> ImportObjsASCII_KEYS = {
     { "sample",   ASC_SMPL }
 };
 
-// Keywords recognized by YYTokenizer::lex() in the DIF (and Bistel) files
+// Keywords recognized by Tokenizer::lex() in the DIF (and Bistel) files
 inline const std::vector<TokenKeyword> ImportObjsDIF_KEYS = {
     { "EOD",           DIF_EOD },
     { "TABLE",         DIF_TABLE },
@@ -60,12 +60,12 @@ inline const std::vector<TokenKeyword> ImportObjsDIF_KEYS = {
 // ---- Import Variables ----
 
 struct ImportVarFromFile {
-    std::vector<TokenKeyword> imp_keys;                                                // keywords recognized by YYTokenizer::lex()
+    std::vector<TokenKeyword> imp_keys;                                                // keywords recognized by Tokenizer::lex()
     bool read_variable_implemented = true;                                          // true: read_variable() is used, false: read_numerical_value()
     virtual ~ImportVarFromFile() = default;
-    virtual int read_header(YYTokenizer& tok, Sample* smpl) { return 0; }                          // method to read the header of the input file
-    virtual int read_variable(YYTokenizer& tok, char* iname, int nb, double* vector) { return 0; }           // method to read full variable (i.e. a name + a series of values)
-    virtual int read_numerical_value(YYTokenizer& tok, char* iname, int* shift, double* value) { return 0; }   // method to read a single numerical value (a double)
+    virtual int read_header(Tokenizer& tok, Sample* smpl) { return 0; }                          // method to read the header of the input file
+    virtual int read_variable(Tokenizer& tok, char* iname, int nb, double* vector) { return 0; }           // method to read full variable (i.e. a name + a series of values)
+    virtual int read_numerical_value(Tokenizer& tok, char* iname, int* shift, double* value) { return 0; }   // method to read a single numerical value (a double)
     virtual int close(void) { return 0; }                                           // method to close the input file
 };
 
@@ -79,8 +79,8 @@ struct ImportObjsASCII : public ImportVarFromFile
         read_variable_implemented = true;
     }
 
-    int read_header(YYTokenizer& tok, Sample* smpl) override;
-    int read_variable(YYTokenizer& tok, char* iname, int nb, double* vector) override;
+    int read_header(Tokenizer& tok, Sample* smpl) override;
+    int read_variable(Tokenizer& tok, char* iname, int nb, double* vector) override;
 };
 
 /* k_irasc.c */
@@ -97,8 +97,8 @@ public:
         read_variable_implemented = false;
     }
 
-    int read_header(YYTokenizer& tok, Sample* smpl) override;
-    int read_numerical_value(YYTokenizer& tok, char* iname, int* shift, double* value) override;
+    int read_header(Tokenizer& tok, Sample* smpl) override;
+    int read_numerical_value(Tokenizer& tok, char* iname, int* shift, double* value) override;
     int close(void) override;
 };
 
@@ -121,8 +121,8 @@ public:
         read_variable_implemented = true;
     }
 
-    int read_header(YYTokenizer& tok, Sample* smpl) override;
-    int read_variable(YYTokenizer& tok, char* iname, int nb, double* vector) override;
+    int read_header(Tokenizer& tok, Sample* smpl) override;
+    int read_variable(Tokenizer& tok, char* iname, int nb, double* vector) override;
     int close(void) override;
 };
 
@@ -135,16 +135,16 @@ class ImportObjsBST : public ImportObjsDIF
 
 public:
     ImportObjsBST() { read_variable_implemented = false; }
-    int read_header(YYTokenizer& tok, Sample* smpl) override;
-    int read_numerical_value(YYTokenizer& tok, char* iname, int* shift, double* value) override;
+    int read_header(Tokenizer& tok, Sample* smpl) override;
+    int read_numerical_value(Tokenizer& tok, char* iname, int* shift, double* value) override;
 };
 
 /* k_inis.c */
 struct ImportObjsNIS : public ImportVarFromFile 
 {
     ImportObjsNIS() { read_variable_implemented = true; }
-    int read_header(YYTokenizer& tok, Sample* smpl) override;
-    int read_variable(YYTokenizer& tok, char* iname, int nb, double* vector) override;
+    int read_header(Tokenizer& tok, Sample* smpl) override;
+    int read_variable(Tokenizer& tok, char* iname, int nb, double* vector) override;
 };
 
 /* k_igem.c */
@@ -161,29 +161,29 @@ class ImportObjsGEM : public ImportVarFromFile
 
 public:
     ImportObjsGEM() { read_variable_implemented = true; }
-    int read_header(YYTokenizer& tok, Sample* smpl) override;
-    int read_variable(YYTokenizer& tok, char* iname, int nb, double* vector) override;
+    int read_header(Tokenizer& tok, Sample* smpl) override;
+    int read_variable(Tokenizer& tok, char* iname, int nb, double* vector) override;
     int close(void) override;
     
 private:
     int GEM_name(char *);
-    double GEM_read_real(YYTokenizer& tok);
-    int GEM_readrubr(YYTokenizer& tok);
+    double GEM_read_real(Tokenizer& tok);
+    int GEM_readrubr(Tokenizer& tok);
 };
 
 /* k_iprn.c */
 struct ImportObjsPRN : public ImportVarFromFile 
 {
     ImportObjsPRN() { read_variable_implemented = true; }
-    int read_variable(YYTokenizer& tok, char* iname, int nb, double* vector) override;
+    int read_variable(Tokenizer& tok, char* iname, int nb, double* vector) override;
 
 private:
-    double read_real(YYTokenizer& tok);
+    double read_real(Tokenizer& tok);
 };
 
 class ImportObjsTXT : public ImportVarFromFile 
 {
-    std::shared_ptr<std::FILE> TXT_fd;          // shared with the tokenizer (YYTokenizer::file())
+    std::shared_ptr<std::FILE> TXT_fd;          // shared with the tokenizer (Tokenizer::file())
     Sample  TXT_smpl;
     char    TXT_freq = 0;
     int     TXT_nbper = 0;
@@ -191,8 +191,8 @@ class ImportObjsTXT : public ImportVarFromFile
 
 public:
     ImportObjsTXT() { read_variable_implemented = false; }
-    int read_header(YYTokenizer& tok, Sample* smpl) override;
-    int read_numerical_value(YYTokenizer& tok, char* iname, int* shift, double* value) override;
+    int read_header(Tokenizer& tok, Sample* smpl) override;
+    int read_numerical_value(Tokenizer& tok, char* iname, int* shift, double* value) override;
     int close(void) override { TXT_fd.reset(); return 0; }
 
 private:
@@ -215,7 +215,7 @@ inline std::array<std::unique_ptr<ImportVarFromFile>, IODE_NB_IMPORT_FORMATS> im
 
 struct ImportCmtFromFile
 {
-    std::vector<TokenKeyword> imp_keys;                                                // keywords recognized by YYTokenizer::lex()
+    std::vector<TokenKeyword> imp_keys;                                                // keywords recognized by Tokenizer::lex()
     virtual ~ImportCmtFromFile() = default;
     virtual int read_header(char* file, int lang) { return 0; }           // method to open the input file and to read its header
     virtual int read_comment(char* name, char** cmt) { return 0; }                           // method to read full comment
@@ -224,7 +224,7 @@ struct ImportCmtFromFile
 
 class ImportCommentsASCII : public ImportCmtFromFile 
 {
-    std::unique_ptr<YYTokenizer> AYY;
+    std::unique_ptr<Tokenizer> AYY;
 
 public:
     int read_header(char* file, int lang) override;
@@ -234,9 +234,9 @@ public:
 
 class ImportCommentsBST : public ImportCmtFromFile 
 {
-    std::unique_ptr<YYTokenizer> FYY;
-    std::unique_ptr<YYTokenizer> RYY;
-    std::unique_ptr<YYTokenizer> SYY;
+    std::unique_ptr<Tokenizer> FYY;
+    std::unique_ptr<Tokenizer> RYY;
+    std::unique_ptr<Tokenizer> SYY;
     KDBCommentsPtr kdb_cmt = nullptr;
 
 public:
@@ -250,16 +250,16 @@ public:
     int close() override;
 
 private:
-    std::unique_ptr<YYTokenizer> open_file(const std::vector<TokenKeyword>& keys, char* name, char* suffix);
+    std::unique_ptr<Tokenizer> open_file(const std::vector<TokenKeyword>& keys, char* name, char* suffix);
     char* add_ftr(char* cmt, long rubr, int lang);
     int sub_read_header(int lang);
-    int DIF_long(YYTokenizer& tok, long* l_val);
+    int DIF_long(Tokenizer& tok, long* l_val);
     int get_niv(char* name);
 };
 
 class ImportCommentsPRN : public ImportCmtFromFile 
 {
-    std::unique_ptr<YYTokenizer> PYY;
+    std::unique_ptr<Tokenizer> PYY;
 
 public:
     int read_header(char* file, int lang) override;
@@ -305,5 +305,5 @@ int IMP_readrule(char* filename);
 int IMP_change(const std::vector<std::string>& rule, const std::vector<std::string>& pat, char* in, char* out);
 
 /* k_idif.c */
-int dif_read_cell(YYTokenizer& tok, char** str, double* value);
-int dif_skip_to(YYTokenizer& tok, int skey);
+int dif_read_cell(Tokenizer& tok, char** str, double* value);
+int dif_skip_to(Tokenizer& tok, int skey);

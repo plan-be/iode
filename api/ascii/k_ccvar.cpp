@@ -20,12 +20,12 @@ int   KDBVariables::CSV_NBDEC = 15;
  *  The missing values till the end of the sample are fixed to na.
  *  
  *  @param [in, out] kdb    KDBVariables&   KDB of vars
- *  @param [in, out] tok    YYTokenizer&    open stream
+ *  @param [in, out] tok    Tokenizer&    open stream
  *  @param [in]      name   std::string     name of the variable that will be read .
  *  @return                 int             0 on success, -1 if the var <name> cannot be created.
  *
  */
-static int read_vec(KDBVariables& kdb, YYTokenizer& tok, const std::string& name)
+static int read_vec(KDBVariables& kdb, Tokenizer& tok, const std::string& name)
 {
     std::shared_ptr<Sample> smpl = kdb.get_sample();
     if(!smpl)
@@ -74,10 +74,10 @@ static int read_vec(KDBVariables& kdb, YYTokenizer& tok, const std::string& name
  *  
  *  @see http://www.xon.be/scr4/libs1/libs157.htm for more information on YY.
  *    
- *  @param [in, out]    tok        YYTokenizer&    stream to read data from
+ *  @param [in, out]    tok        Tokenizer&    stream to read data from
  *  @param [in]         ask        int             see load_asc_type_ask()
  */
-static bool load_yy(KDBVariables& kdb, YYTokenizer& tok, int ask)
+static bool load_yy(KDBVariables& kdb, Tokenizer& tok, int ask)
 {
     kdb.clear();
 
@@ -159,7 +159,7 @@ bool KDBVariables::load_asc_type_ask(const std::string& file_or_string, int type
     else
         yytype = YY_MEM;
 
-    YYTokenizer tok(file_or_string, yytype, VARIABLE_KEYWORDS);
+    Tokenizer tok(file_or_string, yytype, VARIABLE_KEYWORDS);
     if(!tok.is_open())
     {
         kwarning("Cannot open '%s'", file_or_string.c_str());

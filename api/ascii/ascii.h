@@ -16,19 +16,19 @@
 /*---------------- FUNCS ------------------ */
 
 /**
- *  Opens an IODE ascii file for reading with a case sensitive YYTokenizer. 
+ *  Opens an IODE ascii file for reading with a case sensitive Tokenizer. 
  *  If filename is empty or starts with '-', the standard input is read.
  *  
  *  @param [in] filename    const std::string&          name of the file (already trimmed)
  *  @param [in] keywords    std::vector<TokenKeyword>      keywords recognized by lex()
- *  @return                 std::unique_ptr<YYTokenizer> open tokenizer or nullptr if the file 
+ *  @return                 std::unique_ptr<Tokenizer> open tokenizer or nullptr if the file 
  *                                                       cannot be opened
  */
-inline std::unique_ptr<YYTokenizer> open_ascii(const std::string& filename, 
+inline std::unique_ptr<Tokenizer> open_ascii(const std::string& filename, 
                                                const std::vector<TokenKeyword>& keywords = {})
 {
     int type = K_ISFILE(filename.c_str()) ? YY_FILE : YY_STDIN;
-    auto tok = std::make_unique<YYTokenizer>(filename, type, keywords);
+    auto tok = std::make_unique<Tokenizer>(filename, type, keywords);
     if(!tok->is_open()) 
         return nullptr;
     tok->set_case_sensitive(true);
@@ -38,7 +38,7 @@ inline std::unique_ptr<YYTokenizer> open_ascii(const std::string& filename,
 /*---------------- GLOBALS ------------------ */
 
 /**
- * Keywords recognized by YYTokenizer::lex() in a Tables ascii file (.at).
+ * Keywords recognized by Tokenizer::lex() in a Tables ascii file (.at).
  */
 inline const std::vector<TokenKeyword> TABLE_KEYWORDS = {
     { "BOLD",         TABLE_CELL_BOLD },
@@ -83,7 +83,7 @@ inline const std::vector<TokenKeyword> TABLE_KEYWORDS = {
 #define SMPL 1
 
 /**
- * Keywords recognized by YYTokenizer::lex() in a Variables ascii file (.av).
+ * Keywords recognized by Tokenizer::lex() in a Variables ascii file (.av).
  */
 inline const std::vector<TokenKeyword> VARIABLE_KEYWORDS = {
     { "sample",       SMPL }

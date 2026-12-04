@@ -18,8 +18,8 @@
  *  
  *  List of functions 
  *  -----------------
- *      int read_header(YYTokenizer& tok, Sample* smpl)                            Reads the sample (required) in an ASCII variable file.
- *      int read_variable(YYTokenizer& tok, char* name, int dim, double* vector) Reads a VAR name and values in an ASCII variable file format. 
+ *      int read_header(Tokenizer& tok, Sample* smpl)                            Reads the sample (required) in an ASCII variable file.
+ *      int read_variable(Tokenizer& tok, char* name, int dim, double* vector) Reads a VAR name and values in an ASCII variable file format. 
  *      int read_header(ImportFromFile* impdef, char* file, int lang)               Opens an ASCII comment file for reading with the YY library functions. 
  *      int read_comment(char* name, char** cmt)                            Reads one comment on the open tokenizer.
  */
@@ -33,11 +33,11 @@
 /**
  *  Reads the sample (required) in an ASCII variable file.
  *  
- *  @param [in, out] YYTokenizer& tok     open tokenizer
+ *  @param [in, out] Tokenizer& tok     open tokenizer
  *  @param [out]     Sample*    smpl read Sample on the tokenizer
  *  @return          int        0 on success, -1 if there is an error in the sample
  */
-int ImportObjsASCII::read_header(YYTokenizer& tok, Sample* smpl)
+int ImportObjsASCII::read_header(Tokenizer& tok, Sample* smpl)
 {
     if(tok.lex() != ASC_SMPL)  
         return -1;
@@ -55,13 +55,13 @@ int ImportObjsASCII::read_header(YYTokenizer& tok, Sample* smpl)
  *       name val1 val2... 
  *  where val<n> is a double or the string na for IODE_NAN values.
  *   
- *  @param [in, out]    YYTokenizer& tok     open tokenizer
+ *  @param [in, out]    Tokenizer& tok     open tokenizer
  *  @param [out]        char*       name    name of the variable (read on tok)
  *  @param [in]         int         dim     nb of elements to read (=sample size)
  *  @param [in, out]    double*  vector  read values (IODE_NAN for na values)
  *  @return             int                 0 on success, -1 if EOF is reached before the VAR name
  */
-int ImportObjsASCII::read_variable(YYTokenizer& tok, char* name, int dim, double* vector)
+int ImportObjsASCII::read_variable(Tokenizer& tok, char* name, int dim, double* vector)
 {
     int i;
 
@@ -84,7 +84,7 @@ int ImportObjsASCII::read_variable(YYTokenizer& tok, char* name, int dim, double
 // Ascii comments 
 
 /**
- *  Opens an ASCII comment file for reading with a YYTokenizer (case sensitive).
+ *  Opens an ASCII comment file for reading with a Tokenizer (case sensitive).
  *
  *  @param [in] char*   file       input filename
  *  @param [in] int     lang       language (unused)
@@ -94,7 +94,7 @@ int ImportObjsASCII::read_variable(YYTokenizer& tok, char* name, int dim, double
 int ImportCommentsASCII::read_header(char* file, int lang)
 {
     SCR_strip((unsigned char*) file);
-    AYY = std::make_unique<YYTokenizer>(file, YY_FILE, imp_keys);
+    AYY = std::make_unique<Tokenizer>(file, YY_FILE, imp_keys);
     if(!AYY->is_open())
     {
         AYY.reset();
@@ -111,12 +111,12 @@ int ImportCommentsASCII::read_header(char* file, int lang)
  *
  *  @param [out] char*       name   read name of the comment
  *  @param [out] char**      cmt    allocated read comment
- *  @globals     YYTokenizer AYY    tokenizer (opened by read_header())
+ *  @globals     Tokenizer AYY    tokenizer (opened by read_header())
  *  @return      int                0 on success, -1 on error
  */
 int ImportCommentsASCII::read_comment(char* name, char** cmt)
 {
-    YYTokenizer& tok = *AYY;
+    Tokenizer& tok = *AYY;
     int     key;
 
     key = tok.lex();

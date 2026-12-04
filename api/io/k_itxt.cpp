@@ -27,7 +27,7 @@
 */
 
 
-int ImportObjsTXT::read_header(YYTokenizer& tok, Sample* smpl)
+int ImportObjsTXT::read_header(Tokenizer& tok, Sample* smpl)
 {
     memcpy(&TXT_smpl, smpl, sizeof(Sample));
     TXT_freq = (TXT_smpl.start_period).periodicity;
@@ -78,7 +78,7 @@ int ImportObjsTXT::read_value(char* date, int* shift, char* tval, double* dval)
     return 0;
 }
 
-int ImportObjsTXT::read_numerical_value(YYTokenizer& tok, char* name, int* shift, double* vector)
+int ImportObjsTXT::read_numerical_value(Tokenizer& tok, char* name, int* shift, double* vector)
 {
     char    buf[257];
     long    nbper;

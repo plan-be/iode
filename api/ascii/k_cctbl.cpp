@@ -15,17 +15,17 @@
 
 
 /**
- *  Reads a TableCell definition on a YYTokenizer stream.
+ *  Reads a TableCell definition on a Tokenizer stream.
  *
  *  If mode is not null, the next token read on tok must be of type mode. For example, if mode == YY_STRING, the
  *  next token must be a string. If not, the stream tok is "rewound".
  *
- *  @param [in, out] tok     YYTokenizer&               stream
+ *  @param [in, out] tok     Tokenizer&               stream
  *  @param [in]      mode    int                        if not null, type of the next token on the stream
  *  @return                  std::optional<TableCell>   the cell read or std::nullopt if the next
  *                                                      token is not of type mode
  */
-static std::optional<TableCell> read_cell(YYTokenizer& tok, int mode)
+static std::optional<TableCell> read_cell(Tokenizer& tok, int mode)
 {
     int keyw = tok.lex();
     if(mode != 0 && mode != keyw)
@@ -114,11 +114,11 @@ static std::optional<TableCell> read_cell(YYTokenizer& tok, int mode)
  *  DIV LEC "1" LEC "PIB[2010]"
  *    
  *  @param [in, out] std::shared_ptr<Table> tbl_ptr Table whose divisors (one by column) is to be read
- *  @param [in, out] YYTokenizer&   tok    stream
+ *  @param [in, out] Tokenizer&   tok    stream
  *  @return          void
  *
  */
-static void read_div(std::shared_ptr<Table> tbl_ptr, YYTokenizer& tok)
+static void read_div(std::shared_ptr<Table> tbl_ptr, Tokenizer& tok)
 {
     for(int i = 0; i < tbl_ptr->nb_columns; i++)
         tbl_ptr->divider_line.cells[i] = *read_cell(tok, 0);
@@ -151,12 +151,12 @@ static void read_div(std::shared_ptr<Table> tbl_ptr, YYTokenizer& tok)
  *  
  *    
  *  @param [in, out] std::shared_ptr<Table> tbl_ptr Table where a new line will be added
- *  @param [in, out] YYTokenizer&   tok    stream
+ *  @param [in, out] Tokenizer&   tok    stream
  *  @return          int                0 if success
  *                                      -1 if the Table cannot be created
  *
  */
-static int read_line(std::shared_ptr<Table> tbl_ptr, YYTokenizer& tok)
+static int read_line(std::shared_ptr<Table> tbl_ptr, Tokenizer& tok)
 {
     int keyw;
     TableLine* line = nullptr;
@@ -260,11 +260,11 @@ static int read_line(std::shared_ptr<Table> tbl_ptr, YYTokenizer& tok)
  *  
  * for the full syntax.
  *  
- *  @param [in]  tok YYTokenizer&   stream to be read
+ *  @param [in]  tok Tokenizer&   stream to be read
  *  @return std::shared_ptr<Table>  new allocated table
  *
  */
-static std::shared_ptr<Table> read_tbl(YYTokenizer& tok)
+static std::shared_ptr<Table> read_tbl(Tokenizer& tok)
 {
     int keyw = tok.lex();
     if(keyw != TABLE_ASCII_OPEN)
@@ -372,7 +372,7 @@ bool KDBTables::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> tok = open_ascii(trim_filename, TABLE_KEYWORDS);
+    std::unique_ptr<Tokenizer> tok = open_ascii(trim_filename, TABLE_KEYWORDS);
     if(!tok)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";

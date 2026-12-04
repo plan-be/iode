@@ -23,7 +23,7 @@
  *  import procedure for each specific input format. It is defined in iode.h.
  *       
  *     typedef struct _impdef_ {
- *         std::vector<TokenKeyword> imp_keys;  // keywords recognized by YYTokenizer::lex()
+ *         std::vector<TokenKeyword> imp_keys;  // keywords recognized by Tokenizer::lex()
  *         int     (*read_header)();     // Pointer to the fn to open the input file and to read its header
  *         int     (*read_variable)();    // Pointer to the fn to read full variable (i.e. a name + a series of values)
  *         int     (*read_numerical_value)();   // Pointer to the fn to read a single numerical value (a double)
@@ -83,7 +83,7 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
         return kdb;
 
     SCR_strip((unsigned char*) vecfile);
-    YYTokenizer tok(vecfile, YY_FILE, impdef->imp_keys);
+    Tokenizer tok(vecfile, YY_FILE, impdef->imp_keys);
     if(!tok.is_open())
     {
         kerror(0,"Cannot open '%s'", vecfile);

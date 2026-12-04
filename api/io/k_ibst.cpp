@@ -28,7 +28,7 @@
 #include "api/io/import.h"
 
 
-int ImportObjsBST::read_header(YYTokenizer& tok, Sample* smpl)
+int ImportObjsBST::read_header(Tokenizer& tok, Sample* smpl)
 {
     double  value;
 
@@ -55,7 +55,7 @@ int ImportObjsBST::read_header(YYTokenizer& tok, Sample* smpl)
     return 0;
 }
 
-int ImportObjsBST::read_numerical_value(YYTokenizer& tok, char* name, int* shift, double* vector)
+int ImportObjsBST::read_numerical_value(Tokenizer& tok, char* name, int* shift, double* vector)
 {
     char    buf[21], *str = NULL;
     long    y, s, nbper;
@@ -96,14 +96,14 @@ int ImportObjsBST::read_numerical_value(YYTokenizer& tok, char* name, int* shift
 /* Cmt */
 
 /**
- *  Opens the file <name><suffix> with a case sensitive YYTokenizer.
+ *  Opens the file <name><suffix> with a case sensitive Tokenizer.
  *
- *  @return std::unique_ptr<YYTokenizer>    open tokenizer or nullptr if the file cannot be opened
+ *  @return std::unique_ptr<Tokenizer>    open tokenizer or nullptr if the file cannot be opened
  */
-std::unique_ptr<YYTokenizer> ImportCommentsBST::open_file(const std::vector<TokenKeyword>& keys, char* name, char* suffix)
+std::unique_ptr<Tokenizer> ImportCommentsBST::open_file(const std::vector<TokenKeyword>& keys, char* name, char* suffix)
 {
     std::string filename = std::string(name) + std::string(suffix);
-    auto tok = std::make_unique<YYTokenizer>(filename, YY_FILE, keys);
+    auto tok = std::make_unique<Tokenizer>(filename, YY_FILE, keys);
     if(!tok->is_open())
         return nullptr;
     tok->set_case_sensitive(true);
@@ -271,7 +271,7 @@ int ImportCommentsBST::read_header(char* file, int lang)
     return 0;
 }
 
-int ImportCommentsBST::DIF_long(YYTokenizer& tok, long* l_val)
+int ImportCommentsBST::DIF_long(Tokenizer& tok, long* l_val)
 {
     double  d_val;
 

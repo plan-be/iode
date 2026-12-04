@@ -25,7 +25,7 @@
 #include "api/io/import.h"
 
 
-double ImportObjsPRN::read_real(YYTokenizer& tok)
+double ImportObjsPRN::read_real(Tokenizer& tok)
 {
     double    val;
     int     minus = 1;
@@ -59,7 +59,7 @@ ag:
     return(val);
 }
 
-int ImportObjsPRN::read_variable(YYTokenizer& tok, char* name, int dim, double* vector)
+int ImportObjsPRN::read_variable(Tokenizer& tok, char* name, int dim, double* vector)
 {
     int i, key;
 
@@ -87,7 +87,7 @@ int ImportObjsPRN::read_variable(YYTokenizer& tok, char* name, int dim, double* 
 int ImportCommentsPRN::read_header(char* file, int lang)
 {
     SCR_strip((unsigned char*) file);
-    PYY = std::make_unique<YYTokenizer>(file, YY_FILE, imp_keys);
+    PYY = std::make_unique<Tokenizer>(file, YY_FILE, imp_keys);
     if(!PYY->is_open()) {
         PYY.reset();
         kerror(0,"Cannot open '%s'", file);
@@ -100,7 +100,7 @@ int ImportCommentsPRN::read_header(char* file, int lang)
 
 int ImportCommentsPRN::read_comment(char* name, char** cmt)
 {
-    YYTokenizer& tok = *PYY;
+    Tokenizer& tok = *PYY;
     int     key;
 
     key = tok.lex();

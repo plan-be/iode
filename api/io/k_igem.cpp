@@ -35,7 +35,7 @@
 */
 
 
-int ImportObjsGEM::read_header(YYTokenizer& tok, Sample* smpl)
+int ImportObjsGEM::read_header(Tokenizer& tok, Sample* smpl)
 {
     memcpy(&GEM_smpl, smpl, sizeof(Sample));
     GEM_freq = (GEM_smpl.start_period).periodicity;
@@ -49,7 +49,7 @@ int ImportObjsGEM::read_header(YYTokenizer& tok, Sample* smpl)
     return 0;
 }
 
-double ImportObjsGEM::GEM_read_real(YYTokenizer& tok)
+double ImportObjsGEM::GEM_read_real(Tokenizer& tok)
 {
     double    val;
     int     minus = 1, p = 0;
@@ -88,7 +88,7 @@ ag:
     return(val);
 }
 
-int ImportObjsGEM::read_variable(YYTokenizer& tok, char* name, int dim, double* vector)
+int ImportObjsGEM::read_variable(Tokenizer& tok, char* name, int dim, double* vector)
 {
     int     i, from;
 
@@ -125,7 +125,7 @@ int ImportObjsGEM::close()
     return 0;
 }
 
-int ImportObjsGEM::GEM_readrubr(YYTokenizer& tok)
+int ImportObjsGEM::GEM_readrubr(Tokenizer& tok)
 {
     tok.lex();
     strcpy(GEM_rubr, tok.string_value().c_str());

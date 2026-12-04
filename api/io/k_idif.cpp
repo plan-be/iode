@@ -14,10 +14,10 @@
  *  
  *  List of functions 
  *  -----------------
- *      int dif_skip_to(YYTokenizer& tok, int skey)                               Moves forward to the keyword skey or EOF or EOD.
- *      int dif_read_cell(YYTokenizer& tok, char** str, double* value)                 Reads the next cell which can contain a real or a string.
- *      int read_header(YYTokenizer& tok, Sample* smpl)                            Reads the header of a DIF file and determines the sample of the content.
- *      int read_variable(YYTokenizer& tok, char* name, int dim, double* vector) Reads a VAR name and values in a DIF file.
+ *      int dif_skip_to(Tokenizer& tok, int skey)                               Moves forward to the keyword skey or EOF or EOD.
+ *      int dif_read_cell(Tokenizer& tok, char** str, double* value)                 Reads the next cell which can contain a real or a string.
+ *      int read_header(Tokenizer& tok, Sample* smpl)                            Reads the header of a DIF file and determines the sample of the content.
+ *      int read_variable(Tokenizer& tok, char* name, int dim, double* vector) Reads a VAR name and values in a DIF file.
  *      int close()                                                   Cleanup the DIF global variables.
  *
  */
@@ -31,11 +31,11 @@
 /**
  *  Moves forward on the tokenizer to the keyword skey or EOF or EOD.
  *  
- *  @param [in] YYTokenizer& tok     open tokenizer
+ *  @param [in] Tokenizer& tok     open tokenizer
  *  @param [in] int     skey    keyword (defined in ImportObjsDIF_KEYS)
  *  @return     int             0 if keyword found, -1 if EOF or EOD reached 
  */
-int dif_skip_to(YYTokenizer& tok, int skey)
+int dif_skip_to(Tokenizer& tok, int skey)
 {
     int rkey;
 
@@ -51,12 +51,12 @@ int dif_skip_to(YYTokenizer& tok, int skey)
 /**
  *  Reads the next cell which can contain a real or a string.
  *  
- *  @param [in, out]    YYTokenizer& tok     open tokenizer
+ *  @param [in, out]    Tokenizer& tok     open tokenizer
  *  @param [out]        char**  str     allocated string with the cell content (if string)
  *  @param [out]        double* value   pointer to the read double (if teh cell contains a number)
  *  @return             int             0 if a value is read, -1 if EOF or EOD is reached
  */
-int dif_read_cell(YYTokenizer& tok, char** str, double* value)
+int dif_read_cell(Tokenizer& tok, char** str, double* value)
 {
     int     type, rtype;
 
@@ -86,7 +86,7 @@ int dif_read_cell(YYTokenizer& tok, char** str, double* value)
             tok.read_long();
         {
             std::string cell = tok.read_str();
-            // YYTokenizer::read_str() returns "" if the token is not a string
+            // Tokenizer::read_str() returns "" if the token is not a string
             if(tok.type() != YY_STRING) return -1;
             *str = (char*) SCR_stracpy((unsigned char*) cell.c_str());
             if(*str == NULL) return -1;
@@ -107,11 +107,11 @@ int dif_read_cell(YYTokenizer& tok, char** str, double* value)
 /**
  *  Reads the header of a DIF file and determines the sample of the content.
  *  
- *  @param [in, out] YYTokenizer& tok     open tokenizer
+ *  @param [in, out] Tokenizer& tok     open tokenizer
  *  @param [out]     Sample* smpl    sample of the DIF file
  *  @return          int             0 if a value is read, -1 if EOF or EOD is reached
  */
-int ImportObjsDIF::read_header(YYTokenizer& tok, Sample* smpl)
+int ImportObjsDIF::read_header(Tokenizer& tok, Sample* smpl)
 {
     double  value;
     char    *str;
@@ -192,13 +192,13 @@ done :
 /**
  *  Reads a VAR name and values in a DIF file.
  *  
- *  @param [in, out] YYTokenizer& tok     open tokenizer
+ *  @param [in, out] Tokenizer& tok     open tokenizer
  *  @param [out]     char*      name    name of the series
  *  @param [in]      int        dim     nb of values to read
  *  @param [out]     double* vector  pointer to the values
  *  @return          int             0 if a all values have been read, -1 if EOF or EOD is reached before
  */
-int ImportObjsDIF::read_variable(YYTokenizer& tok, char* name, int dim, double* vector)
+int ImportObjsDIF::read_variable(Tokenizer& tok, char* name, int dim, double* vector)
 {
     int     i, rc = 0;
     char    *str = NULL;

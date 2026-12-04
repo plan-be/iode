@@ -3,7 +3,7 @@
  *
  * Helper functions for reading and writing IODE ascii files containing mostly IODE obect definitions.
  *
- * The class YYTokenizer is the C++ replacement of the SCR4 group of functions "YY"
+ * The class Tokenizer is the C++ replacement of the SCR4 group of functions "YY"
  * (see http://www.xon.be/scr4/libs1/libs157.htm). Its methods read_real(), read_long(), read_str(),
  * read_per(), read_smpl() and read_align() replace the functions K_read_*().
  */
@@ -24,7 +24,7 @@
 
 
 /* ======================================================================== *
- *                              YYTokenizer                                 *
+ *                              Tokenizer                                 *
  * ======================================================================== */
 
 /**
@@ -72,11 +72,11 @@ static bool yy_is_word_char(int ch)
  *  @note If the file cannot be opened, is_open() returns false and every read returns YY_EOF.
  *  @throw std::invalid_argument if input_type is not YY_FILE, YY_MEM or YY_STDIN
  */
-YYTokenizer::YYTokenizer(const std::string& input, int input_type,
+Tokenizer::Tokenizer(const std::string& input, int input_type,
                          const std::vector<TokenKeyword>& keywords) : keywords(keywords)
 {
     if(input_type != YY_FILE && input_type != YY_MEM && input_type != YY_STDIN)
-        throw std::invalid_argument("YYTokenizer: illegal input type " + std::to_string(input_type));
+        throw std::invalid_argument("Tokenizer: illegal input type " + std::to_string(input_type));
 
     // lex() searches the keywords by binary search (YY: the caller had to sort the table)
     std::stable_sort(this->keywords.begin(), this->keywords.end(),
@@ -86,7 +86,7 @@ YYTokenizer::YYTokenizer(const std::string& input, int input_type,
     opened = open_source(sources.back(), input, input_type);
 }
 
-bool YYTokenizer::open_source(Source& src, const std::string& input, int input_type)
+bool Tokenizer::open_source(Source& src, const std::string& input, int input_type)
 {
     src.input_type = input_type;
     switch(input_type)
@@ -116,7 +116,7 @@ bool YYTokenizer::open_source(Source& src, const std::string& input, int input_t
  *
  *  @return std::string     "filename[line;col]", "(string)[pos]" or "(stdin)[line;col]"
  */
-std::string YYTokenizer::error() const
+std::string Tokenizer::error() const
 {
     const Source& src = current();
     switch(src.input_type)
@@ -130,7 +130,7 @@ std::string YYTokenizer::error() const
     }
 }
 
-int YYTokenizer::raw_getc()
+int Tokenizer::raw_getc()
 {
     Source& src = current();
     switch(src.input_type)
@@ -156,7 +156,7 @@ int YYTokenizer::raw_getc()
  *
  *  @return int     next character (0-255) or YY_EOF
  */
-int YYTokenizer::get_char()
+int Tokenizer::get_char()
 {
     Source& src = current();
 
@@ -215,7 +215,7 @@ int YYTokenizer::get_char()
  *  @param [in] txt     std::string_view    characters to record
  *  @return             int                 0 on success, -1 if the buffer is full
  */
-int YYTokenizer::record(std::string_view txt)
+int Tokenizer::record(std::string_view txt)
 {
     size_t nul = txt.find('\0');
     if(nul != std::string_view::npos)
@@ -245,7 +245,7 @@ int YYTokenizer::record(std::string_view txt)
  *  Puts back a character: it will be the next one read. Equivalent of YY_ungetc().
  *  YY_EOF and '\0' are ignored.
  */
-void YYTokenizer::unget_char(int ch)
+void Tokenizer::unget_char(int ch)
 {
     if(ch == YY_EOF)
         return;
@@ -256,7 +256,7 @@ void YYTokenizer::unget_char(int ch)
 /**
  *  Skips the white spaces (' ', '\t', '\n', '\r', '\v', '\f'). Equivalent of YY_skip_spaces().
  */
-void YYTokenizer::skip_spaces()
+void Tokenizer::skip_spaces()
 {
     int ch;
     do ch = get_char();
@@ -269,7 +269,7 @@ void YYTokenizer::skip_spaces()
  *  Skips the text up to and including the character c (or up to the end of the input).
  *  Equivalent of YY_skip_to_char().
  */
-void YYTokenizer::skip_to_char(int c)
+void Tokenizer::skip_to_char(int c)
 {
     while(true)
     {
@@ -285,7 +285,7 @@ void YYTokenizer::skip_to_char(int c)
  *
  *  @return int     last character read (c or YY_EOF)
  */
-int YYTokenizer::read_to_char(int c)
+int Tokenizer::read_to_char(int c)
 {
     char ch = (char) c;
     return read_to_chars(std::string_view(&ch, 1));
@@ -297,7 +297,7 @@ int YYTokenizer::read_to_char(int c)
  *
  *  @return int     last character read (one of chars or YY_EOF)
  */
-int YYTokenizer::read_to_chars(std::string_view chars)
+int Tokenizer::read_to_chars(std::string_view chars)
 {
     // as in YY, chars stops at the first '\0'
     size_t nul = chars.find('\0');
@@ -316,7 +316,7 @@ int YYTokenizer::read_to_chars(std::string_view chars)
 }
 
 // Appends ch to m_text. The text is limited to YY_MAX_STRING_LG chars.
-void YYTokenizer::add_to_text(int ch)
+void Tokenizer::add_to_text(int ch)
 {
     if(m_text.size() >= YY_MAX_STRING_LG)
     {
@@ -329,7 +329,7 @@ void YYTokenizer::add_to_text(int ch)
 }
 
 // Reads a comment up to "*/" ("/*" already read)
-void YYTokenizer::read_comment()
+void Tokenizer::read_comment()
 {
     while(true)
     {
@@ -350,7 +350,7 @@ void YYTokenizer::read_comment()
 }
 
 // Reads a word (letters, digits and '_'). Returns its length.
-int YYTokenizer::read_word()
+int Tokenizer::read_word()
 {
     m_text.clear();
     text_overflow_msg = false;
@@ -368,7 +368,7 @@ int YYTokenizer::read_word()
 }
 
 // Reads a control char (^ already read): ^A-^Z, ^a-^z and ^[ (escape)
-int YYTokenizer::read_control()
+int Tokenizer::read_control()
 {
     int ch = get_char();
     if(ch == '[') return 033;
@@ -380,7 +380,7 @@ int YYTokenizer::read_control()
 }
 
 // Reads an escape sequence (\ already read): \n, \t..., \xHH, \dDDD and \OOO (octal)
-int YYTokenizer::read_escape()
+int Tokenizer::read_escape()
 {
     char buf[4] = { 0, 0, 0, 0 };
     int  res, mult;
@@ -451,7 +451,7 @@ int YYTokenizer::read_escape()
 }
 
 // Reads a letter between single quotes (first ' already read)
-void YYTokenizer::read_letter()
+void Tokenizer::read_letter()
 {
     int ch = get_char();
     if(ch == '\\')     ch = read_escape();
@@ -467,7 +467,7 @@ void YYTokenizer::read_letter()
 }
 
 // Reads a string up to the char quote (first quote already read)
-void YYTokenizer::read_string(int quote)
+void Tokenizer::read_string(int quote)
 {
     m_text.clear();
     text_overflow_msg = false;
@@ -485,7 +485,7 @@ void YYTokenizer::read_string(int quote)
 }
 
 // Reads an unsigned number. dbl is true if '.' has already been read (stored in m_text).
-int YYTokenizer::read_num(bool dbl)
+int Tokenizer::read_num(bool dbl)
 {
     bool ee = false;
 
@@ -553,7 +553,7 @@ int YYTokenizer::read_num(bool dbl)
 
 // $NAME: if NAME is defined, records its definition and returns 0.
 // Otherwise, records NAME (it will be read as the next token) and returns -1.
-int YYTokenizer::find_def()
+int Tokenizer::find_def()
 {
     if(read_word() == 0)
         return -1;
@@ -569,7 +569,7 @@ int YYTokenizer::find_def()
 }
 
 // #define NAME text (up to the end of the line)
-int YYTokenizer::define()
+int Tokenizer::define()
 {
     skip_spaces();
     if(read_word() == 0)
@@ -593,7 +593,7 @@ int YYTokenizer::define()
 }
 
 // #ifdef NAME (flag = true) or #ifndef NAME (flag = false)
-int YYTokenizer::ifdef(bool flag)
+int Tokenizer::ifdef(bool flag)
 {
     current().nb_if++;
     skip_spaces();
@@ -608,7 +608,7 @@ int YYTokenizer::ifdef(bool flag)
 }
 
 // Skips the text up to the #else or #endif of the current #ifdef level
-int YYTokenizer::find_end_else()
+int Tokenizer::find_end_else()
 {
     int& nb_if = current().nb_if;
     int nbif = nb_if - 1;
@@ -632,7 +632,7 @@ int YYTokenizer::find_end_else()
 }
 
 // #include "filename" or #include 'filename': filename is relative to the current file
-int YYTokenizer::include()
+int Tokenizer::include()
 {
     skip_spaces();
     int ch = get_char();
@@ -664,7 +664,7 @@ int YYTokenizer::include()
  *                  YY_COMMENT, YY_UNKNOWN (#else or #endif without #ifdef) or
  *                  YY_ERROR (unknown or incorrect directive)
  */
-int YYTokenizer::read()
+int Tokenizer::read()
 {
     if(reread)
     {
@@ -801,7 +801,7 @@ int YYTokenizer::read()
 }
 
 // Binary search of m_text in the keywords. Returns true if found (index in pos).
-bool YYTokenizer::find_keyword(size_t& pos) const
+bool Tokenizer::find_keyword(size_t& pos) const
 {
     auto it = std::lower_bound(keywords.begin(), keywords.end(), m_text,
                                [](const TokenKeyword& k, const std::string& txt) { return k.word < txt; });
@@ -812,7 +812,7 @@ bool YYTokenizer::find_keyword(size_t& pos) const
 }
 
 // Returns the def of the keyword m_text or -1
-int YYTokenizer::find_string()
+int Tokenizer::find_string()
 {
     size_t pos;
     return find_keyword(pos) ? keywords[pos].def : -1;
@@ -820,7 +820,7 @@ int YYTokenizer::find_string()
 
 // Returns the def of the operator m_text (1 char) or of the operator of 2 chars starting
 // with m_text, or -1. As in YY, the spaces between the 2 chars are skipped.
-int YYTokenizer::find_oper()
+int Tokenizer::find_oper()
 {
     size_t pos;
     if(!find_keyword(pos))
@@ -853,7 +853,7 @@ int YYTokenizer::find_oper()
  *
  *  @return int     def value of the keyword or type of the token (see read())
  */
-int YYTokenizer::lex()
+int Tokenizer::lex()
 {
     while(true)
     {
@@ -890,7 +890,7 @@ int YYTokenizer::lex()
 
 
 /* ======================================================================== *
- *                    YYTokenizer: reading IODE values                      *
+ *                    Tokenizer: reading IODE values                      *
  * ======================================================================== */
 
 /**
@@ -902,7 +902,7 @@ int YYTokenizer::lex()
  *
  *  @return                 double          value of the next token or IODE_NAN.
  */
-double YYTokenizer::read_real()
+double Tokenizer::read_real()
 {
     int minus = 1;
 
@@ -941,7 +941,7 @@ double YYTokenizer::read_real()
  *
  *  @return                 long            value of the next token or 0.
  */
-long YYTokenizer::read_long()
+long Tokenizer::read_long()
 {
     long minus = 1;
 
@@ -980,7 +980,7 @@ long YYTokenizer::read_long()
  *
  *  @return                 std::string     the string or "" if the token is not a string
  */
-std::string YYTokenizer::read_str()
+std::string Tokenizer::read_str()
 {
     if(lex() != YY_STRING)
         return "";
@@ -994,7 +994,7 @@ std::string YYTokenizer::read_str()
  *  @return                 std::shared_ptr<Period> the period or nullptr
  *  @throw std::invalid_argument if the text read is not a valid period (e.g. 2000X1)
  */
-std::shared_ptr<Period> YYTokenizer::read_per()
+std::shared_ptr<Period> Tokenizer::read_per()
 {
     // read the year
     if(lex() != YY_LONG)
@@ -1018,7 +1018,7 @@ std::shared_ptr<Period> YYTokenizer::read_per()
  *
  *  @return                 shared_ptr<Sample>      the sample or nullptr
  */
-std::shared_ptr<Sample> YYTokenizer::read_smpl()
+std::shared_ptr<Sample> Tokenizer::read_smpl()
 {
     std::shared_ptr<Period> one = read_per();
     if(!one)
@@ -1049,7 +1049,7 @@ std::shared_ptr<Sample> YYTokenizer::read_smpl()
  *
  *  @return                 int             1 for CENTER, 2 for RIGHT, 0 otherwise
  */
-int YYTokenizer::read_align()
+int Tokenizer::read_align()
 {
     switch(lex())
     {

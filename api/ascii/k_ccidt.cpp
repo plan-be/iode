@@ -44,7 +44,7 @@ bool KDBIdentities::load_asc(const std::string& filename)
     int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    std::unique_ptr<YYTokenizer> tok = open_ascii(trim_filename);
+    std::unique_ptr<Tokenizer> tok = open_ascii(trim_filename);
     if(!tok)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";
