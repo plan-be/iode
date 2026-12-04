@@ -60,7 +60,7 @@ enum EnumTokenType
 #undef YY_MEM
 #undef YY_STDIN
 
-enum YYInputType
+enum EnumInputType
 {
     YY_FILE         = 0,
     YY_MEM          = 1,
