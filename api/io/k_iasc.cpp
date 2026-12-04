@@ -42,7 +42,7 @@ int ImportObjsASCII::read_header(YYTokenizer& tok, Sample* smpl)
     if(tok.lex() != ASC_SMPL)  
         return -1;
 
-    std::shared_ptr<Sample> rsmpl = K_read_smpl(tok);
+    std::shared_ptr<Sample> rsmpl = tok.read_smpl();
     if(!rsmpl) 
         return -1;
 
@@ -74,7 +74,7 @@ int ImportObjsASCII::read_variable(YYTokenizer& tok, char* name, int dim, double
 
                 SCR_strlcpy((unsigned char*) name, (unsigned char*) tok.string_value().c_str(), 79); /* JMP 13-02-2013 */
                 name[80] = '\0';
-                for(i = 0; i < dim; i++) vector[i] = K_read_real(tok);
+                for(i = 0; i < dim; i++) vector[i] = tok.read_real();
                 return 0;
         }
     }

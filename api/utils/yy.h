@@ -164,6 +164,14 @@ public:
     int  read_to_char(int c);                          // YY_read_to_char()
     int  read_to_chars(std::string_view chars);        // YY_read_to_chars()
 
+    // --- IODE values (formerly the functions K_read_*()) ---
+    double                  read_real();    // double, long, "na", '/' or '.' (IODE_NAN)
+    long                    read_long();    // long (possibly preceded by '-' or '+') or 0
+    std::string             read_str();     // string or "" (check type() == YY_STRING)
+    std::shared_ptr<Period> read_per();     // period <long><char><long> or nullptr
+    std::shared_ptr<Sample> read_smpl();    // 2 periods or nullptr (kerror() called)
+    int                     read_align();   // LEFT (0), CENTER (1), RIGHT (2) or 0
+
     // --- last token read ---
     int                type() const { return m_type; }            // yy->yy_type
     const std::string& text() const { return m_text; }            // yy->yy_text
@@ -220,11 +228,4 @@ private:
 
 /* yy.cpp */
 
-// --- YYTokenizer versions ---
-double K_read_real(YYTokenizer& tok);
-long K_read_long(YYTokenizer& tok);
-std::string K_read_str(YYTokenizer& tok);
-std::shared_ptr<Period> K_read_per(YYTokenizer& tok);
-std::shared_ptr<Sample> K_read_smpl(YYTokenizer& tok);
-int K_read_align(YYTokenizer& tok);
 void write_def(FILE& fd, const std::vector<YYKeyword>& keywords, int def);

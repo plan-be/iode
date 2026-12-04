@@ -81,7 +81,7 @@ ag:
 
     if(tok.lex() == YY_WORD) {
         // tok.lex(); /* JMP 16-05-00 */
-        p = K_read_long(tok);
+        p = tok.read_long();
         val *= pow(10.0, (double) p);
     }
     else tok.unread();
@@ -94,8 +94,8 @@ int ImportObjsGEM::read_variable(YYTokenizer& tok, char* name, int dim, double* 
 
     if(GEM_cser == GEM_nser) {
         GEM_cser = 0;
-        GEM_nobs = K_read_long(tok);
-        GEM_nser = K_read_long(tok);
+        GEM_nobs = tok.read_long();
+        GEM_nser = tok.read_long();
 
         if(GEM_nser * GEM_nobs == 0)  return -1;
 

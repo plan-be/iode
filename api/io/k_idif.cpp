@@ -66,13 +66,13 @@ int dif_read_cell(YYTokenizer& tok, char** str, double* value)
     }
     else type = 1;
 
-    rtype = K_read_long(tok);
+    rtype = tok.read_long();
 
     switch(rtype) {
         case 0  :
             if(dif_skip_to(tok, DIF_COMMA) < 0) return -1;
             if(rtype == type)
-                *value = (double) K_read_real(tok);
+                *value = (double) tok.read_real();
             else {
                 tok.lex();
                 *str = (char*) SCR_stracpy((unsigned char*) tok.string_value().c_str());
@@ -83,10 +83,10 @@ int dif_read_cell(YYTokenizer& tok, char** str, double* value)
 
         case 1  :
             if(dif_skip_to(tok, DIF_COMMA) < 0) return -1;
-            K_read_long(tok);
+            tok.read_long();
         {
-            std::string cell = K_read_str(tok);
-            // K_read_str() returns "" if the token is not a string
+            std::string cell = tok.read_str();
+            // YYTokenizer::read_str() returns "" if the token is not a string
             if(tok.type() != YY_STRING) return -1;
             *str = (char*) SCR_stracpy((unsigned char*) cell.c_str());
             if(*str == NULL) return -1;

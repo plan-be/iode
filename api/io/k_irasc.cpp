@@ -37,7 +37,7 @@ int ImportObjsRevertASCII::read_header(YYTokenizer& tok, Sample* smpl)
     if(tok.lex() != ASC_SMPL) 
         return -1;
 
-    std::shared_ptr<Sample> rsmpl = K_read_smpl(tok);
+    std::shared_ptr<Sample> rsmpl = tok.read_smpl();
     if(!rsmpl) 
         return -1;
     
@@ -93,7 +93,7 @@ int ImportObjsRevertASCII::read_numerical_value(YYTokenizer& tok, char* name, in
         *shift = RASC_cy;
     }
     strcpy(name, RASC_toc[RASC_cv].c_str());
-    *value = K_read_real(tok);
+    *value = tok.read_real();
     RASC_cv ++;
 
     return 0;
