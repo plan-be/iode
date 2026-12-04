@@ -184,6 +184,8 @@ err:
         kdb.reset();
     }
     kerror(0, "%s : incorrect filter (%s : offending entry)", tok.error().c_str(), tok.string_value().c_str());
+    // closes the file taken from the tokenizer (TXT format)
+    impdef->close();
     SW_nfree(vector);
     return kdb;
 }

@@ -205,6 +205,10 @@ TEST_F(ImportTest, TXT)
     EXPECT_EQ(kdb_cmt->size(), 2);
     EXPECT_EQ(kdb_cmt->get_comment_utf8("A"), "engl text (c5x, c6y)");
     EXPECT_EQ(kdb_cmt->get_comment_utf8("B"), "other (a, b)");
+
+    // the input files are closed after the import: they can be removed
+    EXPECT_TRUE(std::filesystem::remove(str_output_test_dir + "import.txt"));
+    EXPECT_TRUE(std::filesystem::remove(str_output_test_dir + "import_cmt.txt"));
 }
 
 TEST_F(ImportTest, MissingFile)
