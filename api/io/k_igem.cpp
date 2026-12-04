@@ -35,7 +35,7 @@
 */
 
 
-int ImportObjsGEM::read_header(YYFILE* yy, Sample* smpl)
+int ImportObjsGEM::read_header(YYTokenizer& tok, Sample* smpl)
 {
     memcpy(&GEM_smpl, smpl, sizeof(Sample));
     GEM_freq = (GEM_smpl.start_period).periodicity;
@@ -49,62 +49,62 @@ int ImportObjsGEM::read_header(YYFILE* yy, Sample* smpl)
     return 0;
 }
 
-double ImportObjsGEM::GEM_read_real(YYFILE* yy)
+double ImportObjsGEM::GEM_read_real(YYTokenizer& tok)
 {
     double    val;
     int     minus = 1, p = 0;
 
 ag:
-    switch(YY_lex(yy)) {
+    switch(tok.lex()) {
         case YY_DOUBLE :
-            val = minus * yy->yy_double;
+            val = minus * tok.double_value();
             break;
         case YY_LONG   :
-            val = minus * yy->yy_long;
+            val = minus * tok.long_value();
             break;
         case YY_SPECIAL:
-            if(yy->yy_text[0] == '-') {
+            if(tok.text().c_str()[0] == '-') {
                 minus = -1;
                 goto ag;
             }
-            YY_unread(yy);
+            tok.unread();
             return IODE_NAN;
 
         case YY_WORD   :
-            if(strcmp("na", (char*) yy->yy_text) != 0)
-                YY_unread(yy);
+            if(strcmp("na", tok.string_value().c_str()) != 0)
+                tok.unread();
             return IODE_NAN;
         default :
-            YY_unread(yy);
+            tok.unread();
             return IODE_NAN;
     }
 
-    if(YY_lex(yy) == YY_WORD) {
-        // YY_lex(yy); /* JMP 16-05-00 */
-        p = K_read_long(*yy);
+    if(tok.lex() == YY_WORD) {
+        // tok.lex(); /* JMP 16-05-00 */
+        p = K_read_long(tok);
         val *= pow(10.0, (double) p);
     }
-    else YY_unread(yy);
+    else tok.unread();
     return(val);
 }
 
-int ImportObjsGEM::read_variable(YYFILE* yy, char* name, int dim, double* vector)
+int ImportObjsGEM::read_variable(YYTokenizer& tok, char* name, int dim, double* vector)
 {
     int     i, from;
 
     if(GEM_cser == GEM_nser) {
         GEM_cser = 0;
-        GEM_nobs = K_read_long(*yy);
-        GEM_nser = K_read_long(*yy);
+        GEM_nobs = K_read_long(tok);
+        GEM_nser = K_read_long(tok);
 
         if(GEM_nser * GEM_nobs == 0)  return -1;
 
         if(GEM_mat) SCR_free(GEM_mat);
         GEM_mat = (double *) SCR_malloc(GEM_nser * GEM_nobs * sizeof(double));
 
-        GEM_readrubr(yy);
-        YY_skip_to_eol(yy);
-        for(i = 0; i < GEM_nobs * GEM_nser; i++) GEM_mat[i] = GEM_read_real(yy);
+        GEM_readrubr(tok);
+        tok.skip_to_eol();
+        for(i = 0; i < GEM_nobs * GEM_nser; i++) GEM_mat[i] = GEM_read_real(tok);
     }
 
     GEM_name(name);
@@ -125,10 +125,10 @@ int ImportObjsGEM::close()
     return 0;
 }
 
-int ImportObjsGEM::GEM_readrubr(YYFILE* yy)
+int ImportObjsGEM::GEM_readrubr(YYTokenizer& tok)
 {
-    YY_lex(yy);
-    strcpy(GEM_rubr, (char*) yy->yy_text);
+    tok.lex();
+    strcpy(GEM_rubr, tok.string_value().c_str());
     return 0;
 }
 

@@ -271,65 +271,56 @@ TEST_F(YYTest, CompareWithScr4Files)
     }
 }
 
-TEST_F(YYTest, CompareReadFunctionsWithScr4)
+TEST_F(YYTest, ReadFunctions)
 {
+    // expected values: results of the scr4 YYFILE versions of the K_read_*() functions
+    // (removed when the last caller was migrated to YYTokenizer)
     std::string input = "1.5 -2 na / . 12 -x abc +7 \"str\" 3 LEFT RIGHT CENTER other "
                         "2000Y1 2010Y1 2000Q1 2001Q4 2010Y1 2000Y1 1999 Y1";
 
-    YYFILE* yy;
-    std::unique_ptr<YYTokenizer> tok;
-    open_both(input, YY_MEM, true, true, true, yy, tok);
+    YYTokenizer tok(input, YY_MEM, TEST_KEYWORDS);
+    tok.set_case_sensitive(true);
 
-    EXPECT_DOUBLE_EQ(K_read_real(*tok), K_read_real(*yy));   // 1.5
-    EXPECT_DOUBLE_EQ(K_read_real(*tok), K_read_real(*yy));   // -2
-    EXPECT_EQ(K_read_real(*tok), K_read_real(*yy));          // na
-    EXPECT_EQ(K_read_real(*tok), K_read_real(*yy));          // /
-    EXPECT_EQ(K_read_real(*tok), K_read_real(*yy));          // .
-    EXPECT_EQ(K_read_long(*tok), K_read_long(*yy));          // 12
-    EXPECT_EQ(K_read_long(*tok), K_read_long(*yy));          // -x -> 0 (x unread)
-    EXPECT_EQ(K_read_real(*tok), K_read_real(*yy));          // x -> NaN, unread
-    EXPECT_EQ(state(*tok, tok->lex()), state(yy, YY_lex(yy)));  // x
-    EXPECT_EQ(K_read_long(*tok), K_read_long(*yy));          // abc -> 0, unread
-    EXPECT_EQ(state(*tok, tok->lex()), state(yy, YY_lex(yy)));  // abc
-    EXPECT_EQ(K_read_long(*tok), K_read_long(*yy));          // +7
+    EXPECT_DOUBLE_EQ(K_read_real(tok), 1.5);
+    EXPECT_DOUBLE_EQ(K_read_real(tok), -2.0);
+    EXPECT_EQ(K_read_real(tok), IODE_NAN);                  // na
+    EXPECT_EQ(K_read_real(tok), IODE_NAN);                  // / (not unread)
+    EXPECT_EQ(K_read_real(tok), IODE_NAN);                  // . (not unread)
+    EXPECT_EQ(K_read_long(tok), 12);
+    EXPECT_EQ(K_read_long(tok), 0);                         // -x -> 0 (x unread)
+    EXPECT_EQ(K_read_real(tok), IODE_NAN);                  // x -> NaN, unread
+    EXPECT_EQ(tok.lex(), YY_WORD);
+    EXPECT_EQ(tok.text(), "x");
+    EXPECT_EQ(K_read_long(tok), 0);                         // abc -> 0, unread
+    EXPECT_EQ(tok.lex(), YY_WORD);
+    EXPECT_EQ(tok.text(), "abc");
+    EXPECT_EQ(K_read_long(tok), 7);                         // +7
 
-    std::string yy_str = K_read_str(*yy);
-    std::string str = K_read_str(*tok);
-    EXPECT_EQ(yy->yy_type, YY_STRING);
-    EXPECT_EQ(tok->type(), YY_STRING);
-    EXPECT_EQ(str, yy_str);
+    EXPECT_EQ(K_read_str(tok), "str");
+    EXPECT_EQ(tok.type(), YY_STRING);
     // not a string: "" (the token is not unread)
-    EXPECT_EQ(K_read_str(*yy), "");
-    EXPECT_NE(yy->yy_type, YY_STRING);
-    EXPECT_EQ(K_read_str(*tok), "");
-    EXPECT_NE(tok->type(), YY_STRING);
+    EXPECT_EQ(K_read_str(tok), "");
+    EXPECT_NE(tok.type(), YY_STRING);
 
-    EXPECT_EQ(K_read_align(*tok), K_read_align(*yy));        // LEFT
-    EXPECT_EQ(K_read_align(*tok), K_read_align(*yy));        // RIGHT
-    EXPECT_EQ(K_read_align(*tok), K_read_align(*yy));        // CENTER
-    EXPECT_EQ(K_read_align(*tok), K_read_align(*yy));        // other -> 0, unread
-    EXPECT_EQ(state(*tok, tok->lex()), state(yy, YY_lex(yy)));  // other
+    EXPECT_EQ(K_read_align(tok), 0);                        // LEFT
+    EXPECT_EQ(K_read_align(tok), 2);                        // RIGHT
+    EXPECT_EQ(K_read_align(tok), 1);                        // CENTER
+    EXPECT_EQ(K_read_align(tok), 0);                        // other -> 0, unread
+    EXPECT_EQ(tok.lex(), YY_WORD);
+    EXPECT_EQ(tok.text(), "other");
 
-    std::shared_ptr<Sample> smpl_yy = K_read_smpl(*yy);
-    std::shared_ptr<Sample> smpl = K_read_smpl(*tok);
-    ASSERT_NE(smpl_yy, nullptr);
+    std::shared_ptr<Sample> smpl = K_read_smpl(tok);
     ASSERT_NE(smpl, nullptr);
-    EXPECT_EQ(smpl->to_string(), smpl_yy->to_string());
     EXPECT_EQ(smpl->to_string(), "2000Y1:2010Y1");
 
-    smpl_yy = K_read_smpl(*yy);
-    smpl = K_read_smpl(*tok);
-    EXPECT_EQ(smpl->to_string(), smpl_yy->to_string());
+    smpl = K_read_smpl(tok);
+    ASSERT_NE(smpl, nullptr);
     EXPECT_EQ(smpl->to_string(), "2000Q1:2001Q4");
 
     // second period before the first one
-    EXPECT_EQ(K_read_smpl(*yy), nullptr);
-    EXPECT_EQ(K_read_smpl(*tok), nullptr);
+    EXPECT_EQ(K_read_smpl(tok), nullptr);
     // the periodicity must follow the year
-    EXPECT_EQ(K_read_smpl(*yy), nullptr);
-    EXPECT_EQ(K_read_smpl(*tok), nullptr);
-
-    YY_close(yy);
+    EXPECT_EQ(K_read_smpl(tok), nullptr);
 }
 
 TEST_F(YYTest, Tokens)

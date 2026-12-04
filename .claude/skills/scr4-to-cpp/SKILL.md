@@ -226,7 +226,8 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 | `yy->yy_text`, `yy->yy_long`, `yy->yy_double`, `yy->yy_type` | `tok.text()`, `tok.long_value()`, `tok.double_value()`, `tok.type()` | `text()` may contain a `'\0'` (e.g. `"\000"` escape) where YY's C string stopped: use `tok.string_value()` (text up to its first `'\0'`) to keep the exact behaviour. |
 | `yy->yy_text[K_MAX_NAME] = 0; strcpy(name, yy->yy_text);` | `std::string name = tok.object_name();` | Same as `string_value()`, truncated to `K_MAX_NAME` chars (or to the length given as argument). |
 | `YY_error(yy)` | `tok.error()` | `std::string`, no 80-chars limit. |
-| `K_read_real/long/smpl/align(YYFILE*)` | same names with a `YYTokenizer&` | |
+| `K_read_real/long/smpl/align(YYFILE*)` | same names with a `YYTokenizer&` | The `YYFILE` versions were removed. |
+| `yy->yy_fd` (file read directly, e.g. with `fgets()`) | `tok.file()` | `nullptr` for a `YY_MEM` or `YY_STDIN` input. The tokenizer does not read ahead: do not mix direct reads with the tokenizer functions. |
 | `char* K_read_str(YYFILE*)` | `std::string K_read_str(YYTokenizer&)` | `NULL` -> `""`. To distinguish an empty string token from a token that is not a string, check `tok.type() == YY_STRING` after the call. |
 | `Period* K_read_per(YYFILE*)` | `std::shared_ptr<Period> K_read_per(YYTokenizer&)` | `NULL` -> `nullptr`. |
 | `char* K_wrap(char*, int)` | `wrap_text(const std::string&, int)` (utils.h) | `K_wrap()` was removed. Returns the text unchanged if it contains a `'\n'`. |
@@ -243,10 +244,16 @@ Behaviours kept from YY (check them when migrating a caller):
 - texts longer than `YY_MAX_STRING_LG` (40000) chars are truncated (YY left `yy_text` without
   its `'\0'`: do not compare YY and `YYTokenizer` texts beyond that limit).
 
-The `YYFILE*` versions of the `K_read_*()` functions are kept until all their callers
-(`api/io`, `api/gsample`, `api/lec`, `api/report/undoc`) are migrated. `api/ascii` is
-migrated: see `open_ascii()` in `api/ascii/ascii.h`. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected: migrate a
-whole module (the function that opens the stream and every function receiving it) in one step.
+`api/ascii` (see `open_ascii()` in `api/ascii/ascii.h`) and `api/io` (the import functions:
+`IMP_InterpretVar()` opens the tokenizer, `ImportVarFromFile::imp_keys` is a
+`std::vector<YYKeyword>`) are migrated. `api/gsample`, `api/lec` and `api/report/undoc` still
+use the scr4 YY functions. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected:
+migrate a whole module (the function that opens the stream and every function receiving it) in
+one step.
+
+The scr4 YY functions set `YY_CASE_SENSITIVE` globally, so a module could rely on the value
+set by **another** function (e.g. `IMP_InterpretCmt()` set it before the comment readers opened
+their files). With `YYTokenizer`, call `set_case_sensitive()` on every tokenizer that needs it.
 
 Give each module **its own keyword list**. YY callers often shared one `YYKEYS` table (e.g.
 the tables keywords were also used to read the variables files): every keyword of the list is

@@ -23,8 +23,7 @@
  *  import procedure for each specific input format. It is defined in iode.h.
  *       
  *     typedef struct _impdef_ {
- *         YYKEYS  *imp_keys;          // Table of keywords (see YY group of functions in scr4 libs)
- *         int     imp_dim;            // Nb of keys in imp_keys 
+ *         std::vector<YYKeyword> imp_keys;  // keywords recognized by YYTokenizer::lex()
  *         int     (*read_header)();     // Pointer to the fn to open the input file and to read its header
  *         int     (*read_variable)();    // Pointer to the fn to read full variable (i.e. a name + a series of values)
  *         int     (*read_numerical_value)();   // Pointer to the fn to read a single numerical value (a double)
@@ -56,11 +55,6 @@
 #include "api/io/import.h"
 
 
-static int compare(const void *a, const void *b)
-{
-    return YY_strcmp((char*) a, (char*) b);
-}
-
 /**
  *  Interprets an ASCII file containing VAR definitions and returns a new allocated KDB of vars (or NULL on error). 
  *  The format is implicitly defined by the ImportFromFile struct that contains a group of function 
@@ -75,38 +69,29 @@ static int compare(const void *a, const void *b)
 KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impdef, char* rulefile, char* vecfile, Sample* smpl)
 {
     bool    found;
-    int     i, nb, size, shift = 0, cmpt = 0, rc;
+    int     i, nb, shift = 0, cmpt = 0, rc;
     char    iname[256];
     ONAME   oname;
     double  *vector = NULL, value;
-    YYFILE  *yy;
     std::string var_name;
     KDBVariablesPtr kdb = nullptr;
 
     if(!smpl)
         return kdb;
 
-    if(IMP_readrule(rulefile) < 0) 
+    if(IMP_readrule(rulefile) < 0)
         return kdb;
 
-    YY_CASE_SENSITIVE = 1;
-    if(impdef->imp_keys != NULL) 
-    {
-        size = impdef->imp_dim;
-        qsort(impdef->imp_keys, size, sizeof(YYKEYS), compare);
-    }
-    else 
-        size = 0;
-
     SCR_strip((unsigned char*) vecfile);
-    yy = YY_open(vecfile, impdef->imp_keys, size, YY_FILE);
-    if(yy == 0) 
+    YYTokenizer tok(vecfile, YY_FILE, impdef->imp_keys);
+    if(!tok.is_open())
     {
         kerror(0,"Cannot open '%s'", vecfile);
         return kdb;
     }
+    tok.set_case_sensitive(true);
 
-    rc = impdef->read_header(yy, smpl);
+    rc = impdef->read_header(tok, smpl);
     if(!smpl || rc < 0) 
         goto err;
 
@@ -124,7 +109,7 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
             for(i = 0; i < nb; i++) 
                 vector[i] = IODE_NAN;
 
-            rc = impdef->read_variable(yy, iname, nb, vector);
+            rc = impdef->read_variable(tok, iname, nb, vector);
             if(rc < 0) 
                 break;
 
@@ -148,7 +133,7 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
     {
         while(1) 
         {
-            rc = impdef->read_numerical_value(yy, iname, &shift, &value);
+            rc = impdef->read_numerical_value(tok, iname, &shift, &value);
             if(rc < 0) 
                 break;
 
@@ -174,7 +159,6 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
                 {
                     kdb->clear();
                     kdb.reset();
-                    YY_close(yy);
                     SW_nfree(vector);
                     throw std::runtime_error("Unable to create '" + var_name + "':\n" + 
                           std::string(e.what()));
@@ -189,7 +173,6 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
     if(rc < 0) 
         goto err;
 
-    YY_close(yy);
     SW_nfree(vector);
     return kdb;
 
@@ -200,8 +183,7 @@ err:
         kdb->clear();
         kdb.reset();
     }
-    kerror(0, "%s : incorrect filter (%s : offending entry)", YY_error(yy), yy->yy_text);
-    YY_close(yy);
+    kerror(0, "%s : incorrect filter (%s : offending entry)", tok.error().c_str(), tok.string_value().c_str());
     SW_nfree(vector);
     return kdb;
 }
@@ -220,24 +202,16 @@ err:
  */
 KDBCommentsPtr IMP_InterpretCmt(const std::unique_ptr<ImportCmtFromFile>& impdef, char* rulefile, char* cfile, int lang)
 {
-    int          size, cmpt = 0, rc;
+    int          cmpt = 0, rc;
     char         iname[256], *cmt = NULL;
     ONAME        oname;
     std::string  cmt_name;
     KDBCommentsPtr kdb = nullptr;
 
-    if(IMP_readrule(rulefile) < 0) 
+    if(IMP_readrule(rulefile) < 0)
         return kdb;
 
-    YY_CASE_SENSITIVE = 1;
-    if(impdef->imp_keys != NULL) 
-    {
-        size = impdef->imp_dim;
-        qsort(impdef->imp_keys, size, sizeof(YYKEYS), compare);
-    }
-    else 
-        size = 0;
-
+    // read_header() opens the input file (case sensitive tokenizer for the ASCII, BST and PRN formats)
     rc = impdef->read_header(cfile, lang);
     if(rc < 0) 
         return kdb;
