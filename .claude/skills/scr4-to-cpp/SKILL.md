@@ -216,7 +216,7 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
 | `YYFILE* yy = YY_open(name, table, size, type)` | `Tokenizer tok(name, type, keywords);` | `type`: `YY_FILE`, `YY_MEM` (the text is copied) or `YY_STDIN`. A missing file gives `tok.is_open() == false` (YY: `NULL`). An invalid type throws `std::invalid_argument`. |
-| `YYKEYS table[]` + `qsort(...)` | `std::vector<TokenKeyword>` or `yykeys_to_keywords(table, size)` | The keywords no longer need to be sorted by the caller. |
+| `YYKEYS table[]` + `qsort(...)` | `std::vector<TokenKeyword>` | The keywords no longer need to be sorted by the caller. |
 | `YY_close(yy)` | destructor | |
 | `YY_CASE_SENSITIVE = 1` | `tok.set_case_sensitive(true)` | Per tokenizer (YY: global). Default `false`: `lex()` converts the words to uppercase, CP850 accented letters included. |
 | `YY_COMMENT2 = 0` | `tok.set_double_slash_comments(false)` | Per tokenizer (YY: global). |

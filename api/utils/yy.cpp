@@ -8,7 +8,6 @@
  * read_per(), read_smpl() and read_align() replace the functions K_read_*().
  */
 #include "api/iode_scr4.h"
-#include "scr4/yy/s_yy.h"     // YYKEYS (yykeys_to_keywords())
 
 #include "api/pch.h"
 #include "api/k_super.h"
@@ -26,23 +25,6 @@
 /* ======================================================================== *
  *                              Tokenizer                                 *
  * ======================================================================== */
-
-/**
- *  Converts a scr4 table of YYKEYS into a vector of TokenKeyword.
- *
- *  @param [in] table   const YYKEYS*   table of keywords (may be NULL if size is 0)
- *  @param [in] size    int             number of keywords in table
- *  @return             vector of TokenKeyword
- */
-std::vector<TokenKeyword> yykeys_to_keywords(const YYKEYS* table, int size)
-{
-    std::vector<TokenKeyword> keywords;
-    if(table == nullptr)
-        return keywords;
-    for(int i = 0; i < size; i++)
-        keywords.push_back({ std::string((const char*) table[i].yk_word), (int) table[i].yk_def });
-    return keywords;
-}
 
 // same set of white spaces as SCR_is_space()
 static bool yy_is_space(int ch)
