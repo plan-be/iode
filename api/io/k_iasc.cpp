@@ -24,7 +24,7 @@
  *      int read_comment(char* name, char** cmt)                            Reads one comment on the open tokenizer.
  */
 #include "api/k_super.h"
-#include "api/utils/yy.h"
+#include "api/utils/tokenizer.h"
 #include "api/time/period.h"
 #include "api/time/sample.h"
 #include "api/io/import.h"

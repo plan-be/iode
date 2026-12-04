@@ -228,6 +228,6 @@ private:
 };
 
 
-/* yy.cpp */
+/* tokenizer.cpp */
 
 void write_def(FILE& fd, const std::vector<TokenKeyword>& keywords, int def);

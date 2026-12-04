@@ -212,7 +212,7 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 The scr4 YY lexer is no longer part of the build: every caller of `api/` uses `Tokenizer` and
 `scr4/scr4.h` no longer includes `s_yy.h`. The table below is kept to read old code.
 
-`Tokenizer` ([api/utils/yy.h](../../../api/utils/yy.h)) replaces the `YYFILE` stream and the
+`Tokenizer` ([api/utils/tokenizer.h](../../../api/utils/tokenizer.h)) replaces the `YYFILE` stream and the
 `YY_*` functions. It gives the same tokens, texts, values and error positions as YY (this was
 checked by comparison tests running both on the same inputs, removed once every caller of `api/`
 was migrated). Its constants have the prefix `TOKEN_` instead of `YY_` (same values):

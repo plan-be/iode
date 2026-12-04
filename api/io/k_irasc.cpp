@@ -18,7 +18,7 @@
  *      int read_variable(Tokenizer& tok, char* name, int* shift, double* value) Reads one value in an ASCII variable file format. 
  *      int close()                                                      Frees the allocated vars during the rotated ASCII file import session.
  */
-#include "api/utils/yy.h"
+#include "api/utils/tokenizer.h"
 #include "api/time/period.h"
 #include "api/time/sample.h"
 #include "api/io/import.h"

@@ -10,7 +10,7 @@
 #include "api/pch.h"
 #include "api/k_super.h"
 #include "api/objs/tables.h"
-#include "api/utils/yy.h"
+#include "api/utils/tokenizer.h"
 
 #include <algorithm>
 #include <charconv>
