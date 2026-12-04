@@ -41,18 +41,11 @@
  */
 bool KDBIdentities::load_asc(const std::string& filename)
 {
-    int     cmpt = 0;
-    YYFILE  *yy;
-    ONAME   name;
-
-    /* INIT YY READ */
-    YY_CASE_SENSITIVE = 1;
+    int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    char* c_filename = (char*) trim_filename.c_str();
-    yy = YY_open(c_filename, 0L, 0,
-                 (!K_ISFILE(c_filename)) ? YY_STDIN : YY_FILE);
-    if(yy == 0)
+    std::unique_ptr<YYTokenizer> yy = ascii_open(trim_filename);
+    if(!yy)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";
         kwarning(error_msg.c_str());
@@ -62,12 +55,10 @@ bool KDBIdentities::load_asc(const std::string& filename)
     clear();  /* clear current KDB */
 
     /* READ FILE */
-    char* c_lec = NULL;
-    std::string lec;
     this->set_fullpath(trim_filename);
     while(1) 
     {
-        switch(YY_lex(yy)) 
+        switch(yy->lex()) 
         {
             case YY_EOF :
             {
@@ -76,24 +67,21 @@ bool KDBIdentities::load_asc(const std::string& filename)
                     std::string asc_filename = set_file_extension(trim_filename, ASCII_IDENTITIES);
                     this->set_fullpath(asc_filename); // JMP 03/12/2022
                 }
-                YY_close(yy);
                 return true;
             }
             case YY_WORD :
             {
-                yy->yy_text[K_MAX_NAME] = 0;
-                strcpy(name, (char*) yy->yy_text);
-                if(YY_lex(yy) != YY_STRING) 
+                std::string name = ascii_object_name(*yy);
+                if(yy->lex() != YY_STRING) 
                 {
-                    kwarning("%s : identity not defined", YY_error(yy));
+                    kwarning("%s : identity not defined", yy->error().c_str());
                     break;
                 }
-                c_lec = K_wrap((char*) yy->yy_text, 60);
-                lec = std::string(c_lec);
+                std::string lec = K_wrap(ascii_string(*yy), 60);
                 std::string key = this->to_key(name);
                 try
                 {
-                    kmsg("Reading object %d : %s", cmpt+1, (char*) key.c_str());
+                    kmsg("Reading object %d : %s", cmpt+1, key.c_str());
                     std::shared_ptr<Identity> idt_ptr = std::make_shared<Identity>(lec);
                     this->add_obj_ptr(key, idt_ptr);
                     cmpt++;
@@ -102,11 +90,10 @@ bool KDBIdentities::load_asc(const std::string& filename)
                 {
                     error_manager.append_error(std::string(e.what()));
                 }
-                SW_nfree(c_lec);
                 break;
             }
             default :
-                kwarning("Incorrect entry : %s", YY_error(yy));
+                kwarning("Incorrect entry : %s", yy->error().c_str());
                 break;
         }
     }

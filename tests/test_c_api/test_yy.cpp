@@ -522,9 +522,4 @@ TEST_F(YYTest, Wrap)
     EXPECT_EQ(K_wrap(std::string("AAAA+BBBB+CCCC"), 6), "AAAA+\nBBBB+\nCCCC");
     // a text containing \n is not modified
     EXPECT_EQ(K_wrap(std::string("AAAA+BBBB\n+CCCC"), 6), "AAAA+BBBB\n+CCCC");
-
-    char* res = K_wrap((char*) "AAAA+BBBB+CCCC", 6);
-    EXPECT_EQ(std::string(res), "AAAA+\nBBBB+\nCCCC");
-    SCR_free(res);
-    EXPECT_EQ(K_wrap((char*) NULL, 6), nullptr);
 }

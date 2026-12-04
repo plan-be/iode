@@ -19,18 +19,18 @@ int   KDBVariables::CSV_NBDEC = 15;
  *  The series is read until the next token is neither a number nor the token "na" (not a number).
  *  The missing values till the end of the sample are fixed to na.
  *  
- *  @param [in, out] kdb    KDB*    KDB of vars
- *  @param [in, out] yy     YY*     open stream 
- *  @param [in]      name   char*   name of the variable that will be read .
- *  @return                 int     0 on success, -1 if the var <name> cannot be created.
- *  
+ *  @param [in, out] kdb    KDBVariables&   KDB of vars
+ *  @param [in, out] yy     YYTokenizer&    open stream
+ *  @param [in]      name   std::string     name of the variable that will be read .
+ *  @return                 int             0 on success, -1 if the var <name> cannot be created.
+ *
  */
-static int read_vec(KDBVariables& kdb, YYFILE* yy, char* name)
+static int read_vec(KDBVariables& kdb, YYTokenizer& yy, const std::string& name)
 {
     std::shared_ptr<Sample> smpl = kdb.get_sample();
-    if(!smpl) 
+    if(!smpl)
     {
-        kerror(0, "%s : undefined sample", YY_error(yy));
+        kerror(0, "%s : undefined sample", yy.error().c_str());
         return -1;
     }
     int nb_periods = smpl->nb_periods;
@@ -43,23 +43,22 @@ static int read_vec(KDBVariables& kdb, YYFILE* yy, char* name)
         var_ptr->push_back(K_read_real(yy));
 
     /* CONTINUE READING UNTIL END OF VALUES */
-    int keyw;
-    while(1) 
+    while(1)
     {
-        keyw = YY_lex(yy);
-        if((keyw == YY_WORD && strcmp((char*) yy->yy_text, "na")) || keyw == YY_EOF) 
+        int keyw = yy.lex();
+        if((keyw == YY_WORD && ascii_string(yy) != "na") || keyw == YY_EOF)
             break;
     }
-    YY_unread(yy);
+    yy.unread();
 
     std::string key = kdb.to_key(name);
     try
     {
         kdb.add_obj_ptr(key, var_ptr);
     }
-    catch(const std::exception&) 
+    catch(const std::exception&)
     {
-        kerror(0, "%s : unable to create %s", YY_error(yy), (char*) key.c_str());
+        kerror(0, "%s : unable to create %s", yy.error().c_str(), key.c_str());
         return -1;
     }
 
@@ -75,10 +74,10 @@ static int read_vec(KDBVariables& kdb, YYFILE* yy, char* name)
  *  
  *  @see http://www.xon.be/scr4/libs1/libs157.htm for more information on YY.
  *    
- *  @param [in, out]    yy         YY*     YY stream to read data from
- *  @param [in]         ask        int     see load_asc_type_ask() 
+ *  @param [in, out]    yy         YYTokenizer&    stream to read data from
+ *  @param [in]         ask        int             see load_asc_type_ask()
  */
-static bool load_yy(KDBVariables& kdb, YYFILE* yy, int ask)
+static bool load_yy(KDBVariables& kdb, YYTokenizer& yy, int ask)
 {
     kdb.clear();
 
@@ -87,17 +86,17 @@ static bool load_yy(KDBVariables& kdb, YYFILE* yy, int ask)
     //    - if ask == 1: the user must provide the sample via a call to kas->sample
     //    - else:        the function returns NULL
     std::shared_ptr<Sample> smpl = nullptr;
-    if(YY_lex(yy) != SMPL) 
+    if(yy.lex() != SMPL)
     {
-        if(!ask) 
+        if(!ask)
         {
-            kwarning("%s Expected sample definition", YY_error(yy));
+            kwarning("%s Expected sample definition", yy.error().c_str());
             kdb.clear();
             return false;
         }
-        else 
+        else
         {
-            YY_unread(yy);
+            yy.unread();
             smpl = kasksmpl();
         }
     }
@@ -113,30 +112,28 @@ static bool load_yy(KDBVariables& kdb, YYFILE* yy, int ask)
     kdb.set_sample(*smpl);
 
     int cmpt = 0;
-    ONAME name;
-    while(1) 
+    while(1)
     {
-        switch(YY_lex(yy)) 
+        switch(yy.lex())
         {
             case YY_EOF :
                 return true;
             case YY_WORD :
             {
-                if(smpl->nb_periods == 0) 
+                if(smpl->nb_periods == 0)
                 {
-                    kwarning("%s : undefined sample", YY_error(yy));
+                    kwarning("%s : undefined sample", yy.error().c_str());
                     kdb.clear();
                     return false;
                 }
-                yy->yy_text[K_MAX_NAME] = 0;
-                strcpy(name, (char*) yy->yy_text);
-                kmsg("Reading object %d : %s", cmpt+1, name);
+                std::string name = ascii_object_name(yy);
+                kmsg("Reading object %d : %s", cmpt+1, name.c_str());
                 if(read_vec(kdb, yy, name) == 0)
                     cmpt++;
                 break;
             }
             default :
-                kwarning("Incorrect entry : %s", YY_error(yy));
+                kwarning("Incorrect entry : %s", yy.error().c_str());
                 break;
         }
     }
@@ -156,41 +153,21 @@ static bool load_yy(KDBVariables& kdb, YYFILE* yy, int ask)
  */
 bool KDBVariables::load_asc_type_ask(const std::string& file_or_string, int type, int ask)
 {
-    static  int sorted;
-    YYFILE  *yy;
-    int		yytype;
-
-    char* c_filename = (char*) file_or_string.c_str();
-    if(type == 0) 
-    {
-        yytype = (!K_ISFILE(c_filename)) ? YY_STDIN : YY_FILE;
-    }
+    int yytype;
+    if(type == 0)
+        yytype = K_ISFILE(file_or_string.c_str()) ? YY_FILE : YY_STDIN;
     else
         yytype = YY_MEM;
 
-    /* INIT YY READ */
-    YY_CASE_SENSITIVE = 1;
-
-    if(sorted == 0) 
+    YYTokenizer yy(file_or_string, yytype, VARIABLE_KEYWORDS);
+    if(!yy.is_open())
     {
-        qsort(TABLE, sizeof(TABLE) / sizeof(YYKEYS), sizeof(YYKEYS), ascii_compare);
-        sorted = 1;
-    }
-
-    yy = YY_open(c_filename, TABLE, sizeof(TABLE) / sizeof(YYKEYS), yytype);
-
-    if(yy == 0) 
-    {
-        if(!type) 
-            kwarning("Cannot open '%s'", file_or_string);
-        else      
-            kwarning("Cannot open string");
+        kwarning("Cannot open '%s'", file_or_string.c_str());
         return false;
     }
+    yy.set_case_sensitive(true);
 
-    bool success = load_yy(*this, yy, ask);
-    YY_close(yy);
-    return success;
+    return load_yy(*this, yy, ask);
 }
 
 /**

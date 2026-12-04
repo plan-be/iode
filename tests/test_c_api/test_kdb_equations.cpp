@@ -26,6 +26,38 @@ TEST_F(KDBEquationsTest, Load)
     EXPECT_EQ(kdb_ptr->size(), 274);
 }
 
+TEST_F(KDBEquationsTest, LoadAsciiMissingString)
+{
+    std::string filename = str_output_test_dir + "missing_string.ae";
+    auto kdb_ptr = KDBEquations::Create(false);
+
+    // a keyword BLOCK, COMMENT or INSTRUMENTS without string (crashed before)
+    for(const std::string& keyword : { "BLOCK", "COMMENT", "INSTRUMENTS" })
+    {
+        {
+            std::ofstream out(filename);
+            out << "ACAF {\n  \"ACAF := 1\"\n  " << keyword << "\n}\n";
+        }
+        EXPECT_FALSE(kdb_ptr->load_asc(filename)) << keyword;
+    }
+
+    // missing LEC string
+    {
+        std::ofstream out(filename);
+        out << "ACAF { BLOCK \"ACAF\" }\n";
+    }
+    EXPECT_FALSE(kdb_ptr->load_asc(filename));
+
+    // valid file
+    {
+        std::ofstream out(filename);
+        out << "ACAF {\n  \"ACAF := 1\"\n  BLOCK \"ACAF\"\n  COMMENT \"comment\"\n}\n";
+    }
+    EXPECT_TRUE(kdb_ptr->load_asc(filename));
+    EXPECT_EQ(kdb_ptr->size(), 1);
+    EXPECT_EQ(kdb_ptr->get_lec_utf8("ACAF"), "ACAF := 1");
+}
+
 TEST_F(KDBEquationsTest, Subset)
 {
     std::string pattern = "A*";

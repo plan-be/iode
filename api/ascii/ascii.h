@@ -1,7 +1,4 @@
 #pragma once
-#include "api/iode_scr4.h"
-#include "scr4/yy/s_yy.h"
-
 #include "api/pch.h"
 #include "api/time/period.h"
 #include "api/time/sample.h"
@@ -18,63 +15,92 @@
 
 /*---------------- FUNCS ------------------ */
 
-inline int ascii_compare(const void* a, const void* b)
+/**
+ *  Opens an IODE ascii file for reading with a case sensitive YYTokenizer. 
+ *  If filename is empty or starts with '-', the standard input is read.
+ *  
+ *  @param [in] filename    const std::string&          name of the file (already trimmed)
+ *  @param [in] keywords    std::vector<YYKeyword>      keywords recognized by lex()
+ *  @return                 std::unique_ptr<YYTokenizer> open tokenizer or nullptr if the file 
+ *                                                       cannot be opened
+ */
+inline std::unique_ptr<YYTokenizer> ascii_open(const std::string& filename, 
+                                               const std::vector<YYKeyword>& keywords = {})
 {
-    return YY_strcmp((const char*) a, (const char*) b);
+    int type = K_ISFILE(filename.c_str()) ? YY_FILE : YY_STDIN;
+    auto yy = std::make_unique<YYTokenizer>(filename, type, keywords);
+    if(!yy->is_open()) 
+        return nullptr;
+    yy->set_case_sensitive(true);
+    return yy;
 }
 
-inline int ascii_eqs_compare(const void* a, const void* b)
+/**
+ *  Returns the name of the object just read (word truncated to K_MAX_NAME chars).
+ */
+inline std::string ascii_object_name(const YYTokenizer& yy)
 {
-    return K_compare((YYKEYS*) a, (YYKEYS*) b);
+    return std::string(yy.text().c_str()).substr(0, K_MAX_NAME);
+}
+
+/**
+ *  Returns the string just read, up to its first '\0' (as the scr4 YY functions did).
+ */
+inline std::string ascii_string(const YYTokenizer& yy)
+{
+    return std::string(yy.text().c_str());
 }
 
 /*---------------- GLOBALS ------------------ */
 
+/**
+ * Keywords recognized by YYTokenizer::lex() in a Tables ascii file (.at).
+ */
+inline const std::vector<YYKeyword> TABLE_KEYWORDS = {
+    { "BOLD",         TABLE_CELL_BOLD },
+    { "UNDERLINE",    TABLE_CELL_UNDERLINE },
+    { "CENTER",       TABLE_CELL_CENTER },
+    { "DATE",         TABLE_ASCII_LINE_DATE },
+    { "DECIMAL",      TABLE_CELL_DECIMAL },
+    { "DIM",          TABLE_ASCII_DIM },
+    { "DIV",          TABLE_ASCII_DIVIDER },
+    { "DUTCH",        TABLE_ASCII_DUTCH },
+    { "ENGLISH",      TABLE_ASCII_ENGLISH },
+    { "FILES",        TABLE_ASCII_LINE_FILES },
+    { "FRENCH",       TABLE_ASCII_FRENCH },
+    { "ITALIC",       TABLE_CELL_ITALIC },
+    { "LEC",          TABLE_ASCII_CELL_LEC },
+    { "LEFT",         TABLE_CELL_LEFT },
+    { "LINE",         TABLE_ASCII_LINE_SEP },
+    { "LINE BOLD",    TABLE_ASCII_BOLD_LINE },
+    { "MODE",         TABLE_ASCII_LINE_MODE },
+    { "NORMAL",       TABLE_CELL_NORMAL },
+    { "RIGHT",        TABLE_CELL_RIGHT },
+    { "TITLE",        TABLE_ASCII_LINE_TITLE },
+    { "{",            TABLE_ASCII_OPEN },
+    { "}",            TABLE_ASCII_CLOSE },
+    { "-",            TABLE_ASCII_BREAK },
+    { "YMIN",         TABLE_ASCII_YMIN },
+    { "YMAX",         TABLE_ASCII_YMAX },
+    { "ZMIN",         TABLE_ASCII_ZMIN },
+    { "ZMAX",         TABLE_ASCII_ZMAX },
+    { "XGRID",        TABLE_ASCII_XGRID },
+    { "YGRID",        TABLE_ASCII_YGRID },
+    { "BOX",          TABLE_ASCII_BOX },
+    { "AXIS",         TABLE_ASCII_AXIS },
+    { "ALIGN",        TABLE_ASCII_ALIGN },
+    { "LAXIS",        TABLE_ASCII_LEFT_AXIS },
+    { "RAXIS",        TABLE_ASCII_RIGHT_AXIS },
+    { "GRLINE",       TABLE_ASCII_GRAPH_LINE },
+    { "GRBAR",        TABLE_ASCII_GRAPH_BAR },
+    { "GRSCATTER",    TABLE_ASCII_GRAPH_SCATTER }
+};
+
 #define SMPL 1
 
 /**
- * Table of keywords recognized by YY in the context of a Tables ascii file (.at).
- * See s_yy function group for more informations (http://www.xon.be/scr4/libs1/libs157.htm).
+ * Keywords recognized by YYTokenizer::lex() in a Variables ascii file (.av).
  */
-static YYKEYS TABLE[] = {
-    // ---- Table ----
-    (unsigned char*) "BOLD",         TABLE_CELL_BOLD,
-    (unsigned char*) "UNDERLINE",    TABLE_CELL_UNDERLINE,
-    (unsigned char*) "CENTER",       TABLE_CELL_CENTER,
-    (unsigned char*) "DATE",         TABLE_ASCII_LINE_DATE,
-    (unsigned char*) "DECIMAL",      TABLE_CELL_DECIMAL,
-    (unsigned char*) "DIM",          TABLE_ASCII_DIM,
-    (unsigned char*) "DIV",          TABLE_ASCII_DIVIDER,
-    (unsigned char*) "DUTCH",        TABLE_ASCII_DUTCH,
-    (unsigned char*) "ENGLISH",      TABLE_ASCII_ENGLISH,
-    (unsigned char*) "FILES",        TABLE_ASCII_LINE_FILES,
-    (unsigned char*) "FRENCH",       TABLE_ASCII_FRENCH,
-    (unsigned char*) "ITALIC",       TABLE_CELL_ITALIC,
-    (unsigned char*) "LEC",          TABLE_ASCII_CELL_LEC,
-    (unsigned char*) "LEFT",         TABLE_CELL_LEFT,
-    (unsigned char*) "LINE",         TABLE_ASCII_LINE_SEP,
-    (unsigned char*) "LINE BOLD",    TABLE_ASCII_BOLD_LINE,
-    (unsigned char*) "MODE",         TABLE_ASCII_LINE_MODE,
-    (unsigned char*) "NORMAL",       TABLE_CELL_NORMAL,
-    (unsigned char*) "RIGHT",        TABLE_CELL_RIGHT,
-    (unsigned char*) "TITLE",        TABLE_ASCII_LINE_TITLE,
-    (unsigned char*) "{",            TABLE_ASCII_OPEN,
-    (unsigned char*) "}",            TABLE_ASCII_CLOSE,
-    (unsigned char*) "-",            TABLE_ASCII_BREAK,
-    (unsigned char*) "YMIN",         TABLE_ASCII_YMIN,
-    (unsigned char*) "YMAX",         TABLE_ASCII_YMAX,
-    (unsigned char*) "ZMIN",         TABLE_ASCII_ZMIN,
-    (unsigned char*) "ZMAX",         TABLE_ASCII_ZMAX,
-    (unsigned char*) "XGRID",        TABLE_ASCII_XGRID,
-    (unsigned char*) "YGRID",        TABLE_ASCII_YGRID,
-    (unsigned char*) "BOX",          TABLE_ASCII_BOX,
-    (unsigned char*) "AXIS",         TABLE_ASCII_AXIS,
-    (unsigned char*) "ALIGN",        TABLE_ASCII_ALIGN,
-    (unsigned char*) "LAXIS",        TABLE_ASCII_LEFT_AXIS,
-    (unsigned char*) "RAXIS",        TABLE_ASCII_RIGHT_AXIS,
-    (unsigned char*) "GRLINE",       TABLE_ASCII_GRAPH_LINE,
-    (unsigned char*) "GRBAR",        TABLE_ASCII_GRAPH_BAR,
-    (unsigned char*) "GRSCATTER",    TABLE_ASCII_GRAPH_SCATTER,
-    // ---- Variable ----
-    (unsigned char *) "sample",      SMPL
+inline const std::vector<YYKeyword> VARIABLE_KEYWORDS = {
+    { "sample",       SMPL }
 };

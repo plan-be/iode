@@ -17,33 +17,31 @@
 #include "api/ascii/ascii.h"
 
 /**
- * Table of keywords recognized by YY in the context of an EQS ascii file (.ae).
- * See s_yy function group for more informations (http://www.xon.be/scr4/libs1/libs157.htm).
+ * Keywords recognized by YYTokenizer::lex() in an EQS ascii file (.ae).
  */
- 
-YYKEYS KE_TABLE[] = {
-    (unsigned char*) "{",            EQ_ASCII_OPEN,
-    (unsigned char*) "}",            EQ_ASCII_CLOSE,
-    (unsigned char*) "BLOCK",        EQ_ASCII_BLK,
-    (unsigned char*) "COMMENT",      EQ_ASCII_CMT,
-    (unsigned char*) "DATE",         EQ_ASCII_DATE,
-    (unsigned char*) "INF",          EQ_ASCII_INF,
-    (unsigned char*) "INSTRUMENTS",  EQ_ASCII_INSTR,
-    (unsigned char*) "GLS",          EQ_ASCII_GLS,
-    (unsigned char*) "LSQ",          EQ_ASCII_LSQ,
-    (unsigned char*) "SAMPLE",       EQ_ASCII_SMPL,
-    (unsigned char*) "ZELLNER",      EQ_ASCII_ZEL,
-    (unsigned char*) "MAXLIK",       EQ_ASCII_MAXLIK,
+static const std::vector<YYKeyword> EQS_KEYWORDS = {
+    { "{",            EQ_ASCII_OPEN },
+    { "}",            EQ_ASCII_CLOSE },
+    { "BLOCK",        EQ_ASCII_BLK },
+    { "COMMENT",      EQ_ASCII_CMT },
+    { "DATE",         EQ_ASCII_DATE },
+    { "INF",          EQ_ASCII_INF },
+    { "INSTRUMENTS",  EQ_ASCII_INSTR },
+    { "GLS",          EQ_ASCII_GLS },
+    { "LSQ",          EQ_ASCII_LSQ },
+    { "SAMPLE",       EQ_ASCII_SMPL },
+    { "ZELLNER",      EQ_ASCII_ZEL },
+    { "MAXLIK",       EQ_ASCII_MAXLIK },
 
-    (unsigned char*) "STDEV",        EQ_ASCII_STDEV,
-    (unsigned char*) "MEANY",        EQ_ASCII_MEANY,
-    (unsigned char*) "SSRES",        EQ_ASCII_SSRES,
-    (unsigned char*) "STDERR",       EQ_ASCII_STDERR,
-    (unsigned char*) "FSTAT",        EQ_ASCII_FSTAT,
-    (unsigned char*) "R2",           EQ_ASCII_R2,
-    (unsigned char*) "R2ADJ",        EQ_ASCII_R2ADJ,
-    (unsigned char*) "DW",           EQ_ASCII_DW,
-    (unsigned char*) "LOGLIK",       EQ_ASCII_LOGLIK
+    { "STDEV",        EQ_ASCII_STDEV },
+    { "MEANY",        EQ_ASCII_MEANY },
+    { "SSRES",        EQ_ASCII_SSRES },
+    { "STDERR",       EQ_ASCII_STDERR },
+    { "FSTAT",        EQ_ASCII_FSTAT },
+    { "R2",           EQ_ASCII_R2 },
+    { "R2ADJ",        EQ_ASCII_R2ADJ },
+    { "DW",           EQ_ASCII_DW },
+    { "LOGLIK",       EQ_ASCII_LOGLIK }
 };
 
 
@@ -53,30 +51,26 @@ YYKEYS KE_TABLE[] = {
  *   
  *  Splits the LEC expression in multiple lines of max 60 chars.
  *  
- *  @param [in, out]  yy  YY*           YY stream to read data from
- *  @return std::shared_ptr<Equation>   a new allocated EQ or NULL on error
+ *  @param [in, out]  yy      YYTokenizer&    stream to read data from
+ *  @param [in]       name    std::string     equation name
+ *  @return std::shared_ptr<Equation>         a new allocated EQ or nullptr on error
  */
-static std::shared_ptr<Equation> read_eq(YYFILE* yy, char* name)
+static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& name)
 {
     int keyw;
-    char* c_lec;
     std::string lec;
 
     std::string endo(name);
     IodeEquationMethod method = EQ_LSQ;
     
-    if((keyw = YY_lex(yy)) != EQ_ASCII_OPEN)  
+    if((keyw = yy.lex()) != EQ_ASCII_OPEN)
     {
-        YY_unread(yy);
-        c_lec = K_read_str(yy);
-        c_lec = K_wrap(c_lec, 60);  
-        lec = std::string(c_lec);
-        SW_nfree(c_lec);
-
-        if(lec.empty()) 
+        yy.unread();
+        lec = K_wrap(K_read_str(yy).value_or(""), 60);
+        if(lec.empty())
         {
-            kerror(0, "%s: Expected LEC definition for equation '%s', [%s]", 
-                   (char*) lec.c_str(), name, YY_error(yy));
+            kerror(0, "%s: Expected LEC definition for equation '%s', [%s]",
+                   lec.c_str(), name.c_str(), yy.error().c_str());
             return nullptr;
         }
         
@@ -85,15 +79,11 @@ static std::shared_ptr<Equation> read_eq(YYFILE* yy, char* name)
         return eq_ptr;
     }
 
-    c_lec = K_read_str(yy);
-    c_lec = K_wrap(c_lec, 60);
-    lec = std::string(c_lec);
-    SW_nfree(c_lec);
-
-    if(lec.empty()) 
+    lec = K_wrap(K_read_str(yy).value_or(""), 60);
+    if(lec.empty())
     {
-        kerror(0, "%s: Expected LEC definition for equation '%s', [%s]", 
-               (char*) lec.c_str(), name, YY_error(yy));
+        kerror(0, "%s: Expected LEC definition for equation '%s', [%s]",
+               lec.c_str(), name.c_str(), yy.error().c_str());
         return nullptr;
     }
 
@@ -106,12 +96,13 @@ static std::shared_ptr<Equation> read_eq(YYFILE* yy, char* name)
     float tests[EQS_NBTESTS] = { 0.0f };
     while(!exit) 
     {
-        keyw = YY_lex(yy);
-        switch(keyw) 
+        keyw = yy.lex();
+        switch(keyw)
         {
             case YY_WORD :
             case YY_EOF  :
-                YY_unread(yy);
+                yy.unread();
+                [[fallthrough]];
             case EQ_ASCII_CLOSE:
                 exit = true;
                 break;
@@ -141,7 +132,7 @@ static std::shared_ptr<Equation> read_eq(YYFILE* yy, char* name)
                 smpl = K_read_smpl(yy);
                 if(!smpl)
                 {
-                    kerror(0, "Failed to read sample for equation '%s', [%s]", name, YY_error(yy));
+                    kerror(0, "Failed to read sample for equation '%s', [%s]", name.c_str(), yy.error().c_str());
                     return nullptr;
                 }
                 break;
@@ -149,10 +140,10 @@ static std::shared_ptr<Equation> read_eq(YYFILE* yy, char* name)
 
             case EQ_ASCII_BLK  :
             {
-                block = std::string(K_read_str(yy));
-                if(block.empty()) 
+                block = K_read_str(yy).value_or("");
+                if(block.empty())
                 {
-                    kerror(0, "Missing block value for equation '%s', [%s]", name, YY_error(yy));
+                    kerror(0, "Missing block value for equation '%s', [%s]", name.c_str(), yy.error().c_str());
                     return nullptr;
                 }
                 break;
@@ -160,10 +151,10 @@ static std::shared_ptr<Equation> read_eq(YYFILE* yy, char* name)
 
             case EQ_ASCII_CMT  :
             {
-                comment = std::string(K_read_str(yy));
-                if(comment.empty()) 
+                comment = K_read_str(yy).value_or("");
+                if(comment.empty())
                 {
-                    kerror(0, "Missing comment value for equation '%s', [%s]", name, YY_error(yy));
+                    kerror(0, "Missing comment value for equation '%s', [%s]", name.c_str(), yy.error().c_str());
                     return nullptr;
                 }
                 break;
@@ -171,10 +162,10 @@ static std::shared_ptr<Equation> read_eq(YYFILE* yy, char* name)
 
             case EQ_ASCII_INSTR:
             {
-                instruments = std::string(K_read_str(yy));
-                if(instruments.empty()) 
+                instruments = K_read_str(yy).value_or("");
+                if(instruments.empty())
                 {
-                    kerror(0, "Missing instruments value for equation '%s', [%s]", name, YY_error(yy));
+                    kerror(0, "Missing instruments value for equation '%s', [%s]", name.c_str(), yy.error().c_str());
                     return nullptr;
                 }
                 break;
@@ -209,7 +200,7 @@ static std::shared_ptr<Equation> read_eq(YYFILE* yy, char* name)
                 break;
 
             default :
-                kerror(0, "Incorrect entry for equation '%s':\n%s", name, YY_error(yy));
+                kerror(0, "Incorrect entry for equation '%s':\n%s", name.c_str(), yy.error().c_str());
                 break;
         }
     }
@@ -292,19 +283,11 @@ static std::shared_ptr<Equation> read_eq(YYFILE* yy, char* name)
  */
 bool KDBEquations::load_asc(const std::string& filename)
 {
-    YYFILE* yy;
-    char name[K_MAX_NAME + 1];
     int cmpt = 0;
 
-    /* INIT YY READ */
-    YY_CASE_SENSITIVE = 1;
-    qsort(KE_TABLE, sizeof(KE_TABLE)/sizeof(YYKEYS), sizeof(YYKEYS), ascii_eqs_compare);
-
     std::string trim_filename = trim(filename);
-    char* c_filename = (char*) trim_filename.c_str();
-    yy = YY_open(c_filename, KE_TABLE, sizeof(KE_TABLE)/sizeof(YYKEYS),
-                 (!K_ISFILE(c_filename)) ? YY_STDIN : YY_FILE);
-    if(yy == 0)
+    std::unique_ptr<YYTokenizer> yy = ascii_open(trim_filename, EQS_KEYWORDS);
+    if(!yy)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";
         kwarning(error_msg.c_str());
@@ -312,55 +295,52 @@ bool KDBEquations::load_asc(const std::string& filename)
     }
 
     clear();  /* clear current KDB */
-    
+
     /* READ FILE */
-    while(1) 
+    while(1)
     {
-        switch(YY_read(yy)) 
+        switch(yy->read())
         {
             case YY_COMMENT :
                 break;
             case YY_EOF :
             {
-                if(cmpt) 
+                if(cmpt)
                 {
                     std::string asc_filename = set_file_extension(trim_filename, ASCII_EQUATIONS);
                     this->set_fullpath(asc_filename);
                 }
-                YY_close(yy);
                 return true;
             }
             case YY_WORD :
             {
-                yy->yy_text[K_MAX_NAME] = 0;
-                strcpy(name, (char*) yy->yy_text);
-                std::shared_ptr<Equation> eq_ptr = read_eq(yy, name);
-                if(!eq_ptr) 
+                std::string name = ascii_object_name(*yy);
+                std::shared_ptr<Equation> eq_ptr = read_eq(*yy, name);
+                if(!eq_ptr)
                 {
-                    kwarning("%s : equation not defined", YY_error(yy));
-                    YY_close(yy);
+                    kwarning("%s : equation not defined", yy->error().c_str());
                     return false;
                 }
 
-                if(eq_ptr->block.empty()) 
-                    eq_ptr->block = std::string(name);
+                if(eq_ptr->block.empty())
+                    eq_ptr->block = name;
 
                 std::string key = this->to_key(name);
                 try
                 {
-                    kmsg("Reading object %d : %s", cmpt+1, (char*) key.c_str());
+                    kmsg("Reading object %d : %s", cmpt+1, key.c_str());
                     this->add_obj_ptr(key, eq_ptr);
                     cmpt++;
                 }
                 catch(const std::exception&)
                 {
-                    kwarning("%s : %s", name, L_error());
+                    kwarning("%s : %s", name.c_str(), L_error());
                 }
                 break;
             }
             default :
             {
-                kwarning("Incorrect entry : %s", YY_error(yy));
+                kwarning("Incorrect entry : %s", yy->error().c_str());
                 break;
             }
         }

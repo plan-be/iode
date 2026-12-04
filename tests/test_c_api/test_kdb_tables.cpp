@@ -24,6 +24,25 @@ TEST_F(KDBTablesTest, Load)
     EXPECT_EQ(kdb_ptr->size(), 46);
 }
 
+TEST_F(KDBTablesTest, LoadAsciiTitleWithoutString)
+{
+    // TITLE not followed by a string gives an empty title (crashed before)
+    std::string filename = str_output_test_dir + "title_without_string.at";
+    {
+        std::ofstream out(filename);
+        out << "T1 {\nDIM 2\n- TITLE\n- LINE\n- \"A\" LEC \"A\"\n}\n";
+    }
+    auto kdb_ptr = KDBTables::Create(false);
+    EXPECT_TRUE(kdb_ptr->load_asc(filename));
+    EXPECT_EQ(kdb_ptr->size(), 1);
+    Table table = kdb_ptr->get("T1");
+    ASSERT_EQ(table.lines.size(), 3);
+    EXPECT_EQ(table.lines[0].get_type(), TABLE_LINE_TITLE);
+    EXPECT_EQ(table.get_title(0), "");
+    EXPECT_EQ(table.lines[1].get_type(), TABLE_LINE_SEP);
+    EXPECT_EQ(table.lines[2].get_type(), TABLE_LINE_CELL);
+}
+
 TEST_F(KDBTablesTest, Subset)
 {
     std::string pattern = "C*";

@@ -15,94 +15,90 @@
 
 
 /**
- *  Reads a TableCell definition on a YY stream.
- *  
- *  If mode is not null, the next token read on yy must be of type mode. For example, if mode == YY_STRING, the 
+ *  Reads a TableCell definition on a YYTokenizer stream.
+ *
+ *  If mode is not null, the next token read on yy must be of type mode. For example, if mode == YY_STRING, the
  *  next token must be a string. If not, the stream yy is "rewound".
- *  
- *  @param [in, out] TableCell*     cell    cell to be read
- *  @param [in, out] YYFILE*    yy      stream 
- *  @param [in]      int        mode    if not null, type of the next token on the stream
- *  @return          void
- *  
+ *
+ *  @param [in, out] yy      YYTokenizer&               stream
+ *  @param [in]      mode    int                        if not null, type of the next token on the stream
+ *  @return                  std::optional<TableCell>   the cell read or std::nullopt if the next
+ *                                                      token is not of type mode
  */
-static TableCell* read_cell(YYFILE* yy, int mode)
+static std::optional<TableCell> read_cell(YYTokenizer& yy, int mode)
 {
-    int keyw;
-
-    keyw = YY_lex(yy);
-    if(mode != 0 && mode != keyw) 
+    int keyw = yy.lex();
+    if(mode != 0 && mode != keyw)
     {
-        YY_unread(yy);
-        return nullptr;
+        yy.unread();
+        return std::nullopt;
     }
 
-    int ok = 0;
-    std::string content;
-    TableCell* cell = new TableCell(TABLE_CELL_STRING);
-    while(1) 
+    bool ok = false;
+    TableCell cell(TABLE_CELL_STRING);
+    while(1)
     {
-        switch(keyw) 
+        switch(keyw)
         {
             case TABLE_CELL_RIGHT  :
-                cell->set_align(TABLE_CELL_RIGHT);
+                cell.set_align(TABLE_CELL_RIGHT);
                 break;
             case TABLE_CELL_LEFT   :
-                cell->set_align(TABLE_CELL_LEFT);
+                cell.set_align(TABLE_CELL_LEFT);
                 break;
             case TABLE_CELL_CENTER :
-                cell->set_align(TABLE_CELL_CENTER);
+                cell.set_align(TABLE_CELL_CENTER);
                 break;
             case TABLE_CELL_DECIMAL :
-                cell->set_align(TABLE_CELL_DECIMAL);
+                cell.set_align(TABLE_CELL_DECIMAL);
                 break;
             case TABLE_CELL_ITALIC :
-                cell->set_italic(true);
+                cell.set_italic(true);
                 break;
             case TABLE_CELL_BOLD   :
-                cell->set_bold(true);
+                cell.set_bold(true);
                 break;
             case TABLE_CELL_UNDERLINE:
-                cell->set_underline(true);
+                cell.set_underline(true);
                 break;
             case TABLE_CELL_NORMAL :
-                cell->set_italic(false);
-                cell->set_bold(false);
-                cell->set_underline(false);
+                cell.set_italic(false);
+                cell.set_bold(false);
+                cell.set_underline(false);
                 break;
             case TABLE_ASCII_CELL_LEC    :
-                if(ok == 1) 
-                    goto ret;
-                ok = 1;
-                if(YY_lex(yy) != YY_STRING) 
+                if(ok)
                 {
-                    YY_unread(yy);
+                    yy.unread();
+                    return cell;
+                }
+                ok = true;
+                if(yy.lex() != YY_STRING)
+                {
+                    yy.unread();
                     break;
                 }
-                content = std::string((char*) yy->yy_text);
-                cell->set_lec(content);
-                cell->set_align(TABLE_CELL_DECIMAL);
+                cell.set_lec(ascii_string(yy));
+                cell.set_align(TABLE_CELL_DECIMAL);
                 break;
 
             case YY_STRING :
-                if(ok == 1) 
-                    goto ret;
-                ok = 1;
-                content = std::string((char*) yy->yy_text);
-                cell->set_text(content);
+                if(ok)
+                {
+                    yy.unread();
+                    return cell;
+                }
+                ok = true;
+                cell.set_text(ascii_string(yy));
                 break;
 
-            case YY_EOF   :
-            case TABLE_ASCII_BREAK :
             default       :
-                goto ret;
+                // YY_EOF, TABLE_ASCII_BREAK, other tokens
+                yy.unread();
+                return cell;
         }
-        keyw = YY_lex(yy);
+        keyw = yy.lex();
     }
-
-ret :
-    YY_unread(yy);
-    return cell;
 }
 
 /**
@@ -118,18 +114,14 @@ ret :
  *  DIV LEC "1" LEC "PIB[2010]"
  *    
  *  @param [in, out] std::shared_ptr<Table> tbl_ptr Table whose divisors (one by column) is to be read
- *  @param [in, out] YYFILE*    yy     stream 
+ *  @param [in, out] YYTokenizer&   yy     stream
  *  @return          void
- *  
+ *
  */
-static void read_div(std::shared_ptr<Table> tbl_ptr, YYFILE* yy)
+static void read_div(std::shared_ptr<Table> tbl_ptr, YYTokenizer& yy)
 {
-    TableCell* cell;
     for(int i = 0; i < tbl_ptr->nb_columns; i++)
-    {
-        cell = read_cell(yy, 0);
-        tbl_ptr->divider_line.cells[i] = *cell;
-    }
+        tbl_ptr->divider_line.cells[i] = *read_cell(yy, 0);
 }
 
 /**
@@ -159,24 +151,23 @@ static void read_div(std::shared_ptr<Table> tbl_ptr, YYFILE* yy)
  *  
  *    
  *  @param [in, out] std::shared_ptr<Table> tbl_ptr Table where a new line will be added
- *  @param [in, out] YYFILE*    yy     stream 
+ *  @param [in, out] YYTokenizer&   yy     stream
  *  @return          int                0 if success
  *                                      -1 if the Table cannot be created
- *  
+ *
  */
-static int read_line(std::shared_ptr<Table> tbl_ptr, YYFILE* yy)
+static int read_line(std::shared_ptr<Table> tbl_ptr, YYTokenizer& yy)
 {
     int keyw;
-    TableCell*  cell = nullptr;
-    TableLine*  line = nullptr;
+    TableLine* line = nullptr;
 
-    while(1) 
+    while(1)
     {
-        keyw = YY_lex(yy);
-        switch(keyw) 
+        keyw = yy.lex();
+        switch(keyw)
         {
             case YY_EOF    :
-                YY_unread(yy);
+                yy.unread();
                 return 0;
             case TABLE_CELL_RIGHT  :
             case TABLE_CELL_LEFT   :
@@ -186,46 +177,48 @@ static int read_line(std::shared_ptr<Table> tbl_ptr, YYFILE* yy)
             case TABLE_CELL_BOLD   :
             case TABLE_CELL_UNDERLINE:
             case TABLE_CELL_NORMAL :
-                kerror(0, "Attribute definition %s, skipped", YY_error(yy));
+                kerror(0, "Attribute definition %s, skipped", yy.error().c_str());
                 break;
             case TABLE_ASCII_LINE_SEP   :
             case TABLE_ASCII_LINE_MODE  :
             case TABLE_ASCII_LINE_DATE  :
             case TABLE_ASCII_LINE_FILES :
                 // line already read
-                if(line) 
+                if(line)
                 {
-                    YY_unread(yy);
+                    yy.unread();
                     return 0;
                 }
                 tbl_ptr->lines.push_back(TableLine((TableLineType) keyw));
                 line = &(tbl_ptr->lines.back());
                 break;
             case TABLE_ASCII_LINE_TITLE :
+            {
                 // line already read
-                if(line) 
+                if(line)
                 {
-                    YY_unread(yy);
+                    yy.unread();
                     return 0;
                 }
                 tbl_ptr->lines.push_back(TableLine((TableLineType) keyw));
                 line = &(tbl_ptr->lines.back());
-                cell = read_cell(yy, YY_STRING);
-                line->cells.push_back(*cell);
+                // TITLE not followed by a string: empty title
+                std::optional<TableCell> cell = read_cell(yy, YY_STRING);
+                line->cells.push_back(cell ? *cell : TableCell(TABLE_CELL_STRING));
                 break;
+            }
             case TABLE_ASCII_BREAK :
                 // line already read
-                if(line) 
+                if(line)
                 {
-                    YY_unread(yy);
+                    yy.unread();
                     return 0;
                 }
                 // empty string
                 tbl_ptr->lines.push_back(TableLine(TableLineType::TABLE_LINE_TITLE));
                 line = &(tbl_ptr->lines.back());
-                cell = new TableCell(TABLE_CELL_STRING);
-                line->cells.push_back(*cell);
-                YY_unread(yy);
+                line->cells.push_back(TableCell(TABLE_CELL_STRING));
+                yy.unread();
                 return 0;
             case TABLE_ASCII_LEFT_AXIS :
                 line->right_axis = false;
@@ -242,24 +235,21 @@ static int read_line(std::shared_ptr<Table> tbl_ptr, YYFILE* yy)
             case TABLE_ASCII_GRAPH_BAR:
                 line->set_graph_type(TableGraphType::TABLE_GRAPH_BAR);
                 break;
-            default: 
+            default:
                 // line already read
-                if(line) 
+                if(line)
                 {
-                    YY_unread(yy);
+                    yy.unread();
                     return 0;
                 }
-                YY_unread(yy);
+                yy.unread();
                 // Assume it is a line of type CELL
                 tbl_ptr->lines.push_back(TableLine(TableLineType::TABLE_LINE_CELL));
                 line = &(tbl_ptr->lines.back());
                 line->set_graph_type(T_GRAPHDEFAULT);
                 line->cells.clear();
                 for(int i = 0; i < tbl_ptr->nb_columns; i++)
-                {
-                    cell = read_cell(yy, 0);
-                    line->cells.push_back(*cell);
-                }  
+                    line->cells.push_back(*read_cell(yy, 0));
                 break;
         }
     }
@@ -270,29 +260,29 @@ static int read_line(std::shared_ptr<Table> tbl_ptr, YYFILE* yy)
  *  
  * for the full syntax.
  *  
- *  @param [in]  yy  YYFILE*        stream to be read
+ *  @param [in]  yy  YYTokenizer&   stream to be read
  *  @return std::shared_ptr<Table>  new allocated table
- *  
+ *
  */
-static std::shared_ptr<Table> read_tbl(YYFILE* yy)
+static std::shared_ptr<Table> read_tbl(YYTokenizer& yy)
 {
-    int keyw = YY_lex(yy);
-    if(keyw != TABLE_ASCII_OPEN) 
+    int keyw = yy.lex();
+    if(keyw != TABLE_ASCII_OPEN)
     {
-        kerror(0, "%s: Expected { - Got %s ", yy->yy_text, YY_error(yy));
+        kerror(0, "%s: Expected { - Got %s ", yy.text().c_str(), yy.error().c_str());
         return nullptr;
     }
-    
+
     int dim = 2;
-    keyw = YY_lex(yy);
-    if(keyw != TABLE_ASCII_DIM) 
-        YY_unread(yy);
-    else 
+    keyw = yy.lex();
+    if(keyw != TABLE_ASCII_DIM)
+        yy.unread();
+    else
     {
-        if(YY_lex(yy) != YY_LONG)  
-            YY_unread(yy);
-        else 
-            dim = yy->yy_long;
+        if(yy.lex() != YY_LONG)
+            yy.unread();
+        else
+            dim = (int) yy.long_value();
     }
 
     std::shared_ptr<Table> tbl_ptr = std::make_shared<Table>(dim);
@@ -301,8 +291,8 @@ static std::shared_ptr<Table> read_tbl(YYFILE* yy)
 
     while(1) 
     {
-        keyw = YY_lex(yy);
-        switch(keyw) 
+        keyw = yy.lex();
+        switch(keyw)
         {
             case TABLE_ASCII_CLOSE   :
                 return tbl_ptr;
@@ -316,7 +306,7 @@ static std::shared_ptr<Table> read_tbl(YYFILE* yy)
                 tbl_ptr->set_language(TableLang::TABLE_ENGLISH);
                 break;
             case TABLE_ASCII_DIM     :
-                kerror(0, "Double dim definition skipped : %s", YY_error(yy));
+                kerror(0, "Double dim definition skipped : %s", yy.error().c_str());
                 break;
             case TABLE_ASCII_DIVIDER     :
                 read_div(tbl_ptr, yy);
@@ -354,7 +344,7 @@ static std::shared_ptr<Table> read_tbl(YYFILE* yy)
                 break;
             default :
             {
-                kerror(0, "Incorrect entry : %s", YY_error(yy));
+                kerror(0, "Incorrect entry : %s", yy.error().c_str());
                 return nullptr;
             }
         }
@@ -379,27 +369,11 @@ static std::shared_ptr<Table> read_tbl(YYFILE* yy)
  */
 bool KDBTables::load_asc(const std::string& filename)
 {
-    static  int sorted;
-
-    int     cmpt = 0;
-    YYFILE  *yy;
-    ONAME   name;
-
-    /* INIT YY READ */
-    YY_CASE_SENSITIVE = 1;
-
-    if(sorted == 0) 
-    {
-        qsort(TABLE, sizeof(TABLE) / sizeof(YYKEYS), sizeof(YYKEYS), ascii_compare);
-        sorted = 1;
-    }
+    int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    char* c_filename = (char*) trim_filename.c_str();
-    yy = YY_open(c_filename, TABLE, sizeof(TABLE) / sizeof(YYKEYS),
-                 (!K_ISFILE(c_filename)) ? YY_STDIN : YY_FILE);
-
-    if(yy == 0)
+    std::unique_ptr<YYTokenizer> yy = ascii_open(trim_filename, TABLE_KEYWORDS);
+    if(!yy)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";
         kwarning(error_msg.c_str());
@@ -410,35 +384,33 @@ bool KDBTables::load_asc(const std::string& filename)
 
     /* READ FILE */
     this->set_fullpath(trim_filename);
-    while(1) 
+    while(1)
     {
-        switch(YY_lex(yy)) 
+        switch(yy->lex())
         {
             case YY_EOF :
             {
-                if(cmpt) 
+                if(cmpt)
                 {
                     std::string asc_filename = set_file_extension(trim_filename, ASCII_TABLES);
                     this->set_fullpath(asc_filename);
                 }
-                YY_close(yy);
                 return true;
             }
             case YY_WORD :
             {
-                yy->yy_text[K_MAX_NAME] = 0;
-                strcpy(name, (char*) yy->yy_text);
+                std::string name = ascii_object_name(*yy);
                 std::string key = this->to_key(name);
                 try
                 {
-                    kmsg("Reading object %d : %s", cmpt+1, (char*) key.c_str());
-                    std::shared_ptr<Table> tbl_ptr = read_tbl(yy);
+                    kmsg("Reading object %d : %s", cmpt+1, key.c_str());
+                    std::shared_ptr<Table> tbl_ptr = read_tbl(*yy);
                     if(!tbl_ptr)
                     {
-                        std::string error_msg = std::string(YY_error(yy)) + " : table defined";
+                        std::string error_msg = yy->error() + " : table defined";
                         throw std::runtime_error(error_msg);
-                    } 
-                    this->add_obj_ptr(key, tbl_ptr); 
+                    }
+                    this->add_obj_ptr(key, tbl_ptr);
                     cmpt++;
                 }
                 catch(const std::exception& e)
@@ -449,7 +421,7 @@ bool KDBTables::load_asc(const std::string& filename)
             }
             default :
             {
-                kwarning("Incorrect entry : %s", YY_error(yy));
+                kwarning("Incorrect entry : %s", yy->error().c_str());
                 break;
             }
         }
@@ -594,7 +566,7 @@ static void print_tbl(FILE* fd, std::shared_ptr<Table> tbl)
 {
     /* tbl */
     fprintf(fd, "\nDIM %d\n", tbl->nb_columns);
-    K_wrdef(fd, TABLE, (int) tbl->get_language());
+    K_wrdef(fd, TABLE_KEYWORDS, (int) tbl->get_language());
     /* GB 2/3/00 */
     fprintf(fd, "\nBOX %d AXIS %d XGRID %d YGRID %d ", tbl->chart_box, 
             (int) tbl->get_graph_axis(), (int) tbl->get_gridx(), (int) tbl->get_gridy());
@@ -624,7 +596,7 @@ static void print_tbl(FILE* fd, std::shared_ptr<Table> tbl)
                 break;
 
             case TABLE_ASCII_LINE_TITLE :
-                K_wrdef(fd, TABLE, line.get_type());
+                K_wrdef(fd, TABLE_KEYWORDS, line.get_type());
                 print_cell(fd, &(line.cells[0]));
                 break;
 
@@ -633,7 +605,7 @@ static void print_tbl(FILE* fd, std::shared_ptr<Table> tbl)
             case TABLE_ASCII_LINE_MODE  :
             case TABLE_ASCII_LINE_DATE  :
             case TABLE_ASCII_LINE_FILES :
-                K_wrdef(fd, TABLE, line.get_type());
+                K_wrdef(fd, TABLE_KEYWORDS, line.get_type());
                 break;
 
             default       :

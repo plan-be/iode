@@ -1077,6 +1077,28 @@ std::string K_wrap(const std::string& in, int lg)
 }
 
 
+/**
+ *  Searches a def value in a list of keywords and writes the corresponding keyword followed 
+ *  by a space onto fd. If def is not found, writes the comment "UNDEFINED".
+ *  
+ *  @param [in] fd          FILE*                       output stream
+ *  @param [in] keywords    std::vector<YYKeyword>&     keywords (searched in their order)
+ *  @param [in] def         int                         def value of the keyword to write
+ */
+void K_wrdef(FILE* fd, const std::vector<YYKeyword>& keywords, int def)
+{
+    for(const YYKeyword& keyword : keywords)
+    {
+        if(keyword.def == def) 
+        {
+            fprintf(fd, "%s ", keyword.word.c_str());
+            return;
+        }
+    }
+    fprintf(fd, "/* UNDEFINED */ ");
+}
+
+
 /* ======================================================================== *
  *             legacy functions using the scr4 YYFILE (to be removed)       *
  * ======================================================================== */
@@ -1294,63 +1316,4 @@ int K_read_align(YYFILE* yy)
             YY_unread(yy);
             return 0;
     }
-}
-
-
-/**
- *  Searches the position of a integer in a table of YYKEYS and writes the corresponding token onto fd.
- *
- *  @see http://www.xon.be/scr4/libs1/libs157.htm for more information on YYKEYS.
- *
- *  @param [in] fd      FILE*     file pointer
- *  @param [in] table   YYKEYS*   pointer to a table of YYKEYS
- *  @param [in] def     int       numerical value of a token
- *  @return             int       0
- */
-
-int K_wrdef(FILE* fd, YYKEYS* table, int def)
-{
-    YYKEYS  *yk;
-
-    for(yk = table ; yk->yk_word != 0 ; yk++)
-    {
-        if(yk->yk_def == def)
-        {
-            fprintf(fd, "%s ", yk->yk_word);
-            return 0;
-        }
-    }
-
-    fprintf(fd, "/* UNDEFINED */ ");
-    return 0;
-}
-
-/**
- *  Helper function passed as parameter to qsort to sort a table of YYKEYS.
- *
- *  @param [in] yy1     YYKEYS* pointer to a YYKEYS struct
- *  @param [in] yy2     YYKEYS* pointer to a YYKEYS struct
- *  @return             int     -1 if yy1 < yy2, 0 if yy1 == yy2, 1 if yy1 > yy2
- *
- */
-int K_compare(YYKEYS* yy1, YYKEYS* yy2)
-{
-    return(strcmp((char*) yy1->yk_word, (char*) yy2->yk_word));
-}
-
-/**
- *  Wraps a string (by inserting \n) to limit each line to lg characters. Splits on spaces or one of ";,*+-/)".
- *  If the string contains a \n, doesn't modify the string (but allocates a copy).
- *
- *  @param [in] in char*    input string.
- *  @param [in] lg int      max length of a line after  transformation.
- *  @return        char*    allocated string (SCR_free) of max lg chars between \n or NULL if in is NULL.
- *
- */
-char *K_wrap(char *in, int lg)
-{
-    if(in == 0)
-        return NULL;
-    std::string txt = K_wrap(std::string(in), lg);
-    return (char*) SCR_stracpy((unsigned char*) txt.c_str());
 }
