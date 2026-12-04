@@ -244,7 +244,7 @@ Behaviours kept from YY (check them when migrating a caller):
 
 The `YYFILE*` versions of the `K_read_*()` functions are kept until all their callers
 (`api/io`, `api/gsample`, `api/lec`, `api/report/undoc`) are migrated. `api/ascii` is
-migrated: see `ascii_open()`, `ascii_object_name()` and `ascii_string()` in
+migrated: see `open_ascii()`, `ascii_object_name()` and `ascii_string()` in
 `api/ascii/ascii.h`. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected: migrate a
 whole module (the function that opens the stream and every function receiving it) in one step.
 
