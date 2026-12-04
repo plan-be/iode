@@ -67,9 +67,6 @@ enum EnumInputType
     YY_STDIN        = 2
 };
 
-// scr4 struct YYKEYS (typedef struct _yykeys {...} YYKEYS in s_yy.h)
-struct _yykeys;
-
 
 /**
  *  Keyword recognized by Tokenizer::lex(): when the word (or the special characters) word is
@@ -82,8 +79,6 @@ struct TokenKeyword
     std::string word;
     int         def;
 };
-
-std::vector<TokenKeyword> yykeys_to_keywords(const struct _yykeys* table, int size);
 
 
 // Deleter of a std::FILE smart pointer: closes the file.

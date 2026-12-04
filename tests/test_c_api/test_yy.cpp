@@ -401,11 +401,6 @@ TEST_F(YYTest, Keywords)
     EXPECT_EQ(tok2.lex(), 2);
     EXPECT_EQ(tok2.lex(), 3);
     EXPECT_EQ(tok2.lex(), 1);
-
-    // conversion of a scr4 table
-    std::vector<TokenKeyword> keywords = yykeys_to_keywords(yykeys.data(), (int) yykeys.size());
-    EXPECT_EQ(keywords.size(), TEST_KEYWORDS.size());
-    EXPECT_TRUE(yykeys_to_keywords(nullptr, 0).empty());
 }
 
 TEST_F(YYTest, Characters)
