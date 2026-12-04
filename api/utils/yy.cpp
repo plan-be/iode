@@ -1194,21 +1194,21 @@ ag:
 }
 
 /**
- *  Reads the next token on the YY stream. If it is a string, returns an allocated copy of the string. If not, returns NULL.
+ *  Reads the next token on the YY stream. If it is a string, returns a copy of the string.
+ *  If not, returns an empty string (the token is not unread).
  *
- *  @param [in, out]    yy  YYFILE&     YY stream
- *  @return                 char*       allocated copy of the string or NULL if the read token is not a string.
+ *  To distinguish an empty string token ("") from a token which is not a string,
+ *  check yy.yy_type (YY_STRING or not) after the call.
+ *
+ *  @param [in, out]    yy  YYFILE&         YY stream
+ *  @return                 std::string     the string read or "" if the read token is not a string.
  *
  */
-char* K_read_str(YYFILE& yy)
+std::string K_read_str(YYFILE& yy)
 {
-    char    *ptr = NULL;
-
     if(YY_lex(&yy) != YY_STRING)
-        return NULL;
-
-    ptr = (char*) SCR_stracpy(yy.yy_text);
-    return ptr;
+        return "";
+    return std::string((char*) yy.yy_text);
 }
 
 /**
