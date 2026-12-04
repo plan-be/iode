@@ -1109,44 +1109,44 @@ void K_wrdef(FILE* fd, const std::vector<YYKeyword>& keywords, int def)
  *
  *  The token can be a double, a long or the string "na". Other values are rejected.
  *
- *  @param [in, out]    yy  YYFILE*     YY stream
+ *  @param [in, out]    yy  YYFILE&     YY stream
  *  @return                 double   value of the next token or IODE_NAN.
  *
  */
-double K_read_real(YYFILE *yy)
+double K_read_real(YYFILE& yy)
 {
     double    val;
     int     minus = 1;
 
 ag:
-    switch(YY_lex(yy))
+    switch(YY_lex(&yy))
     {
         case YY_DOUBLE :
-            val = minus * yy->yy_double;
+            val = minus * yy.yy_double;
             break;
         case YY_LONG   :
-            val = minus * yy->yy_long;
+            val = minus * yy.yy_long;
             break;
         case TABLE_ASCII_BREAK :
         case YY_SPECIAL:
-            if(yy->yy_text[0] == '-')
+            if(yy.yy_text[0] == '-')
             {
                 minus = -1;
                 goto ag;
             }
-            //  YY_unread(yy); // Annulé version 6.21
+            //  YY_unread(&yy); // Annulé version 6.21
 
-            if(yy->yy_text[0] != '/' &&
-                    yy->yy_text[0] != '.')  /* JMP 03-01-2013 */
-                YY_unread(yy);             /* GB / = na  ??? */
+            if(yy.yy_text[0] != '/' &&
+                    yy.yy_text[0] != '.')  /* JMP 03-01-2013 */
+                YY_unread(&yy);             /* GB / = na  ??? */
             return IODE_NAN;
 
         case YY_WORD   :
-            if(strcmp("na", (char*) yy->yy_text) != 0)
-                YY_unread(yy);
+            if(strcmp("na", (char*) yy.yy_text) != 0)
+                YY_unread(&yy);
             return IODE_NAN;
         default :
-            YY_unread(yy);
+            YY_unread(&yy);
             return IODE_NAN;
     }
 
@@ -1156,37 +1156,37 @@ ag:
 /**
  *  Reads the next token on the YY stream and returns a long. If the token is not a long, returns 0 and rewinds the stream.
  *
- *  @param [in, out]    yy  YYFILE*     YY stream
+ *  @param [in, out]    yy  YYFILE&     YY stream
  *  @return                 long        value of the next token or 0.
  *
  */
-long K_read_long(YYFILE* yy)
+long K_read_long(YYFILE& yy)
 {
     long    val;
     int     minus = 1;
 
 ag:
-    switch(YY_lex(yy))
+    switch(YY_lex(&yy))
     {
         case YY_LONG   :
-            val = minus * yy->yy_long;
+            val = minus * yy.yy_long;
             break;
         case YY_SPECIAL:
-            if(yy->yy_text[0] == '-')
+            if(yy.yy_text[0] == '-')
             {
                 minus = -1;
                 goto ag;
             }
-            else if(yy->yy_text[0] == '+')
+            else if(yy.yy_text[0] == '+')
             {
                 minus = 1;
                 goto ag;
             }
-            YY_unread(yy);
+            YY_unread(&yy);
             return 0;
 
         default :
-            YY_unread(yy);
+            YY_unread(&yy);
             return 0;
     }
 
@@ -1196,18 +1196,18 @@ ag:
 /**
  *  Reads the next token on the YY stream. If it is a string, returns an allocated copy of the string. If not, returns NULL.
  *
- *  @param [in, out]    yy  YYFILE*     YY stream
+ *  @param [in, out]    yy  YYFILE&     YY stream
  *  @return                 char*       allocated copy of the string or NULL if the read token is not a string.
  *
  */
-char* K_read_str(YYFILE* yy)
+char* K_read_str(YYFILE& yy)
 {
     char    *ptr = NULL;
 
-    if(YY_lex(yy) != YY_STRING)
+    if(YY_lex(&yy) != YY_STRING)
         return NULL;
 
-    ptr = (char*) SCR_stracpy(yy->yy_text);
+    ptr = (char*) SCR_stracpy(yy.yy_text);
     return ptr;
 }
 
@@ -1215,31 +1215,31 @@ char* K_read_str(YYFILE* yy)
  *  Reads the next tokens on the YY stream and tries to interpret them as a Period definition (<long><char><long>).
  *  If it is not possible, returns NULL.
  *
- *  @param [in, out]    yy  YYFILE*     YY stream
+ *  @param [in, out]    yy  YYFILE&     YY stream
  *  @return                 Period*     NULL or pointer to an allocated Period
  *
  */
 
-Period* K_read_per(YYFILE* yy)
+Period* K_read_per(YYFILE& yy)
 {
     int type = -1;
     std::string buf;
 
     // read the year (4 digits)
-    type = YY_lex(yy);
+    type = YY_lex(&yy);
     if(type != YY_LONG)
         return nullptr;
-    buf = std::string((char*) yy->yy_text);
+    buf = std::string((char*) yy.yy_text);
 
     // read the period type (Y, Q, M, W, D)
-    char period_type = (char) YY_getc(yy);
+    char period_type = (char) YY_getc(&yy);
     buf += period_type;
 
     // read the period step (digits)
-    type = YY_lex(yy);
+    type = YY_lex(&yy);
     if(type != YY_LONG)
         return nullptr;
-    buf += std::string((char*) yy->yy_text);
+    buf += std::string((char*) yy.yy_text);
 
     Period* period = new Period(std::string(buf));
     return period;
@@ -1250,25 +1250,25 @@ Period* K_read_per(YYFILE* yy)
  *  Reads the next tokens on the YY stream and tries to interpret them as a Sample (2 x Period) definition (<long><char><long> <long><char><long>).
  *  If it is not possible, returns NULL.
  *
- *  @param [in, out]    yy  YYFILE*     YY stream
+ *  @param [in, out]    yy  YYFILE&     YY stream
  *  @return                 Period*     NULL or pointer to an allocated Period
  *
  *  TODO: improve (correct) if the syntax is incorrect on YY stream.
  */
-std::shared_ptr<Sample> K_read_smpl(YYFILE* yy)
+std::shared_ptr<Sample> K_read_smpl(YYFILE& yy)
 {
     std::shared_ptr<Sample> sample_ptr = nullptr;
     Period* one = K_read_per(yy);
     if(!one)
     {
-        kerror(0, "%s incorrect period", YY_error(yy));
+        kerror(0, "%s incorrect period", YY_error(&yy));
         return sample_ptr;
     }
 
     Period* two = K_read_per(yy);
     if(!two)
     {
-        kerror(0, "%s incorrect period", YY_error(yy));
+        kerror(0, "%s incorrect period", YY_error(&yy));
         delete one;
         return sample_ptr;
     }
@@ -1276,7 +1276,7 @@ std::shared_ptr<Sample> K_read_smpl(YYFILE* yy)
     int nb = two->difference(*one);
     if(nb < 0)
     {
-        kerror(0, "%s second period is before the first one", YY_error(yy));
+        kerror(0, "%s second period is before the first one", YY_error(&yy));
         delete one;
         delete two;
         return sample_ptr;
@@ -1295,15 +1295,15 @@ std::shared_ptr<Sample> K_read_smpl(YYFILE* yy)
  *  Reads the next token on the YY stream: LEFT, RIGHT or CENTER.
  *  If the token is not one of them, returns LEFT and rewinds yy.
  *
- *  @param [in, out]    yy  YYFILE*     YY stream
+ *  @param [in, out]    yy  YYFILE&     YY stream
  *  @return                 int         1 for CENTER, 2 for RIGHT, 0 otherwise
  *
  */
-int K_read_align(YYFILE* yy)
+int K_read_align(YYFILE& yy)
 {
     int keyw;
 
-    keyw = YY_lex(yy);
+    keyw = YY_lex(&yy);
     switch(keyw)
     {
         case TABLE_CELL_LEFT :
@@ -1313,7 +1313,7 @@ int K_read_align(YYFILE* yy)
         case TABLE_CELL_RIGHT :
             return 2;
         default       :
-            YY_unread(yy);
+            YY_unread(&yy);
             return 0;
     }
 }

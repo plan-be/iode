@@ -66,13 +66,13 @@ int dif_read_cell(YYFILE* yy, char** str, double* value)
     }
     else type = 1;
 
-    rtype = K_read_long(yy);
+    rtype = K_read_long(*yy);
 
     switch(rtype) {
         case 0  :
             if(dif_skip_to(yy, DIF_COMMA) < 0) return -1;
             if(rtype == type)
-                *value = (double) K_read_real(yy);
+                *value = (double) K_read_real(*yy);
             else {
                 YY_lex(yy);
                 *str = (char*) SCR_stracpy(yy->yy_text);
@@ -83,8 +83,8 @@ int dif_read_cell(YYFILE* yy, char** str, double* value)
 
         case 1  :
             if(dif_skip_to(yy, DIF_COMMA) < 0) return -1;
-            K_read_long(yy);
-            *str = K_read_str(yy);
+            K_read_long(*yy);
+            *str = K_read_str(*yy);
             if(*str == NULL) return -1;
             break;
 

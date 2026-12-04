@@ -42,7 +42,7 @@ int ImportObjsASCII::read_header(YYFILE* yy, Sample* smpl)
     if(YY_lex(yy) != ASC_SMPL)  
         return -1;
 
-    std::shared_ptr<Sample> rsmpl = K_read_smpl(yy);
+    std::shared_ptr<Sample> rsmpl = K_read_smpl(*yy);
     if(!rsmpl) 
         return -1;
 
@@ -74,7 +74,7 @@ int ImportObjsASCII::read_variable(YYFILE* yy, char* name, int dim, double* vect
 
                 SCR_strlcpy((unsigned char*) name, yy->yy_text, 79); /* JMP 13-02-2013 */
                 name[80] = '\0';
-                for(i = 0; i < dim; i++) vector[i] = K_read_real(yy);
+                for(i = 0; i < dim; i++) vector[i] = K_read_real(*yy);
                 return 0;
         }
     }
