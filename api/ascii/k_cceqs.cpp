@@ -314,7 +314,7 @@ bool KDBEquations::load_asc(const std::string& filename)
             }
             case YY_WORD :
             {
-                std::string name = ascii_object_name(*yy);
+                std::string name = yy->object_name();
                 std::shared_ptr<Equation> eq_ptr = read_eq(*yy, name);
                 if(!eq_ptr)
                 {

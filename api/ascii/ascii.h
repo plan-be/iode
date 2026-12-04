@@ -35,22 +35,6 @@ inline std::unique_ptr<YYTokenizer> open_ascii(const std::string& filename,
     return yy;
 }
 
-/**
- *  Returns the name of the object just read (word truncated to K_MAX_NAME chars).
- */
-inline std::string ascii_object_name(const YYTokenizer& yy)
-{
-    return std::string(yy.text().c_str()).substr(0, K_MAX_NAME);
-}
-
-/**
- *  Returns the string just read, up to its first '\0' (as the scr4 YY functions did).
- */
-inline std::string ascii_string(const YYTokenizer& yy)
-{
-    return std::string(yy.text().c_str());
-}
-
 /*---------------- GLOBALS ------------------ */
 
 /**

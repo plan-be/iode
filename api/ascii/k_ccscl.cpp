@@ -123,7 +123,7 @@ bool KDBScalars::load_asc(const std::string& filename)
             }
             case YY_WORD :
             {
-                std::string name = ascii_object_name(*yy);
+                std::string name = yy->object_name();
                 kmsg("Reading object %d : %s", cmpt+1, name.c_str());
                 if(read_scl(*this, *yy, name) == 0) 
                     cmpt++;

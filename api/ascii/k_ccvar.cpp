@@ -46,7 +46,7 @@ static int read_vec(KDBVariables& kdb, YYTokenizer& yy, const std::string& name)
     while(1)
     {
         int keyw = yy.lex();
-        if((keyw == YY_WORD && ascii_string(yy) != "na") || keyw == YY_EOF)
+        if((keyw == YY_WORD && yy.string_value() != "na") || keyw == YY_EOF)
             break;
     }
     yy.unread();
@@ -126,7 +126,7 @@ static bool load_yy(KDBVariables& kdb, YYTokenizer& yy, int ask)
                     kdb.clear();
                     return false;
                 }
-                std::string name = ascii_object_name(yy);
+                std::string name = yy.object_name();
                 kmsg("Reading object %d : %s", cmpt+1, name.c_str());
                 if(read_vec(kdb, yy, name) == 0)
                     cmpt++;
