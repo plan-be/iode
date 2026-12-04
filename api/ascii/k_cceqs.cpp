@@ -19,7 +19,7 @@
 /**
  * Keywords recognized by YYTokenizer::lex() in an EQS ascii file (.ae).
  */
-static const std::vector<YYKeyword> EQS_KEYWORDS = {
+static const std::vector<TokenKeyword> EQS_KEYWORDS = {
     { "{",            EQ_ASCII_OPEN },
     { "}",            EQ_ASCII_CLOSE },
     { "BLOCK",        EQ_ASCII_BLK },

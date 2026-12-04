@@ -4,7 +4,7 @@
 
 
 // Keywords used by the tests: words and operators of 1 and 2 chars
-static const std::vector<YYKeyword> TEST_KEYWORDS = {
+static const std::vector<TokenKeyword> TEST_KEYWORDS = {
     { "SAMPLE", 1001 }, { "LEFT", TABLE_CELL_LEFT }, { "CENTER", TABLE_CELL_CENTER },
     { "RIGHT", TABLE_CELL_RIGHT }, { "{", 1010 }, { "}", 1011 }, { "<", 1020 }, { "<=", 1021 },
     { "<>", 1022 }, { ">", 1023 }, { ">=", 1024 }, { "=", 1025 }
@@ -46,7 +46,7 @@ protected:
 
     void SetUp() override
     {
-        for(const YYKeyword& kw : TEST_KEYWORDS)
+        for(const TokenKeyword& kw : TEST_KEYWORDS)
         {
             YYKEYS yk;
             yk.yk_word = (unsigned char*) kw.word.c_str();
@@ -95,7 +95,7 @@ protected:
         YY_COMMENT2 = comment2 ? 1 : 0;
         yy = YY_open((char*) input.c_str(), with_keys ? yykeys.data() : NULL,
                      with_keys ? (int) yykeys.size() : 0, type);
-        tok = std::make_unique<YYTokenizer>(input, type, with_keys ? TEST_KEYWORDS : std::vector<YYKeyword>());
+        tok = std::make_unique<YYTokenizer>(input, type, with_keys ? TEST_KEYWORDS : std::vector<TokenKeyword>());
         tok->set_case_sensitive(case_sensitive);
         tok->set_double_slash_comments(comment2);
         ASSERT_NE(yy, nullptr);
@@ -396,14 +396,14 @@ TEST_F(YYTest, Keywords)
     EXPECT_EQ(tok.text(), "OTHER");
 
     // the keywords do not need to be sorted
-    std::vector<YYKeyword> unsorted = { { "ZZZ", 1 }, { "AAA", 2 }, { "MMM", 3 } };
+    std::vector<TokenKeyword> unsorted = { { "ZZZ", 1 }, { "AAA", 2 }, { "MMM", 3 } };
     YYTokenizer tok2("aaa mmm zzz", YY_MEM, unsorted);
     EXPECT_EQ(tok2.lex(), 2);
     EXPECT_EQ(tok2.lex(), 3);
     EXPECT_EQ(tok2.lex(), 1);
 
     // conversion of a scr4 table
-    std::vector<YYKeyword> keywords = yykeys_to_keywords(yykeys.data(), (int) yykeys.size());
+    std::vector<TokenKeyword> keywords = yykeys_to_keywords(yykeys.data(), (int) yykeys.size());
     EXPECT_EQ(keywords.size(), TEST_KEYWORDS.size());
     EXPECT_TRUE(yykeys_to_keywords(nullptr, 0).empty());
 }

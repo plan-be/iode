@@ -69,7 +69,7 @@ static std::vector<COL> read_columns(YYTokenizer& tok);
 
 
 // GSample tokens -- may be expanded
-static const std::vector<YYKeyword> COL_KEYWS =
+static const std::vector<TokenKeyword> COL_KEYWS =
 {
     { "[",    COL_OBRACK },
     { "]",    COL_CBRACK },

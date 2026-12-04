@@ -77,13 +77,13 @@ struct _yykeys;
  *
  *  C++ equivalent of the scr4 struct YYKEYS.
  */
-struct YYKeyword
+struct TokenKeyword
 {
     std::string word;
     int         def;
 };
 
-std::vector<YYKeyword> yykeys_to_keywords(const struct _yykeys* table, int size);
+std::vector<TokenKeyword> yykeys_to_keywords(const struct _yykeys* table, int size);
 
 
 // Deleter of a std::FILE smart pointer: closes the file.
@@ -145,7 +145,7 @@ class YYTokenizer
     };
 
     std::vector<Source>                 sources;
-    std::vector<YYKeyword>              keywords;   // sorted by word
+    std::vector<TokenKeyword>              keywords;   // sorted by word
     std::map<std::string, std::string>  defines;    // #define NAME text
     bool        opened = false;
     bool        case_sensitive = false;
@@ -159,7 +159,7 @@ class YYTokenizer
 
 public:
     YYTokenizer(const std::string& input, int input_type = YY_FILE,
-                const std::vector<YYKeyword>& keywords = {});
+                const std::vector<TokenKeyword>& keywords = {});
 
     // non copyable (owns the open files)
     YYTokenizer(const YYTokenizer&) = delete;
@@ -257,4 +257,4 @@ private:
 
 /* yy.cpp */
 
-void write_def(FILE& fd, const std::vector<YYKeyword>& keywords, int def);
+void write_def(FILE& fd, const std::vector<TokenKeyword>& keywords, int def);

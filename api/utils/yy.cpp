@@ -28,15 +28,15 @@
  * ======================================================================== */
 
 /**
- *  Converts a scr4 table of YYKEYS into a vector of YYKeyword.
+ *  Converts a scr4 table of YYKEYS into a vector of TokenKeyword.
  *
  *  @param [in] table   const YYKEYS*   table of keywords (may be NULL if size is 0)
  *  @param [in] size    int             number of keywords in table
- *  @return             vector of YYKeyword
+ *  @return             vector of TokenKeyword
  */
-std::vector<YYKeyword> yykeys_to_keywords(const YYKEYS* table, int size)
+std::vector<TokenKeyword> yykeys_to_keywords(const YYKEYS* table, int size)
 {
-    std::vector<YYKeyword> keywords;
+    std::vector<TokenKeyword> keywords;
     if(table == nullptr)
         return keywords;
     for(int i = 0; i < size; i++)
@@ -67,20 +67,20 @@ static bool yy_is_word_char(int ch)
  *
  *  @param [in] input       const std::string&  filename (YY_FILE) or text to read (YY_MEM)
  *  @param [in] input_type  int                 YY_FILE, YY_MEM or YY_STDIN
- *  @param [in] keywords    vector<YYKeyword>   keywords recognized by lex()
+ *  @param [in] keywords    vector<TokenKeyword>   keywords recognized by lex()
  *
  *  @note If the file cannot be opened, is_open() returns false and every read returns YY_EOF.
  *  @throw std::invalid_argument if input_type is not YY_FILE, YY_MEM or YY_STDIN
  */
 YYTokenizer::YYTokenizer(const std::string& input, int input_type,
-                         const std::vector<YYKeyword>& keywords) : keywords(keywords)
+                         const std::vector<TokenKeyword>& keywords) : keywords(keywords)
 {
     if(input_type != YY_FILE && input_type != YY_MEM && input_type != YY_STDIN)
         throw std::invalid_argument("YYTokenizer: illegal input type " + std::to_string(input_type));
 
     // lex() searches the keywords by binary search (YY: the caller had to sort the table)
     std::stable_sort(this->keywords.begin(), this->keywords.end(),
-                     [](const YYKeyword& a, const YYKeyword& b) { return a.word < b.word; });
+                     [](const TokenKeyword& a, const TokenKeyword& b) { return a.word < b.word; });
 
     sources.emplace_back();
     opened = open_source(sources.back(), input, input_type);
@@ -804,7 +804,7 @@ int YYTokenizer::read()
 bool YYTokenizer::find_keyword(size_t& pos) const
 {
     auto it = std::lower_bound(keywords.begin(), keywords.end(), m_text,
-                               [](const YYKeyword& k, const std::string& txt) { return k.word < txt; });
+                               [](const TokenKeyword& k, const std::string& txt) { return k.word < txt; });
     if(it == keywords.end() || it->word != m_text)
         return false;
     pos = (size_t) (it - keywords.begin());
@@ -1071,12 +1071,12 @@ int YYTokenizer::read_align()
  *  by a space onto fd. If def is not found, writes the comment "UNDEFINED".
  *  
  *  @param [in] fd          FILE&                       output stream
- *  @param [in] keywords    std::vector<YYKeyword>&     keywords (searched in their order)
+ *  @param [in] keywords    std::vector<TokenKeyword>&     keywords (searched in their order)
  *  @param [in] def         int                         def value of the keyword to write
  */
-void write_def(FILE& fd, const std::vector<YYKeyword>& keywords, int def)
+void write_def(FILE& fd, const std::vector<TokenKeyword>& keywords, int def)
 {
-    for(const YYKeyword& keyword : keywords)
+    for(const TokenKeyword& keyword : keywords)
     {
         if(keyword.def == def) 
         {

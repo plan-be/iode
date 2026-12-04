@@ -216,7 +216,7 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
 | `YYFILE* yy = YY_open(name, table, size, type)` | `YYTokenizer tok(name, type, keywords);` | `type`: `YY_FILE`, `YY_MEM` (the text is copied) or `YY_STDIN`. A missing file gives `tok.is_open() == false` (YY: `NULL`). An invalid type throws `std::invalid_argument`. |
-| `YYKEYS table[]` + `qsort(...)` | `std::vector<YYKeyword>` or `yykeys_to_keywords(table, size)` | The keywords no longer need to be sorted by the caller. |
+| `YYKEYS table[]` + `qsort(...)` | `std::vector<TokenKeyword>` or `yykeys_to_keywords(table, size)` | The keywords no longer need to be sorted by the caller. |
 | `YY_close(yy)` | destructor | |
 | `YY_CASE_SENSITIVE = 1` | `tok.set_case_sensitive(true)` | Per tokenizer (YY: global). Default `false`: `lex()` converts the words to uppercase, CP850 accented letters included. |
 | `YY_COMMENT2 = 0` | `tok.set_double_slash_comments(false)` | Per tokenizer (YY: global). |
@@ -231,7 +231,7 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 | `char* K_read_str(YYFILE*)` | `std::string tok.read_str()` | `NULL` -> `""`. To distinguish an empty string token from a token that is not a string, check `tok.type() == YY_STRING` after the call. |
 | `Period* K_read_per(YYFILE*)` | `std::shared_ptr<Period> tok.read_per()` | `NULL` -> `nullptr`. |
 | `char* K_wrap(char*, int)` | `wrap_text(const std::string&, int)` (utils.h) | `K_wrap()` was removed. Returns the text unchanged if it contains a `'\n'`. |
-| `write_def(fd, YYKEYS*, def)` | `write_def(*fd, const std::vector<YYKeyword>&, def)` (`FILE&`) | Writes the first keyword whose `def` matches. The `YYKEYS*` version was removed. |
+| `write_def(fd, YYKEYS*, def)` | `write_def(*fd, const std::vector<TokenKeyword>&, def)` (`FILE&`) | Writes the first keyword whose `def` matches. The `YYKEYS*` version was removed. |
 
 Behaviours kept from YY (check them when migrating a caller):
 - the 2nd char of a 2-char operator keyword (`"<="`) is read **after skipping spaces**: `"< ="`
@@ -246,7 +246,7 @@ Behaviours kept from YY (check them when migrating a caller):
 
 `api/ascii` (see `open_ascii()` in `api/ascii/ascii.h`) and `api/io` (the import functions:
 `IMP_InterpretVar()` opens the tokenizer, `ImportVarFromFile::imp_keys` is a
-`std::vector<YYKeyword>`), `api/gsample` (`compile_gsample()`) and `api/lec` (`LecParser::open_all()`
+`std::vector<TokenKeyword>`), `api/gsample` (`compile_gsample()`) and `api/lec` (`LecParser::open_all()`
 opens the global `std::unique_ptr<YYTokenizer> L_YY`) and `api/report/undoc` (`EV_cc_eq()`) are
 migrated: no file of `api/` uses the scr4 YY functions any more. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected:
 migrate a whole module (the function that opens the stream and every function receiving it) in
@@ -261,7 +261,7 @@ it, so the result of a later GSample (or of another YY reader) depended on what 
 
 The scr4 YY functions also **sorted the keyword table in place** (`qsort` before `YY_open()`):
 code reading such a table (e.g. `build_lec_functions_list()` reading `L_TABLE`) saw it sorted
-only after the first `YY_open()`. A `std::vector<YYKeyword>` keeps its declaration order: sort
+only after the first `YY_open()`. A `std::vector<TokenKeyword>` keeps its declaration order: sort
 the result explicitly if the order matters.
 
 Give each module **its own keyword list**. YY callers often shared one `YYKEYS` table (e.g.
