@@ -66,7 +66,7 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& nam
     if((keyw = yy.lex()) != EQ_ASCII_OPEN)
     {
         yy.unread();
-        lec = K_wrap(K_read_str(yy).value_or(""), 60);
+        lec = K_wrap(K_read_str(yy), 60);
         if(lec.empty())
         {
             kerror(0, "%s: Expected LEC definition for equation '%s', [%s]",
@@ -79,7 +79,7 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& nam
         return eq_ptr;
     }
 
-    lec = K_wrap(K_read_str(yy).value_or(""), 60);
+    lec = K_wrap(K_read_str(yy), 60);
     if(lec.empty())
     {
         kerror(0, "%s: Expected LEC definition for equation '%s', [%s]",
@@ -140,7 +140,7 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& nam
 
             case EQ_ASCII_BLK  :
             {
-                block = K_read_str(yy).value_or("");
+                block = K_read_str(yy);
                 if(block.empty())
                 {
                     kerror(0, "Missing block value for equation '%s', [%s]", name.c_str(), yy.error().c_str());
@@ -151,7 +151,7 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& nam
 
             case EQ_ASCII_CMT  :
             {
-                comment = K_read_str(yy).value_or("");
+                comment = K_read_str(yy);
                 if(comment.empty())
                 {
                     kerror(0, "Missing comment value for equation '%s', [%s]", name.c_str(), yy.error().c_str());
@@ -162,7 +162,7 @@ static std::shared_ptr<Equation> read_eq(YYTokenizer& yy, const std::string& nam
 
             case EQ_ASCII_INSTR:
             {
-                instruments = K_read_str(yy).value_or("");
+                instruments = K_read_str(yy);
                 if(instruments.empty())
                 {
                     kerror(0, "Missing instruments value for equation '%s', [%s]", name.c_str(), yy.error().c_str());
