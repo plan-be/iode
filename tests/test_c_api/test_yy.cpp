@@ -515,30 +515,37 @@ TEST_F(YYTest, File)
     EXPECT_EQ(tok_mem.file(), nullptr);
     EXPECT_EQ(tok_mem.lex(), YY_WORD);
 
-    // file() transfers the ownership of the file: the caller reads it and closes it
+    // file() shares the ownership of the file with the caller
     std::string filepath = write_file("yy_file.txt", "first line\nsecond line\n");
+    std::shared_ptr<std::FILE> fd;
     {
         YYTokenizer tok(filepath, YY_FILE);
         ASSERT_TRUE(tok.is_open());
         EXPECT_EQ(tok.lex(), YY_WORD);
         EXPECT_EQ(tok.string_value(), "FIRST");
 
-        std::unique_ptr<std::FILE, FileCloser> fd = tok.file();
+        fd = tok.file();
         ASSERT_NE(fd, nullptr);
+        EXPECT_EQ(fd, tok.file());
+        EXPECT_EQ(fd.use_count(), 2);       // tok and fd
+
         // the char that ended the last token (here the space after FIRST) was read by the tokenizer
         char buf[80];
         ASSERT_NE(fgets(buf, sizeof(buf), fd.get()), nullptr);
         EXPECT_EQ(std::string(buf), "line\n");
-        ASSERT_NE(fgets(buf, sizeof(buf), fd.get()), nullptr);
-        EXPECT_EQ(std::string(buf), "second line\n");
 
-        // the tokenizer no longer reads the file
-        EXPECT_EQ(tok.file(), nullptr);
-        EXPECT_EQ(tok.lex(), YY_EOF);
-
-        // the file is closed when fd is reset (or destroyed), not by the tokenizer
-        fd.reset();
+        // the tokenizer goes on reading from the current position of the file
+        EXPECT_EQ(tok.lex(), YY_WORD);
+        EXPECT_EQ(tok.string_value(), "SECOND");
     }
-    // the file is closed: it can be removed
+
+    // the tokenizer is destroyed but the file is still open
+    EXPECT_EQ(fd.use_count(), 1);
+    char buf[80];
+    ASSERT_NE(fgets(buf, sizeof(buf), fd.get()), nullptr);
+    EXPECT_EQ(std::string(buf), "line\n");
+
+    // the file is closed when the last copy is reset (or destroyed): it can be removed
+    fd.reset();
     EXPECT_TRUE(std::filesystem::remove(filepath));
 }
