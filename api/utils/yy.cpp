@@ -985,14 +985,14 @@ std::string K_read_str(YYTokenizer& yy)
  *  Reads the next tokens and tries to interpret them as a Period (<long><char><long>).
  *
  *  @param [in, out]    yy  YYTokenizer&            open tokenizer
- *  @return                 std::optional<Period>   the period or std::nullopt
+ *  @return                 std::shared_ptr<Period> the period or nullptr
  *  @throw std::invalid_argument if the text read is not a valid period (e.g. 2000X1)
  */
-std::optional<Period> K_read_per(YYTokenizer& yy)
+std::shared_ptr<Period> K_read_per(YYTokenizer& yy)
 {
     // read the year
     if(yy.lex() != YY_LONG)
-        return std::nullopt;
+        return nullptr;
     std::string buf = yy.text();
 
     // read the periodicity (Y, Q, M, W, D)
@@ -1000,10 +1000,10 @@ std::optional<Period> K_read_per(YYTokenizer& yy)
 
     // read the period step
     if(yy.lex() != YY_LONG)
-        return std::nullopt;
+        return nullptr;
     buf += yy.text();
 
-    return Period(buf);
+    return std::make_shared<Period>(buf);
 }
 
 /**
@@ -1015,14 +1015,14 @@ std::optional<Period> K_read_per(YYTokenizer& yy)
  */
 std::shared_ptr<Sample> K_read_smpl(YYTokenizer& yy)
 {
-    std::optional<Period> one = K_read_per(yy);
+    std::shared_ptr<Period> one = K_read_per(yy);
     if(!one)
     {
         kerror(0, "%s incorrect period", yy.error().c_str());
         return nullptr;
     }
 
-    std::optional<Period> two = K_read_per(yy);
+    std::shared_ptr<Period> two = K_read_per(yy);
     if(!two)
     {
         kerror(0, "%s incorrect period", yy.error().c_str());
