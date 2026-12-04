@@ -388,3 +388,126 @@ TEST_F(LecTest, ExecuteLEC)
     std::vector<double> values = execute_lec("1 + A - 1");
     EXPECT_EQ(var_A, values);
 }
+
+// Reads all the tokens of a LEC expression with LecParser::read_next_token().
+// Each token is returned as "group:type[:name|value]".
+static std::vector<std::string> read_lec_tokens(const std::string& lec, std::string* error = nullptr)
+{
+    std::vector<std::string> tokens;
+    LecParser parser;
+    L_errno = 0;
+    if(parser.open_string((char*) lec.c_str()) != 0)
+        return { "OPEN_ERROR" };
+
+    for(int i = 0; i < 100; i++)
+    {
+        int group = 0;
+        TOKEN token = parser.read_next_token(group);
+        // NOTE: token.type is not set on a macro error
+        std::string text = (group == L_MACRO_ERR) ? "macro error" : std::to_string(group) + ":" + std::to_string(token.type);
+        if(group == L_VAR || group == L_COEF)
+            text += ":" + std::string(token.name);
+        else if(group == L_LCONST)
+            text += ":" + std::to_string(token.long_value);
+        else if(group == L_DCONST)
+            text += ":" + std::to_string(token.real_value);
+        else if(group == L_PERIOD)
+            text += ":" + token.period.to_string();
+        tokens.push_back(text);
+        if(group == YY_EOF || group == YY_ERROR || group == L_MACRO_ERR || group == L_SYNTAX_ERR)
+            break;
+    }
+    if(error)
+        *error = L_error();
+    parser.close();
+    return tokens;
+}
+
+static std::string tok(int group, int type, const std::string& value = "")
+{
+    std::string text = std::to_string(group) + ":" + std::to_string(type);
+    if(!value.empty())
+        text += ":" + value;
+    return text;
+}
+
+TEST_F(LecTest, ParserTokens)
+{
+    using V = std::vector<std::string>;
+    const std::string eof = tok(YY_EOF, YY_EOF);
+
+    // variables, coefficients (scalars), lags, constants and periods
+    EXPECT_EQ(read_lec_tokens("ln A[-1] + c1 * 1.5"), (V{
+        tok(L_FN, L_LN), tok(L_VAR, L_VAR, "A"), tok(L_OPENB, L_OPENB), tok(L_OP, L_MINUS),
+        tok(L_LCONST, L_LCONST, "1"), tok(L_CLOSEB, L_CLOSEB), tok(L_OP, L_PLUS),
+        tok(L_COEF, L_COEF, "c1"), tok(L_OP, L_TIMES), tok(L_DCONST, L_DCONST, std::to_string(1.5f)), eof }));
+    EXPECT_EQ(read_lec_tokens("A[2000Q1] + 90Y1"), (V{
+        tok(L_VAR, L_VAR, "A"), tok(L_OPENB, L_OPENB), tok(L_PERIOD, L_PERIOD, "2000Q1"),
+        tok(L_CLOSEB, L_CLOSEB), tok(L_OP, L_PLUS), tok(L_PERIOD, L_PERIOD, "1990Y1"), eof }));
+
+    // the keywords are case sensitive: LN is a variable name
+    EXPECT_EQ(read_lec_tokens("LN"), (V{ tok(L_VAR, L_VAR, "LN"), eof }));
+
+    // invalid period
+    std::string error;
+    EXPECT_EQ(read_lec_tokens("A[2000M13]", &error), (V{
+        tok(L_VAR, L_VAR, "A"), tok(L_OPENB, L_OPENB), tok(YY_ERROR, YY_ERROR) }));
+    EXPECT_EQ(error, "(string)[10]:illegal period");
+    // no open stream: no position in the error message
+    EXPECT_EQ(L_error(), "illegal period");
+
+    // macros ($LIST): the ';' are replaced by ','
+    global_ws_lst->add("LSTAB", "A;B");
+    EXPECT_EQ(read_lec_tokens("$LSTAB"), (V{
+        tok(L_VAR, L_VAR, "A"), tok(L_COMMA, L_COMMA), tok(L_VAR, L_VAR, "B"), eof }));
+    EXPECT_EQ(read_lec_tokens("$UNKNOWN_LIST", &error), (V{ "macro error" }));
+    EXPECT_EQ(error, "(string)[13]:macro undefined");
+    global_ws_lst->remove("LSTAB");
+
+    // strings: expanded with K_expand(), the ';' are replaced by ','
+    EXPECT_EQ(read_lec_tokens("'A;B'"), (V{
+        tok(L_VAR, L_VAR, "A"), tok(L_COMMA, L_COMMA), tok(L_VAR, L_VAR, "B"), eof }));
+    EXPECT_EQ(read_lec_tokens("'A"), (V{ tok(L_VAR, L_VAR, "A"), eof }));
+}
+
+TEST_F(LecTest, ParserStream)
+{
+    // the global stream L_YY is open between open_string() and close()
+    LecParser parser;
+    EXPECT_EQ(parser.open_string((char*) "A + B"), 0);
+    EXPECT_TRUE(L_YY != nullptr);
+    EXPECT_TRUE(L_YY->is_case_sensitive());
+    parser.close();
+    EXPECT_TRUE(L_YY == nullptr);
+
+    // file not found
+    EXPECT_EQ(parser.open_file((char*) (str_output_test_dir + "lec_not_found.txt").c_str()), -1);
+    EXPECT_TRUE(L_YY == nullptr);
+
+    // the LEC expression is read from a file
+    std::string filepath = str_output_test_dir + "lec_file.txt";
+    {
+        std::ofstream out(filepath, std::ios::binary);
+        out << "ln(A) + B";
+    }
+    EXPECT_EQ(parser.open_file((char*) filepath.c_str()), 0);
+    int group;
+    parser.read_next_token(group);
+    EXPECT_EQ(group, L_FN);
+    parser.close();
+
+    // #include in a LEC string (the scr4 YY functions crashed): file not found -> syntax error
+    EXPECT_THROW(CLEC clec("A + #include \"lec_not_found.txt\""), std::runtime_error);
+    EXPECT_TRUE(L_YY == nullptr);
+}
+
+TEST_F(LecTest, FunctionsList)
+{
+    std::vector<std::string> functions = build_lec_functions_list();
+    EXPECT_TRUE(std::is_sorted(functions.begin(), functions.end()));
+    EXPECT_EQ(functions.front(), "abs");
+    EXPECT_EQ(functions.back(), "vmin");
+    EXPECT_TRUE(std::find(functions.begin(), functions.end(), "ln") != functions.end());
+    // operators and 1-char functions are not listed
+    EXPECT_TRUE(std::find(functions.begin(), functions.end(), "d") == functions.end());
+}

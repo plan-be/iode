@@ -4,7 +4,7 @@
 #include <array>
 #include <memory>
 #include <stdexcept>
-#include "scr4/yy/s_yy.h"      // YYKEYS
+#include "api/utils/yy.h"
 
 #include "api/pch.h"
 #include "api/time/period.h"

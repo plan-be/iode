@@ -246,8 +246,9 @@ Behaviours kept from YY (check them when migrating a caller):
 
 `api/ascii` (see `open_ascii()` in `api/ascii/ascii.h`) and `api/io` (the import functions:
 `IMP_InterpretVar()` opens the tokenizer, `ImportVarFromFile::imp_keys` is a
-`std::vector<YYKeyword>`) and `api/gsample` (`compile_gsample()`) are migrated. `api/lec` and
-`api/report/undoc` still use the scr4 YY functions. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected:
+`std::vector<YYKeyword>`), `api/gsample` (`compile_gsample()`) and `api/lec` (`LecParser::open_all()`
+opens the global `std::unique_ptr<YYTokenizer> L_YY`) are migrated. `api/report/undoc` still uses
+the scr4 YY functions. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected:
 migrate a whole module (the function that opens the stream and every function receiving it) in
 one step.
 
@@ -257,6 +258,11 @@ their files). With `YYTokenizer`, call `set_case_sensitive()` on every tokenizer
 The same holds for `YY_COMMENT2`: `compile_gsample()` set it to 0 and did not always restore
 it, so the result of a later GSample (or of another YY reader) depended on what was read before.
 `set_double_slash_comments()` only changes one tokenizer (`has_double_slash_comments()` reads it).
+
+The scr4 YY functions also **sorted the keyword table in place** (`qsort` before `YY_open()`):
+code reading such a table (e.g. `build_lec_functions_list()` reading `L_TABLE`) saw it sorted
+only after the first `YY_open()`. A `std::vector<YYKeyword>` keeps its declaration order: sort
+the result explicitly if the order matters.
 
 Give each module **its own keyword list**. YY callers often shared one `YYKEYS` table (e.g.
 the tables keywords were also used to read the variables files): every keyword of the list is

@@ -129,9 +129,13 @@ std::vector<std::string> build_lec_functions_list()
     std::regex re("^\\w{2,}");
     for(int i=0; i < nb_tokens(); i++)
     {
-        name = std::string((char*) L_TABLE[i].yk_word);
+        name = L_TABLE[i].word;
         if(std::regex_match(name, re)) func_list.push_back(name);
     }
+
+    // alphabetical order (the scr4 YY functions required L_TABLE to be sorted: the
+    // list was sorted as soon as a LEC expression had been compiled)
+    std::sort(func_list.begin(), func_list.end());
 
     return func_list;
 }
