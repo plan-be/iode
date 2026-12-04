@@ -188,7 +188,7 @@ std::optional<Period> K_read_per(YYTokenizer& yy);
 std::shared_ptr<Sample> K_read_smpl(YYTokenizer& yy);
 int K_read_align(YYTokenizer& yy);
 std::string K_wrap(const std::string& in, int lg);
-void K_wrdef(FILE* fd, const std::vector<YYKeyword>& keywords, int def);
+void write_def(FILE* fd, const std::vector<YYKeyword>& keywords, int def);
 
 // --- legacy versions (scr4 YYFILE): to be removed when all the callers use YYTokenizer ---
 double K_read_real(YYFILE& yy);

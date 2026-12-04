@@ -1085,7 +1085,7 @@ std::string K_wrap(const std::string& in, int lg)
  *  @param [in] keywords    std::vector<YYKeyword>&     keywords (searched in their order)
  *  @param [in] def         int                         def value of the keyword to write
  */
-void K_wrdef(FILE* fd, const std::vector<YYKeyword>& keywords, int def)
+void write_def(FILE* fd, const std::vector<YYKeyword>& keywords, int def)
 {
     for(const YYKeyword& keyword : keywords)
     {

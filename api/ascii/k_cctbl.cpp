@@ -566,7 +566,7 @@ static void print_tbl(FILE* fd, std::shared_ptr<Table> tbl)
 {
     /* tbl */
     fprintf(fd, "\nDIM %d\n", tbl->nb_columns);
-    K_wrdef(fd, TABLE_KEYWORDS, (int) tbl->get_language());
+    write_def(fd, TABLE_KEYWORDS, (int) tbl->get_language());
     /* GB 2/3/00 */
     fprintf(fd, "\nBOX %d AXIS %d XGRID %d YGRID %d ", tbl->chart_box, 
             (int) tbl->get_graph_axis(), (int) tbl->get_gridx(), (int) tbl->get_gridy());
@@ -596,7 +596,7 @@ static void print_tbl(FILE* fd, std::shared_ptr<Table> tbl)
                 break;
 
             case TABLE_ASCII_LINE_TITLE :
-                K_wrdef(fd, TABLE_KEYWORDS, line.get_type());
+                write_def(fd, TABLE_KEYWORDS, line.get_type());
                 print_cell(fd, &(line.cells[0]));
                 break;
 
@@ -605,7 +605,7 @@ static void print_tbl(FILE* fd, std::shared_ptr<Table> tbl)
             case TABLE_ASCII_LINE_MODE  :
             case TABLE_ASCII_LINE_DATE  :
             case TABLE_ASCII_LINE_FILES :
-                K_wrdef(fd, TABLE_KEYWORDS, line.get_type());
+                write_def(fd, TABLE_KEYWORDS, line.get_type());
                 break;
 
             default       :
