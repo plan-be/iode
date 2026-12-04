@@ -138,6 +138,16 @@ public:
     long               long_value() const { return m_long; }      // yy->yy_long
     double             double_value() const { return m_double; }  // yy->yy_double
 
+    // text of the last token read, up to its first '\0' (as the C string yy->yy_text)
+    std::string string_value() const { return std::string(m_text.c_str()); }
+
+    // name of the object just read: text of the last token read, up to its first '\0'
+    // and truncated to max_lg chars (default: K_MAX_NAME)
+    std::string object_name(size_t max_lg = K_MAX_NAME) const
+    {
+        return string_value().substr(0, max_lg);
+    }
+
     // position of the last token read, as "file[line;col]", "(string)[pos]" or "(stdin)[line;col]"
     std::string error() const;                         // YY_error()
     int line() const { return current().line; }

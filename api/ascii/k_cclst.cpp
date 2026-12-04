@@ -36,7 +36,7 @@ static int read_lst(KDBLists& kdb, YYTokenizer& yy, const std::string& name)
     /* READ A STRING */
     std::string lst;
     if(yy.lex() == YY_STRING)  
-        lst = K_wrap(ascii_string(yy), 60);
+        lst = K_wrap(yy.string_value(), 60);
     else 
         yy.unread();
 
@@ -126,7 +126,7 @@ bool KDBLists::load_asc(const std::string& filename)
             }
             case YY_WORD :
             {
-                std::string name = ascii_object_name(*yy);
+                std::string name = yy->object_name();
                 kmsg("Reading object %d : %s", cmpt+1, name.c_str());
                 if(read_lst(*this, *yy, name) == 0) 
                     cmpt++;

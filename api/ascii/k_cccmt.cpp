@@ -32,7 +32,7 @@ static int read_cmt(KDBComments& kdb, YYTokenizer& yy, const std::string& name)
     /* READ A STRING */
     std::string cmt;
     if(yy.lex() == YY_STRING)
-        cmt = K_wrap(ascii_string(yy), 60);
+        cmt = K_wrap(yy.string_value(), 60);
     else
         yy.unread();
 
@@ -112,7 +112,7 @@ bool KDBComments::load_asc(const std::string& filename)
 
             case YY_WORD :
             {
-                std::string name = ascii_object_name(*yy);
+                std::string name = yy->object_name();
                 kmsg("Reading object %d : %s", cmpt+1, name.c_str());
                 if(read_cmt(*this, *yy, name) == 0)
                     cmpt++;

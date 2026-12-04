@@ -78,7 +78,7 @@ static std::optional<TableCell> read_cell(YYTokenizer& yy, int mode)
                     yy.unread();
                     break;
                 }
-                cell.set_lec(ascii_string(yy));
+                cell.set_lec(yy.string_value());
                 cell.set_align(TABLE_CELL_DECIMAL);
                 break;
 
@@ -89,7 +89,7 @@ static std::optional<TableCell> read_cell(YYTokenizer& yy, int mode)
                     return cell;
                 }
                 ok = true;
-                cell.set_text(ascii_string(yy));
+                cell.set_text(yy.string_value());
                 break;
 
             default       :
@@ -399,7 +399,7 @@ bool KDBTables::load_asc(const std::string& filename)
             }
             case YY_WORD :
             {
-                std::string name = ascii_object_name(*yy);
+                std::string name = yy->object_name();
                 std::string key = this->to_key(name);
                 try
                 {

@@ -71,13 +71,13 @@ bool KDBIdentities::load_asc(const std::string& filename)
             }
             case YY_WORD :
             {
-                std::string name = ascii_object_name(*yy);
+                std::string name = yy->object_name();
                 if(yy->lex() != YY_STRING) 
                 {
                     kwarning("%s : identity not defined", yy->error().c_str());
                     break;
                 }
-                std::string lec = K_wrap(ascii_string(*yy), 60);
+                std::string lec = K_wrap(yy->string_value(), 60);
                 std::string key = this->to_key(name);
                 try
                 {

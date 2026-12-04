@@ -223,7 +223,8 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 | `YY_lex(yy)`, `YY_read(yy)`, `YY_unread(yy)` | `yy.lex()`, `yy.read()`, `yy.unread()` | Return the same `YY_*` codes or keyword `def` values. |
 | `YY_getc(yy)`, `YY_ungetc(ch, yy)`, `YY_record(yy, txt)` | `yy.get_char()`, `yy.unget_char(ch)`, `yy.record(txt)` | Not `getc`/`ungetc`: they can be macros. |
 | `YY_skip_spaces`, `YY_skip_to_eol`, `YY_skip_to_char`, `YY_read_to_char`, `YY_read_to_chars` | `yy.skip_spaces()`, `yy.skip_to_eol()`, `yy.skip_to_char(c)`, `yy.read_to_char(c)`, `yy.read_to_chars(chars)` | |
-| `yy->yy_text`, `yy->yy_long`, `yy->yy_double`, `yy->yy_type` | `yy.text()`, `yy.long_value()`, `yy.double_value()`, `yy.type()` | `text()` may contain a `'\0'` (e.g. `"\000"` escape) where YY's C string stopped: use `text().c_str()` to keep the exact behaviour. |
+| `yy->yy_text`, `yy->yy_long`, `yy->yy_double`, `yy->yy_type` | `yy.text()`, `yy.long_value()`, `yy.double_value()`, `yy.type()` | `text()` may contain a `'\0'` (e.g. `"\000"` escape) where YY's C string stopped: use `yy.string_value()` (text up to its first `'\0'`) to keep the exact behaviour. |
+| `yy->yy_text[K_MAX_NAME] = 0; strcpy(name, yy->yy_text);` | `std::string name = yy.object_name();` | Same as `string_value()`, truncated to `K_MAX_NAME` chars (or to the length given as argument). |
 | `YY_error(yy)` | `yy.error()` | `std::string`, no 80-chars limit. |
 | `K_read_real/long/smpl/align(YYFILE*)` | same names with a `YYTokenizer&` | |
 | `char* K_read_str(YYFILE*)` | `std::optional<std::string> K_read_str(YYTokenizer&)` | `NULL` -> `std::nullopt`. |
@@ -244,8 +245,7 @@ Behaviours kept from YY (check them when migrating a caller):
 
 The `YYFILE*` versions of the `K_read_*()` functions are kept until all their callers
 (`api/io`, `api/gsample`, `api/lec`, `api/report/undoc`) are migrated. `api/ascii` is
-migrated: see `open_ascii()`, `ascii_object_name()` and `ascii_string()` in
-`api/ascii/ascii.h`. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected: migrate a
+migrated: see `open_ascii()` in `api/ascii/ascii.h`. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected: migrate a
 whole module (the function that opens the stream and every function receiving it) in one step.
 
 Give each module **its own keyword list**. YY callers often shared one `YYKEYS` table (e.g.
