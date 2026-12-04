@@ -419,7 +419,44 @@ int EV_read_line(char *buf)
 
 
 /**
- *  Interpret an E-Views file and store all read objects into the current equation and scalar WS. 
+ *  Saves an equation read in an E-Views file in the current equation WS: updates the LEC and
+ *  the comment of the equation endo or creates it (method LSQ, no sample) if it does not exist.
+ *
+ *  @param [in] filename char*        E-Views filename (for the debug message)
+ *  @param [in] endo     std::string  name of the equation (endogenous variable)
+ *  @param [in] lec      std::string  LEC form of the equation
+ *  @param [in] comment  std::string  comment of the equation (E-Views text)
+ *  @return              bool         false if the equation cannot be saved (e.g. invalid LEC)
+ */
+static bool EV_save_eq(char* filename, const std::string& endo, const std::string& lec,
+                       const std::string& comment)
+{
+    try
+    {
+        if(global_ws_eqs->contains(endo))
+        {
+            std::shared_ptr<Equation> eq = global_ws_eqs->get_and_check_obj_ptr(endo);
+            eq->set_lec(lec);
+            eq->set_comment(comment);
+        }
+        else
+        {
+            Equation eq(endo, lec, EQ_LSQ, "", "", comment, "", "", false);
+            global_ws_eqs->add(endo, eq);
+        }
+    }
+    catch(std::exception& e)
+    {
+        if(RP_DEBUG) kmsg("File '%s'[%d] : cannot save the equation '%s' => '%s' (%s)",
+                          filename, EV_LINENB, endo.c_str(), lec.c_str(), e.what());
+        return false;
+    }
+    return true;
+}
+
+
+/**
+ *  Interpret an E-Views file and store all read objects into the current equation and scalar WS.
  *  
  *  @param [in] filename char*  E-Views filename
  *  @return              int    -1 on error (file not found), 0 on success
@@ -478,23 +515,10 @@ int EV_cc_file(char *filename)
             if(nbcoefs < 0) break;
             
             // Save in WS
-            std::shared_ptr<Equation> eq = global_ws_eqs->get_and_check_obj_ptr(endo);
-            if(!eq)
+            if(!EV_save_eq(filename, endo, lec, lasteq))
                 break;
-            
-            try
-            {
-                eq->set_lec(lec);
-            }
-            catch(std::exception&)
-            {
-                if(RP_DEBUG) kmsg("File '%s'[%d] : cannot compile LEC => '%s'", filename, EV_LINENB, lec);
-                break;
-            }
 
-            eq->set_comment(std::string(lasteq));
-            
-            for(i = 0 ; i < nbcoefs ; i++) 
+            for(i = 0 ; i < nbcoefs ; i++)
             {
                 sprintf(buf, "%s_%d %lf 1", SCR_lower((unsigned char*) endo), i + 1, coefs[i + 1]);
                 if(B_DataUpdate(buf, SCALARS)) 
@@ -544,21 +568,8 @@ int EV_cc_file(char *filename)
             }
             
             // Save in WS
-            std::shared_ptr<Equation> eq = global_ws_eqs->get_and_check_obj_ptr(endo);
-            if(!eq)
+            if(!EV_save_eq(filename, endo, lec, buf))
                 break;
-            
-            try
-            {
-                eq->set_lec(lec);
-            }
-            catch(std::exception&)
-            {
-                if(RP_DEBUG) kmsg("File '%s'[%d] : cannot compile LEC => '%s'", filename, EV_LINENB, lec);
-                break;
-            }
-
-            eq->set_comment(std::string(buf));
         }
 
         if(RP_DEBUG) kmsg("File '%s'[%d] : ok. LEC  => '%s'", filename, EV_LINENB, lec);
