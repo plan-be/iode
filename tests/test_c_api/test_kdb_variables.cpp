@@ -40,6 +40,31 @@ TEST_F(KDBVariablesTest, Load)
     EXPECT_EQ(kdb_ptr->size(), 394);
 }
 
+TEST_F(KDBVariablesEmptyTest, LoadAsciiKeywordNames)
+{
+    // variables named like the keywords of the tables files (DATE, LEFT...)
+    std::string filename = str_output_test_dir + "keyword_names.av";
+    {
+        std::ofstream out(filename);
+        out << "sample 2000Y1 2002Y1\nA 1 2 3\nDATE 4 5 6\nLEFT na 8 9\n";
+    }
+    auto kdb_ptr = KDBVariables::Create(false);
+    EXPECT_TRUE(kdb_ptr->load_asc(filename));
+    EXPECT_EQ(kdb_ptr->size(), 3);
+    EXPECT_DOUBLE_EQ(kdb_ptr->get_var("A", 2), 3.0);
+    EXPECT_DOUBLE_EQ(kdb_ptr->get_var("DATE", 0), 4.0);
+    EXPECT_FALSE(IODE_IS_A_NUMBER(kdb_ptr->get_var("LEFT", 0)));
+    EXPECT_DOUBLE_EQ(kdb_ptr->get_var("LEFT", 1), 8.0);
+
+    // no sample definition
+    {
+        std::ofstream out(filename);
+        out << "A 1 2 3\n";
+    }
+    EXPECT_FALSE(kdb_ptr->load_asc(filename));
+    EXPECT_EQ(kdb_ptr->size(), 0);
+}
+
 TEST_F(KDBVariablesTest, Subset)
 {
     std::string pattern = "A*";

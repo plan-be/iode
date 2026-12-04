@@ -24,52 +24,43 @@
  *  
  *  All other tokens found between the definition and the next name are ignored.
  *  
- *  @param [in, out ]   kdb     KDB*    KDB of LST
- *  @param [in, out]    yy      YYFILE* stream (file or string) to be read from
- *  @param [in]         name    char*   LST name
- *  @return                     int     0 if the LST is read and saved, 
- *                                      -1 if the LST can't be created. (call to kerror() in that case)
+ *  @param [in, out ]   kdb     KDBLists&       KDB of LST
+ *  @param [in, out]    yy      YYTokenizer&    stream (file or string) to be read from
+ *  @param [in]         name    std::string     LST name
+ *  @return                     int             0 if the LST is read and saved, 
+ *                                              -1 if the LST can't be created. (call to kerror() in that case)
  *  
  */
-static int read_lst(KDBLists& kdb, YYFILE* yy, char* name)
+static int read_lst(KDBLists& kdb, YYTokenizer& yy, const std::string& name)
 {
-    int keyw;
-    char* c_lst;
-
     /* READ A STRING */
-    keyw = YY_lex(yy);
-    if(keyw == YY_STRING)  
-        c_lst = K_wrap((char*) yy->yy_text, 60);
+    std::string lst;
+    if(yy.lex() == YY_STRING)  
+        lst = K_wrap(ascii_string(yy), 60);
     else 
-    {
-        c_lst = SW_nalloc(1);
-        c_lst[0] = '\0';
-        YY_unread(yy);
-    }
+        yy.unread();
 
     /* CONTINUE READING UNTIL END OF VALUES */
     while(1) 
     {
-        keyw = YY_lex(yy);
+        int keyw = yy.lex();
         if(keyw == YY_WORD || keyw == YY_EOF) 
             break;
     }
-    YY_unread(yy);
+    yy.unread();
 
     std::string key = kdb.to_key(name);
     try
     {
-        std::shared_ptr<List> lst_ptr = std::make_shared<List>(c_lst);
+        std::shared_ptr<List> lst_ptr = std::make_shared<List>(lst);
         kdb.add_obj_ptr(key, lst_ptr);
     }
     catch(const std::exception&) 
     {
-        SW_nfree(c_lst);
-        kerror(0, "%s : unable to create %s", YY_error(yy), (char*) key.c_str());
+        kerror(0, "%s : unable to create %s", yy.error().c_str(), key.c_str());
         return -1;
     }
 
-    SW_nfree(c_lst);
     return 0;
 }
 
@@ -105,18 +96,11 @@ static int read_lst(KDBLists& kdb, YYFILE* yy, char* name)
  */
 bool KDBLists::load_asc(const std::string& filename)
 {
-    int     cmpt = 0;
-    YYFILE  *yy;
-    ONAME   name;
-
-    /* INIT YY READ */
-    YY_CASE_SENSITIVE = 1;
+    int cmpt = 0;
 
     std::string trim_filename = trim(filename);
-    char* c_filename = (char*) trim_filename.c_str();
-    yy = YY_open(c_filename, NULL, 0, (!K_ISFILE(c_filename)) ? YY_STDIN : YY_FILE);
-
-    if(yy == 0)
+    std::unique_ptr<YYTokenizer> yy = ascii_open(trim_filename);
+    if(!yy)
     {
         std::string error_msg = "Cannot open file '" + trim_filename + "'";
         kwarning(error_msg.c_str());
@@ -129,7 +113,7 @@ bool KDBLists::load_asc(const std::string& filename)
     this->set_fullpath(trim_filename);
     while(1) 
     {
-        switch(YY_lex(yy)) 
+        switch(yy->lex()) 
         {
             case YY_EOF :
             {
@@ -138,20 +122,18 @@ bool KDBLists::load_asc(const std::string& filename)
                     std::string asc_filename = set_file_extension(trim_filename, ASCII_COMMENTS);
                     this->set_fullpath(asc_filename);
                 }
-                YY_close(yy);
                 return true;
             }
             case YY_WORD :
             {
-                yy->yy_text[K_MAX_NAME] = 0;
-                strcpy(name, (char*) yy->yy_text);
-                kmsg("Reading object %d : %s", cmpt+1, name);
-                if(read_lst(*this, yy, name) == 0) 
+                std::string name = ascii_object_name(*yy);
+                kmsg("Reading object %d : %s", cmpt+1, name.c_str());
+                if(read_lst(*this, *yy, name) == 0) 
                     cmpt++;
                 break;
             }
             default :
-                kwarning("Incorrect entry : %s", YY_error(yy));
+                kwarning("Incorrect entry : %s", yy->error().c_str());
                 break;
         }
     }

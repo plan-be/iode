@@ -228,7 +228,8 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 | `K_read_real/long/smpl/align(YYFILE*)` | same names with a `YYTokenizer&` | |
 | `char* K_read_str(YYFILE*)` | `std::optional<std::string> K_read_str(YYTokenizer&)` | `NULL` -> `std::nullopt`. |
 | `Period* K_read_per(YYFILE*)` | `std::optional<Period> K_read_per(YYTokenizer&)` | |
-| `char* K_wrap(char*, int)` | `std::string K_wrap(const std::string&, int)` | |
+| `char* K_wrap(char*, int)` | `std::string K_wrap(const std::string&, int)` | `K_wrap(char*)` was removed. |
+| `K_wrdef(fd, YYKEYS*, def)` | `K_wrdef(fd, const std::vector<YYKeyword>&, def)` | Writes the first keyword whose `def` matches. The `YYKEYS*` version was removed. |
 
 Behaviours kept from YY (check them when migrating a caller):
 - the 2nd char of a 2-char operator keyword (`"<="`) is read **after skipping spaces**: `"< ="`
@@ -242,9 +243,14 @@ Behaviours kept from YY (check them when migrating a caller):
   its `'\0'`: do not compare YY and `YYTokenizer` texts beyond that limit).
 
 The `YYFILE*` versions of the `K_read_*()` functions are kept until all their callers
-(`api/ascii`, `api/io`, `api/gsample`, `api/lec`, `api/report/undoc`) are migrated. A
-`YYTokenizer` cannot be passed where a `YYFILE*` is expected: migrate a whole module (the
-function that opens the stream and every function receiving it) in one step.
+(`api/io`, `api/gsample`, `api/lec`, `api/report/undoc`) are migrated. `api/ascii` is
+migrated: see `ascii_open()`, `ascii_object_name()` and `ascii_string()` in
+`api/ascii/ascii.h`. A `YYTokenizer` cannot be passed where a `YYFILE*` is expected: migrate a
+whole module (the function that opens the stream and every function receiving it) in one step.
+
+Give each module **its own keyword list**. YY callers often shared one `YYKEYS` table (e.g.
+the tables keywords were also used to read the variables files): every keyword of the list is
+then a reserved word, and an object named like it (`DATE`, `LEFT`...) is not read.
 
 ## No direct equivalent (keep, or ask the user)
 
