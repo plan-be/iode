@@ -1213,14 +1213,14 @@ std::string K_read_str(YYFILE& yy)
 
 /**
  *  Reads the next tokens on the YY stream and tries to interpret them as a Period definition (<long><char><long>).
- *  If it is not possible, returns NULL.
+ *  If it is not possible, returns nullptr.
  *
- *  @param [in, out]    yy  YYFILE&     YY stream
- *  @return                 Period*     NULL or pointer to an allocated Period
+ *  @param [in, out]    yy  YYFILE&                 YY stream
+ *  @return                 std::shared_ptr<Period> the Period read or nullptr
  *
  */
 
-Period* K_read_per(YYFILE& yy)
+std::shared_ptr<Period> K_read_per(YYFILE& yy)
 {
     int type = -1;
     std::string buf;
@@ -1241,8 +1241,7 @@ Period* K_read_per(YYFILE& yy)
         return nullptr;
     buf += std::string((char*) yy.yy_text);
 
-    Period* period = new Period(std::string(buf));
-    return period;
+    return std::make_shared<Period>(buf);
 }
 
 
@@ -1250,44 +1249,35 @@ Period* K_read_per(YYFILE& yy)
  *  Reads the next tokens on the YY stream and tries to interpret them as a Sample (2 x Period) definition (<long><char><long> <long><char><long>).
  *  If it is not possible, returns NULL.
  *
- *  @param [in, out]    yy  YYFILE&     YY stream
- *  @return                 Period*     NULL or pointer to an allocated Period
+ *  @param [in, out]    yy  YYFILE&                 YY stream
+ *  @return                 std::shared_ptr<Sample> the Sample read or nullptr
  *
  *  TODO: improve (correct) if the syntax is incorrect on YY stream.
  */
 std::shared_ptr<Sample> K_read_smpl(YYFILE& yy)
 {
-    std::shared_ptr<Sample> sample_ptr = nullptr;
-    Period* one = K_read_per(yy);
+    std::shared_ptr<Period> one = K_read_per(yy);
     if(!one)
     {
         kerror(0, "%s incorrect period", YY_error(&yy));
-        return sample_ptr;
+        return nullptr;
     }
 
-    Period* two = K_read_per(yy);
+    std::shared_ptr<Period> two = K_read_per(yy);
     if(!two)
     {
         kerror(0, "%s incorrect period", YY_error(&yy));
-        delete one;
-        return sample_ptr;
+        return nullptr;
     }
 
     int nb = two->difference(*one);
     if(nb < 0)
     {
         kerror(0, "%s second period is before the first one", YY_error(&yy));
-        delete one;
-        delete two;
-        return sample_ptr;
+        return nullptr;
     }
 
-    sample_ptr = std::make_shared<Sample>(*one, *two);
-
-    delete one;
-    delete two;
-
-    return sample_ptr;
+    return std::make_shared<Sample>(*one, *two);
 }
 
 
