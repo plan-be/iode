@@ -37,7 +37,7 @@ cdef extern from "api/all.h":
     cdef int     kerror(const int level, const string& msg) except -1
     cdef void    kwarning(const string& msg) noexcept
     cdef void    kmsg(const string& msg) noexcept
-    cdef int     kconfirm(const char* fmt, ...) noexcept
+    cdef int     kconfirm(const string& msg) noexcept
     cdef void    kpanic()
 
 cdef extern from "cli.cpp":

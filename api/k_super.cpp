@@ -16,7 +16,7 @@
  *     void kpause(const char* msg)                             Displays a message and then waits for the user to press ENTER.
  *     void kwarning(const std::string& msg)                    Displays a message and optionally asks the user to press ENTER before continuing.
  *     void kmsg(const std::string& msg)                        Displays a message.
- *     int kconfirm(char *fmt,...)                              Displays a message and optionally asks confirmation before continuing.
+ *     int kconfirm(const std::string& msg)                     Displays a message and optionally asks confirmation before continuing.
  *     int kinformation(const unsigned char *str,                    Displays a message box with optional buttons.
  *                 const unsigned char *v, 
  *                 const unsigned char **buts)  
@@ -42,7 +42,7 @@
  *      void (*kmsg_super)(const std::string& msg);
  *      int  (*kwprintf_super)(const char* msg);
  *      void (*kpanic_super)(void);
- *      int  (*kconfirm_super)(const char* msg);
+ *      int  (*kconfirm_super)(const std::string& msg);
  *      void (*kinformation_super)(const char* msg);
  *      int   KMSGBOX_CONTINUE = 0;
  *      int   KPAUSE_CONTINUE = 0;
@@ -202,42 +202,30 @@ void kmsg_null(const std::string& msg)
 /**
  *  Displays a message and optionally asks confirmation before continuing.
  *  
- *  The default behaviour is to print the message and to return(1).
- *  TODO: default behaviour: waits for a answer and returns the answer
- *  
+ *  The default behaviour is to print the message and to read the answer on stdin.
+ *
  *  If the function pointer kconfirm_super is not null, it is called instead.
- *  
- *  @param [in] fmt   char*     format of the following parameters (ex.: "%s %d...")
- *  @param [in] ...             optional list of additional parameters    
- *  
+ *
+ *  To build a message from a format and a list of arguments, use std::format():
+ *      kconfirm(std::format("Overwrite {} ?", filename));
+ *
+ *  @param [in] msg   std::string   message (question) to display
+ *  @return           int           0 if the answer starts with one of the characters "OoYyJj1"
+ *                                  (spaces ignored), 1 otherwise
  */
-int kconfirm(const char *fmt,...)
+int kconfirm(const std::string& msg)
 {
-    char    buf[10240];
-    va_list myargs;
+    if(kconfirm_super)
+        return kconfirm_super(msg);
 
-    va_start(myargs, fmt);
+    std::cout << msg << std::endl;
 
-#ifdef _MSC_VER   
-    vsnprintf_s(buf, sizeof(buf) - 1, _TRUNCATE, fmt, myargs);
-#else
-    vsnprintf_s(buf, sizeof(buf) - 1, fmt, myargs);
-#endif    
-
-    va_end(myargs);
-    
-    if(kconfirm_super != 0) 
-        return((*kconfirm_super)(buf));
-    else 
-    {
-#ifdef __GNUC__
-        fgets(buf, sizeof(buf) - 1, stdin);
-#else
-        gets_s(buf, sizeof(buf) - 1);
-#endif
-        SCR_sqz((unsigned char*) buf);
-        return !U_is_in(buf[0], "OoYyJj1");
-    }    
+    std::string answer;
+    std::getline(std::cin, answer);
+    std::erase_if(answer, [](unsigned char c) { return std::isspace(c); });
+    if(answer.empty())
+        return 1;
+    return std::string_view("OoYyJj1").find(answer[0]) == std::string_view::npos;
 }
 
 

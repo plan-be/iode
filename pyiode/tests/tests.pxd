@@ -6,5 +6,5 @@ cdef extern from "api/all.h":
     cdef void    kpause() noexcept
     cdef void    kmsg(const string& msg) noexcept
     cdef void    kpanic() except *
-    cdef int     kconfirm(const char* fmt) noexcept
+    cdef int     kconfirm(const string& msg) noexcept
     cdef void    kinformation(const char* msg) noexcept
