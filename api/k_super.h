@@ -16,7 +16,7 @@ inline int     (*kerror_super)(const int level, const std::string& msg) = nullpt
 inline void    (*kwarning_super)(const std::string& msg) = nullptr;
 inline void    (*kpause_super)() = nullptr;
 inline void    (*kmsg_super)(const std::string& msg) = nullptr;
-inline int     (*kwprintf_super)(const char* msg) = nullptr;
+inline int     (*kwprintf_super)(const std::string& msg) = nullptr;
 inline void    (*kpanic_super)() = nullptr;
 inline int     (*kconfirm_super)(const std::string& msg) = nullptr;
 inline void    (*kinformation_super)(const std::string& msg) = nullptr;
@@ -42,7 +42,7 @@ void    kwarning(const std::string& msg);
 void    kpause();
 void    kinformation(const std::string& msg);
 void    kmsg(const std::string& msg);
-int     kwprintf(const char* msg, ...);
+int     kwprintf(const std::string& msg);
 void    kpanic(void);
 int     kconfirm(const std::string& msg);
 void    krecordkey(const int key);
