@@ -468,7 +468,7 @@ char *IodeDdeGetItem(char *szTopic, char *szItem)
 
     SCR_vtime = 1;
     SCR_upper((unsigned char*) szTopic);
-    kmsg("Dispatching DDE-call: %s!%s", szTopic, szItem);
+    kmsg(std::format("Dispatching DDE-call: {}!{}", szTopic, szItem));
 
     if(strcmp(szTopic, "WS") == 0)   return(IodeDdeGetWS(szItem));
     if(strcmp(szTopic, "XVAR") == 0) return(IodeDdeGetXObj(szItem, VARIABLES));
@@ -552,7 +552,7 @@ int IodeDdeSetWS(char *szItem, char *szBuffer)
 {
     int type, rc = 0;
 
-    kmsg("Dispatching DDE-Poke: %s!%s", szItem, szBuffer);
+    kmsg(std::format("Dispatching DDE-Poke: {}!{}", szItem, szBuffer));
     SCR_upper((unsigned char*) szItem);
     type = IodeDdeType(szItem);
     if(type < 0 || type > 6) 
@@ -634,7 +634,7 @@ int IodeDdeSetItem(char *szTopic, char *szItem, char *szBuffer)
     char* tmp;
     int type;
 
-    kmsg("Dispatching DDE-Poke: %s!%s", szTopic, szItem);
+    kmsg(std::format("Dispatching DDE-Poke: {}!{}", szTopic, szItem));
     SCR_vtime = 1;
     SCR_upper((unsigned char*) szTopic);
     if(strcmp(szTopic, "WS") == 0)   return(IodeDdeSetWS(szItem, szBuffer));

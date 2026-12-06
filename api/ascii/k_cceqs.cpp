@@ -328,7 +328,7 @@ bool KDBEquations::load_asc(const std::string& filename)
                 std::string key = this->to_key(name);
                 try
                 {
-                    kmsg("Reading object %d : %s", cmpt+1, key.c_str());
+                    kmsg(std::format("Reading object {} : {}", cmpt+1, key));
                     this->add_obj_ptr(key, eq_ptr);
                     cmpt++;
                 }

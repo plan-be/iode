@@ -169,7 +169,7 @@ static double estimate_step_wise_1(int i, const std::vector<std::string>& v_scal
             return 0.0;
         }
         res = scl_ptr->value;
-        kmsg("%s: scalars : %s, %s=%lf", v_eqs[0].c_str(), buf, test, res);
+        kmsg(std::format("{}: scalars : {}, {}={:f}", v_eqs[0], buf, test, res));
         L_debug("%s: scalars : %s, %s=%lf\n", v_eqs[0].c_str(), buf, test, res);
     }
     

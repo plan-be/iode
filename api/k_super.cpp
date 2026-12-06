@@ -15,7 +15,7 @@
  *     int kerror(const int level, const std::string& msg)      Displays an error message and optionally exits the program.
  *     void kpause(const char* msg)                             Displays a message and then waits for the user to press ENTER.
  *     void kwarning(const std::string& msg)                    Displays a message and optionally asks the user to press ENTER before continuing.
- *     void kmsg(const char* fmt, ...)                          Displays a message.
+ *     void kmsg(const std::string& msg)                        Displays a message.
  *     int kconfirm(char *fmt,...)                              Displays a message and optionally asks confirmation before continuing.
  *     int kinformation(const unsigned char *str,                    Displays a message box with optional buttons.
  *                 const unsigned char *v, 
@@ -39,7 +39,7 @@
  * ----------------------------------------------------------------------
  *      int  (*kerror_super)(const int level, const std::string& msg);
  *      void (*kwarning_super)(const std::string& msg);
- *      void (*kmsg_super)(const char* msg);
+ *      void (*kmsg_super)(const std::string& msg);
  *      int  (*kwprintf_super)(const char* msg);
  *      void (*kpanic_super)(void);
  *      int  (*kconfirm_super)(const char* msg);
@@ -170,39 +170,31 @@ void kwarning(const std::string& msg)
  *  The default behaviour is to print the message on stdout.
  *  
  *  If the function pointer kmsg_super is not null, it is called instead.
- *  
- *  @param [in] fmt   char*     format of the following parameters (ex.: "%s %d...")
- *  @param [in] ...             optional list of additional parameters    
- *  
+ *  Nothing is displayed if MSG_DISABLED is true (see skip_message()).
+ *
+ *  To build a message from a format and a list of arguments, use std::format():
+ *      kmsg(std::format("Reading object {}", nb_objs));
+ *
+ *  @param [in] msg   std::string   message to display
  */
-void kmsg(const char* fmt, ...)
+void kmsg(const std::string& msg)
 {
-    char    buf[10240];
-    va_list myargs;
-
-    if(MSG_DISABLED) 
+    if(MSG_DISABLED)
         return;
 
-    va_start(myargs, fmt);
-#ifdef _MSC_VER   
-    vsnprintf_s(buf, sizeof(buf) - 1, _TRUNCATE, fmt, myargs);
-#else
-    vsnprintf_s(buf, sizeof(buf) - 1, fmt, myargs);
-#endif    
-    va_end(myargs);
-    if(kmsg_super != 0) 
-        (*kmsg_super)(buf);
-    else 
-        printf("%s\n", buf);
+    if(kmsg_super)
+        kmsg_super(msg);
+    else
+        std::cout << msg << std::endl;
 }
 
 
 /**
  *  Function replacing ksmg() to suppress messages.
  *  
- *  @param [in] msg char*   message text 
+ *  @param [in] msg std::string   message text (ignored)
  */
-void kmsg_null(const char* msg) 
+void kmsg_null(const std::string& msg)
 {
 }
 
@@ -487,7 +479,7 @@ int kexecsystem(const char *arg)
 {
     int     rc;
 
-    kmsg("Executing %s",arg);
+    kmsg(std::format("Executing {}",arg));
 
     // Alternate implementation
     if(kexecsystem_super) 

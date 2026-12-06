@@ -849,7 +849,7 @@ TEST_F(LegacyAPITest, Tests_ERRMSGS)
 
     error_manager.append_error("bla bla: incorrect period");
     kerror(0, std::format("Coucou de kerror {}", "Hello"));
-    kmsg("Coucou de kmsg %s -- %g", "Hello", 3.2);
+    kmsg(std::format("Coucou de kmsg {} -- {:g}", "Hello", 3.2));
 }
 
 
@@ -1002,7 +1002,7 @@ TEST_F(LegacyAPITest, Tests_PrintTablesAndVars)
 TEST_F(LegacyAPITest, Tests_Estimation)
 {
     int         rc;
-    void        (*kmsg_super_ptr)(const char*);
+    void        (*kmsg_super_ptr)(const std::string&);
     double      r2, *df;
     std::shared_ptr<Sample> smpl;
 
@@ -1088,7 +1088,7 @@ TEST_F(LegacyAPITest, Tests_Estimation)
 TEST_F(LegacyAPITest, Tests_Estimation_Step_Wise)
 {
     int         rc;
-    void        (*kmsg_super_ptr)(const char*);
+    void        (*kmsg_super_ptr)(const std::string&);
     double      r2;
     std::shared_ptr<Sample> smpl;
 
@@ -1148,7 +1148,7 @@ TEST_F(LegacyAPITest, Tests_Estimation_Step_Wise)
 TEST_F(LegacyAPITest, Tests_B_EqsStepWise)
 {
     int         rc;
-    void        (*kmsg_super_ptr)(const char*);
+    void        (*kmsg_super_ptr)(const std::string&);
     double      r2;
 
     U_test_suppress_a2m_msgs();
@@ -1192,7 +1192,7 @@ TEST_F(LegacyAPITest, Tests_B_EqsStepWise)
 
 TEST_F(LegacyAPITest, Tests_Dickey_Fuller)
 {
-    void        (*kmsg_super_ptr)(const char*);
+    void        (*kmsg_super_ptr)(const std::string&);
     double      *df;
 
     U_test_suppress_a2m_msgs();

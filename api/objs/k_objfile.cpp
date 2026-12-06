@@ -733,7 +733,7 @@ bool KDB::load(const std::string& filename)
         return false;
     }
 
-    kmsg("Loading %s", filename.c_str());
+    kmsg(std::format("Loading {}", filename));
 
     this->clear();
 
@@ -760,7 +760,7 @@ bool KDB::load(const std::string& filename)
         // global_ref_xxx[0] = new <sub_class>(this, "*");      
         if(this->k_db_type == DB_GLOBAL)
             this->update_reference_db();
-        kmsg("%d objects loaded", (int) this->size());
+        kmsg(std::format("{} objects loaded", (int) this->size()));
     }
     
     return success;
@@ -870,7 +870,7 @@ bool KDB::save(const std::string& filename, const bool compress)
     p_filepath = std::filesystem::path(_filepath_);
     std::string _filename_ = p_filepath.filename().string();
 
-    kmsg("Saving %s", _filename_.c_str()); 
+    kmsg(std::format("Saving {}", _filename_)); 
 
     // set compression mode
     int klzh = K_LZH;
@@ -1213,7 +1213,7 @@ bool KDB::save_binary(const std::string& filename, const bool override_filepath)
         }
     }
 
-    kmsg("%d objects saved", (int) this->size());
+    kmsg(std::format("{} objects saved", (int) this->size()));
     fclose(fd);
     return true;
 }

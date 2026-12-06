@@ -1188,9 +1188,9 @@ int REPFILE::execute()
             if(debug_line[0]) 
             {
                 if(RP_DEBUG)
-                    kmsg("[%d] - %s", rf->current_line, debug_line);
+                    kmsg(std::format("[{}] - {}", rf->current_line, debug_line));
                 else if(RP_STDOUT)
-                    kmsg("iode> %s", debug_line);
+                    kmsg(std::format("iode> {}", debug_line));
             }
         }
 

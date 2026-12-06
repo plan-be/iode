@@ -245,7 +245,7 @@ int B_DSImportDb_1(char *arg, Sample *smpl)
 
     sprintf((char*) request, "TRH>%s;;%s;%s;%c", arg, st_date, nd_date, freq);
 
-    kmsg("DSDDE :%s ...", request);
+    kmsg(std::format("DSDDE :{} ...", (char*) request));
     if(khitkey() != 0) kgetkey();
     
     ptr = WscrDdeGet("DSDDE", "TS", (char*) request);

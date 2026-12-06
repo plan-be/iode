@@ -127,7 +127,7 @@ bool KDBLists::load_asc(const std::string& filename)
             case TOKEN_WORD :
             {
                 std::string name = tok->object_name();
-                kmsg("Reading object %d : %s", cmpt+1, name.c_str());
+                kmsg(std::format("Reading object {} : {}", cmpt+1, name));
                 if(read_lst(*this, *tok, name) == 0) 
                     cmpt++;
                 break;
