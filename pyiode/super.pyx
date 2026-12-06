@@ -6,7 +6,7 @@ from pyiode.objects.table cimport CTable
 
 
 cdef extern from "super.h":
-    cdef void c_kwarning_super(const char* msg) noexcept
+    cdef void c_kwarning_super(const string& msg) noexcept
     cdef void c_kmsg_super(const char* msg) noexcept
     cdef void c_kinformation_super(const char* msg) noexcept
     cdef int c_kconfirm_super(const char* msg) noexcept
@@ -91,10 +91,8 @@ def restore_super_functions(registry_funcs_backup: dict) -> None:
     __registry_funcs = {key: func for key, func in registry_funcs_backup.items()}
 
 
-cdef void c_kwarning_super(const char* msg) noexcept:
-    cdef size_t length = strlen(msg)
-    cdef bytes b_msg = bytes(msg[:length])
-    __registry_funcs['warning'](b_msg.decode('cp850'))
+cdef void c_kwarning_super(const string& msg) noexcept:
+    __registry_funcs['warning'](msg.decode('cp850'))
 
 cdef void c_kmsg_super(const char* msg) noexcept:
     cdef size_t length = strlen(msg)

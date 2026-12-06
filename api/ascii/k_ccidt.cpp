@@ -74,7 +74,7 @@ bool KDBIdentities::load_asc(const std::string& filename)
                 std::string name = tok->object_name();
                 if(tok->lex() != TOKEN_STRING) 
                 {
-                    kwarning("%s : identity not defined", tok->error().c_str());
+                    kwarning(std::format("{} : identity not defined", tok->error()));
                     break;
                 }
                 std::string lec = wrap_text(tok->string_value(), 60);
@@ -93,7 +93,7 @@ bool KDBIdentities::load_asc(const std::string& filename)
                 break;
             }
             default :
-                kwarning("Incorrect entry : %s", tok->error().c_str());
+                kwarning(std::format("Incorrect entry : {}", tok->error()));
                 break;
         }
     }

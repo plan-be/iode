@@ -13,7 +13,7 @@ inline bool     KMSGBOX_CONTINUE = false;
 inline bool     KPAUSE_CONTINUE = false;
 
 inline int     (*kerror_super)(const int level, const std::string& msg) = nullptr;
-inline void    (*kwarning_super)(const char* msg) = nullptr;
+inline void    (*kwarning_super)(const std::string& msg) = nullptr;
 inline void    (*kpause_super)() = nullptr;
 inline void    (*kmsg_super)(const char* fmt) = nullptr;
 inline int     (*kwprintf_super)(const char* msg) = nullptr;
@@ -38,7 +38,7 @@ void    skip_pause(const bool value);
 void    skip_msg_box(const bool value);
 
 int     kerror(const int level, const std::string& msg);
-void    kwarning(const char* fmt, ...);
+void    kwarning(const std::string& msg);
 void    kpause();
 void    kinformation(const char* fmt, ...);
 void    kmsg(const char* fmt, ...);

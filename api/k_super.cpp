@@ -14,7 +14,7 @@
  * -----------------------------------------
  *     int kerror(const int level, const std::string& msg)      Displays an error message and optionally exits the program.
  *     void kpause(const char* msg)                             Displays a message and then waits for the user to press ENTER.
- *     void kwarning(const char* fmt, ...)                      Displays a message and optionally asks the user to press ENTER before continuing.
+ *     void kwarning(const std::string& msg)                    Displays a message and optionally asks the user to press ENTER before continuing.
  *     void kmsg(const char* fmt, ...)                          Displays a message.
  *     int kconfirm(char *fmt,...)                              Displays a message and optionally asks confirmation before continuing.
  *     int kinformation(const unsigned char *str,                    Displays a message box with optional buttons.
@@ -38,7 +38,7 @@
  * List of function pointers that can replace the standard implementation  
  * ----------------------------------------------------------------------
  *      int  (*kerror_super)(const int level, const std::string& msg);
- *      void (*kwarning_super)(const char* msg);
+ *      void (*kwarning_super)(const std::string& msg);
  *      void (*kmsg_super)(const char* msg);
  *      int  (*kwprintf_super)(const char* msg);
  *      void (*kpanic_super)(void);
@@ -145,32 +145,22 @@ void kpause()
  *     - if the global int KPAUSE_CONTINUE is not null, does not wait the user to press ENTER after having printed the message.
  *  
  *  If the function pointer kwarning_super is not null, it is called instead.
- *  
- *  @param [in] fmt   char*     format of the following parameters (ex.: "%s %d...")
- *  @param [in] ...             optional list of additional parameters    
- *  
+ *
+ *  To build a message from a format and a list of arguments, use std::format():
+ *      kwarning(std::format("Variable {} not found", name));
+ *
+ *  @param [in] msg   std::string   message to display
  */
-void kwarning(const char* fmt, ...)
+void kwarning(const std::string& msg)
 {
-    char    buf[10240];
-    va_list myargs;
-
-    va_start(myargs, fmt);
-#ifdef _MSC_VER   
-    vsnprintf_s(buf, sizeof(buf) - 1, _TRUNCATE, fmt, myargs);
-#else
-    vsnprintf_s(buf, sizeof(buf) - 1, fmt, myargs);
-#endif    
-
-    va_end(myargs);
-
-    if(kwarning_super != 0) 
-        (*kwarning_super)(buf);
-    else 
+    if(kwarning_super)
     {
-        printf("%s\n", buf);
-        kpause();
-    }    
+        kwarning_super(msg);
+        return;
+    }
+
+    std::cout << msg << std::endl;
+    kpause();
 }
 
 

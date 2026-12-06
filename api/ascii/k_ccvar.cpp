@@ -90,7 +90,7 @@ static bool load_yy(KDBVariables& kdb, Tokenizer& tok, int ask)
     {
         if(!ask)
         {
-            kwarning("%s Expected sample definition", tok.error().c_str());
+            kwarning(std::format("{} Expected sample definition", tok.error()));
             kdb.clear();
             return false;
         }
@@ -122,7 +122,7 @@ static bool load_yy(KDBVariables& kdb, Tokenizer& tok, int ask)
             {
                 if(smpl->nb_periods == 0)
                 {
-                    kwarning("%s : undefined sample", tok.error().c_str());
+                    kwarning(std::format("{} : undefined sample", tok.error()));
                     kdb.clear();
                     return false;
                 }
@@ -133,7 +133,7 @@ static bool load_yy(KDBVariables& kdb, Tokenizer& tok, int ask)
                 break;
             }
             default :
-                kwarning("Incorrect entry : %s", tok.error().c_str());
+                kwarning(std::format("Incorrect entry : {}", tok.error()));
                 break;
         }
     }
@@ -162,7 +162,7 @@ bool KDBVariables::load_asc_type_ask(const std::string& file_or_string, int type
     Tokenizer tok(file_or_string, yytype, VARIABLE_KEYWORDS);
     if(!tok.is_open())
     {
-        kwarning("Cannot open '%s'", file_or_string.c_str());
+        kwarning(std::format("Cannot open '{}'", file_or_string));
         return false;
     }
     tok.set_case_sensitive(true);
