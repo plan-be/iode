@@ -258,7 +258,7 @@ int ImportCommentsBST::read_header(char* file, int lang)
 
     if(!FYY || !RYY || !SYY) 
     {
-        kerror(0,"Cannot open '%s'", file);
+        kerror(0,std::format("Cannot open '{}'", file));
         return -1;
     }
 

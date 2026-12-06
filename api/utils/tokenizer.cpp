@@ -1003,20 +1003,20 @@ std::shared_ptr<Sample> Tokenizer::read_smpl()
     std::shared_ptr<Period> one = read_per();
     if(!one)
     {
-        kerror(0, "%s incorrect period", error().c_str());
+        kerror(0, std::format("{} incorrect period", error()));
         return nullptr;
     }
 
     std::shared_ptr<Period> two = read_per();
     if(!two)
     {
-        kerror(0, "%s incorrect period", error().c_str());
+        kerror(0, std::format("{} incorrect period", error()));
         return nullptr;
     }
 
     if(two->difference(*one) < 0)
     {
-        kerror(0, "%s second period is before the first one", error().c_str());
+        kerror(0, std::format("{} second period is before the first one", error()));
         return nullptr;
     }
 

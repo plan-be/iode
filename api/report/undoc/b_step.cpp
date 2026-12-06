@@ -51,7 +51,7 @@ static int check_scl_var(const std::string& name)
     {
         if(!global_ws_var->contains(cl_name))
         {
-            kerror(0, "Var %s from %s not found", cl_name.c_str(), name.c_str());
+            kerror(0, std::format("Var {} from {} not found", cl_name, name));
             return -1;
         }
     }
@@ -100,7 +100,7 @@ int B_EqsStepWise(const std::string& arg, int unused)
     eq_name = global_ws_eqs->to_key(eq_name);                                         
     if(!global_ws_eqs->contains(eq_name)) 
     {                            
-        kerror(0, "Eqs %s not found", eq_name.c_str());
+        kerror(0, std::format("Eqs {} not found", eq_name));
         return 1;
     }
 

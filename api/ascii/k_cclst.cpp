@@ -57,7 +57,7 @@ static int read_lst(KDBLists& kdb, Tokenizer& tok, const std::string& name)
     }
     catch(const std::exception&) 
     {
-        kerror(0, "%s : unable to create %s", tok.error().c_str(), key.c_str());
+        kerror(0, std::format("{} : unable to create {}", tok.error(), key));
         return -1;
     }
 

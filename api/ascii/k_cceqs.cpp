@@ -69,8 +69,8 @@ static std::shared_ptr<Equation> read_eq(Tokenizer& tok, const std::string& name
         lec = wrap_text(tok.read_str(), 60);
         if(lec.empty())
         {
-            kerror(0, "%s: Expected LEC definition for equation '%s', [%s]",
-                   lec.c_str(), name.c_str(), tok.error().c_str());
+            kerror(0, std::format("{}: Expected LEC definition for equation '{}', [{}]",
+                   lec, name, tok.error()));
             return nullptr;
         }
         
@@ -82,8 +82,8 @@ static std::shared_ptr<Equation> read_eq(Tokenizer& tok, const std::string& name
     lec = wrap_text(tok.read_str(), 60);
     if(lec.empty())
     {
-        kerror(0, "%s: Expected LEC definition for equation '%s', [%s]",
-               lec.c_str(), name.c_str(), tok.error().c_str());
+        kerror(0, std::format("{}: Expected LEC definition for equation '{}', [{}]",
+               lec, name, tok.error()));
         return nullptr;
     }
 
@@ -132,7 +132,7 @@ static std::shared_ptr<Equation> read_eq(Tokenizer& tok, const std::string& name
                 smpl = tok.read_smpl();
                 if(!smpl)
                 {
-                    kerror(0, "Failed to read sample for equation '%s', [%s]", name.c_str(), tok.error().c_str());
+                    kerror(0, std::format("Failed to read sample for equation '{}', [{}]", name, tok.error()));
                     return nullptr;
                 }
                 break;
@@ -143,7 +143,7 @@ static std::shared_ptr<Equation> read_eq(Tokenizer& tok, const std::string& name
                 block = tok.read_str();
                 if(block.empty())
                 {
-                    kerror(0, "Missing block value for equation '%s', [%s]", name.c_str(), tok.error().c_str());
+                    kerror(0, std::format("Missing block value for equation '{}', [{}]", name, tok.error()));
                     return nullptr;
                 }
                 break;
@@ -154,7 +154,7 @@ static std::shared_ptr<Equation> read_eq(Tokenizer& tok, const std::string& name
                 comment = tok.read_str();
                 if(comment.empty())
                 {
-                    kerror(0, "Missing comment value for equation '%s', [%s]", name.c_str(), tok.error().c_str());
+                    kerror(0, std::format("Missing comment value for equation '{}', [{}]", name, tok.error()));
                     return nullptr;
                 }
                 break;
@@ -165,7 +165,7 @@ static std::shared_ptr<Equation> read_eq(Tokenizer& tok, const std::string& name
                 instruments = tok.read_str();
                 if(instruments.empty())
                 {
-                    kerror(0, "Missing instruments value for equation '%s', [%s]", name.c_str(), tok.error().c_str());
+                    kerror(0, std::format("Missing instruments value for equation '{}', [{}]", name, tok.error()));
                     return nullptr;
                 }
                 break;
@@ -200,7 +200,7 @@ static std::shared_ptr<Equation> read_eq(Tokenizer& tok, const std::string& name
                 break;
 
             default :
-                kerror(0, "Incorrect entry for equation '%s':\n%s", name.c_str(), tok.error().c_str());
+                kerror(0, std::format("Incorrect entry for equation '{}':\n{}", name, tok.error()));
                 break;
         }
     }

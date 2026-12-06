@@ -12,7 +12,7 @@
  * 
  * List of functions that can be superseeded
  * -----------------------------------------
- *     void kerror(const int level, const char* fmt, ...)       Displays an error message and optionally exits the program.
+ *     int kerror(const int level, const std::string& msg)      Displays an error message and optionally exits the program.
  *     void kpause(const char* msg)                             Displays a message and then waits for the user to press ENTER.
  *     void kwarning(const char* fmt, ...)                      Displays a message and optionally asks the user to press ENTER before continuing.
  *     void kmsg(const char* fmt, ...)                          Displays a message.
@@ -37,7 +37,7 @@
  * 
  * List of function pointers that can replace the standard implementation  
  * ----------------------------------------------------------------------
- *      int  (*kerror_super)(const int level, const char* msg);
+ *      int  (*kerror_super)(const int level, const std::string& msg);
  *      void (*kwarning_super)(const char* msg);
  *      void (*kmsg_super)(const char* msg);
  *      int  (*kwprintf_super)(const char* msg);
@@ -93,34 +93,22 @@ void skip_msg_box(const bool value)
  *  
  *  If the function pointer kerror_super is not null, it is called instead.
  *  
- *  @param [in] level int   if not null, the default function exits with a return code = level
- *  @param [in] fmt   char* format of the following parameters ("%s %d...")
- *  @param [in] ...         optional list of additional parameters    
- *  
+ *  To build a message from a format and a list of arguments, use std::format():
+ *      kerror(0, std::format("Cannot open '{}'", filename));
+ *
+ *  @param [in] level int           if not null, the default function exits with a return code = level
+ *  @param [in] msg   std::string   message to display
+ *  @return           int           -1 or the return code of kerror_super
  */
-int kerror(const int level, const char* fmt, ...)
+int kerror(const int level, const std::string& msg)
 {
-    char    buf[10240];
-    va_list myargs;
+    if(kerror_super)
+        return kerror_super(level, msg);
 
-    va_start(myargs, fmt);
-#ifdef _MSC_VER   
-    vsnprintf_s(buf, sizeof(buf) - 1, _TRUNCATE, fmt, myargs);
-#else
-    vsnprintf_s(buf, sizeof(buf) - 1, fmt, myargs);
-#endif    
-    va_end(myargs);
-
-    if(kerror_super != 0) 
-        return (*kerror_super)(level, buf);
-    else 
-    {
-        printf("%s\n", buf);
-        if(level > 0)  
-            exit(level);
-        else
-            return -1;
-    }
+    std::cout << msg << std::endl;
+    if(level > 0)
+        std::exit(level);
+    return -1;
 }
 
 

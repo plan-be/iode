@@ -848,7 +848,7 @@ TEST_F(LegacyAPITest, Tests_ERRMSGS)
     print_test_title("Tests Err Msgs");
 
     error_manager.append_error("bla bla: incorrect period");
-    kerror(0, "Coucou de kerror %s", "Hello");
+    kerror(0, std::format("Coucou de kerror {}", "Hello"));
     kmsg("Coucou de kmsg %s -- %g", "Hello", 3.2);
 }
 

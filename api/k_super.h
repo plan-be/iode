@@ -2,6 +2,7 @@
 #include "api/iode_scr4.h"
 
 #include "api/pch.h"
+#include <format>       // std::format() is used by the callers to build the messages passed to kerror(), kmsg()...
 #include "api/time/period.h"
 #include "api/time/sample.h"
 
@@ -11,7 +12,7 @@ inline bool     MSG_DISABLED = false;
 inline bool     KMSGBOX_CONTINUE = false;
 inline bool     KPAUSE_CONTINUE = false;
 
-inline int     (*kerror_super)(const int level, const char* fmt) = nullptr;
+inline int     (*kerror_super)(const int level, const std::string& msg) = nullptr;
 inline void    (*kwarning_super)(const char* msg) = nullptr;
 inline void    (*kpause_super)() = nullptr;
 inline void    (*kmsg_super)(const char* fmt) = nullptr;
@@ -36,7 +37,7 @@ void    skip_message(const bool value);
 void    skip_pause(const bool value);
 void    skip_msg_box(const bool value);
 
-int     kerror(const int level, const char* fmt, ...);
+int     kerror(const int level, const std::string& msg);
 void    kwarning(const char* fmt, ...);
 void    kpause();
 void    kinformation(const char* fmt, ...);

@@ -177,7 +177,7 @@ static int read_line(std::shared_ptr<Table> tbl_ptr, Tokenizer& tok)
             case TABLE_CELL_BOLD   :
             case TABLE_CELL_UNDERLINE:
             case TABLE_CELL_NORMAL :
-                kerror(0, "Attribute definition %s, skipped", tok.error().c_str());
+                kerror(0, std::format("Attribute definition {}, skipped", tok.error()));
                 break;
             case TABLE_ASCII_LINE_SEP   :
             case TABLE_ASCII_LINE_MODE  :
@@ -269,7 +269,7 @@ static std::shared_ptr<Table> read_tbl(Tokenizer& tok)
     int keyw = tok.lex();
     if(keyw != TABLE_ASCII_OPEN)
     {
-        kerror(0, "%s: Expected { - Got %s ", tok.text().c_str(), tok.error().c_str());
+        kerror(0, std::format("{}: Expected {{ - Got {} ", tok.text(), tok.error()));
         return nullptr;
     }
 
@@ -306,7 +306,7 @@ static std::shared_ptr<Table> read_tbl(Tokenizer& tok)
                 tbl_ptr->set_language(TableLang::TABLE_ENGLISH);
                 break;
             case TABLE_ASCII_DIM     :
-                kerror(0, "Double dim definition skipped : %s", tok.error().c_str());
+                kerror(0, std::format("Double dim definition skipped : {}", tok.error()));
                 break;
             case TABLE_ASCII_DIVIDER     :
                 read_div(tbl_ptr, tok);
@@ -344,7 +344,7 @@ static std::shared_ptr<Table> read_tbl(Tokenizer& tok)
                 break;
             default :
             {
-                kerror(0, "Incorrect entry : %s", tok.error().c_str());
+                kerror(0, std::format("Incorrect entry : {}", tok.error()));
                 return nullptr;
             }
         }

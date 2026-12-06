@@ -46,7 +46,7 @@ int c_ViewTable_super(Table* tbl, char* smpl, char* name);
 
 // ========================================= //
 
-int error_as_cpp_exception(const int level, const char* msg);
+int error_as_cpp_exception(const int level, const std::string& msg);
 void python_assign_super();
 
 bool contain_table(const std::string& name);
