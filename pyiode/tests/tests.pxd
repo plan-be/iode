@@ -7,4 +7,4 @@ cdef extern from "api/all.h":
     cdef void    kmsg(const string& msg) noexcept
     cdef void    kpanic() except *
     cdef int     kconfirm(const string& msg) noexcept
-    cdef void    kinformation(const char* msg) noexcept
+    cdef void    kinformation(const string& msg) noexcept

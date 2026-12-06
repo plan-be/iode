@@ -8,7 +8,7 @@ from pyiode.objects.table cimport CTable
 cdef extern from "super.h":
     cdef void c_kwarning_super(const string& msg) noexcept
     cdef void c_kmsg_super(const string& msg) noexcept
-    cdef void c_kinformation_super(const char* msg) noexcept
+    cdef void c_kinformation_super(const string& msg) noexcept
     cdef int c_kconfirm_super(const string& msg) noexcept
     cdef void c_kpanic_super() except *
     cdef void c_kpause_super() noexcept
@@ -97,10 +97,8 @@ cdef void c_kwarning_super(const string& msg) noexcept:
 cdef void c_kmsg_super(const string& msg) noexcept:
     __registry_funcs['message'](msg.decode('cp850'))
 
-cdef void c_kinformation_super(const char* msg) noexcept:
-    cdef size_t length = strlen(msg)
-    cdef bytes b_msg = bytes(msg[:length])
-    __registry_funcs['information'](b_msg.decode('cp850'))
+cdef void c_kinformation_super(const string& msg) noexcept:
+    __registry_funcs['information'](msg.decode('cp850'))
 
 cdef int c_kconfirm_super(const string& msg) noexcept:
     return __registry_funcs['confirm'](msg.decode('cp850'))
