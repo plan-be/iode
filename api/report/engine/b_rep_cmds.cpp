@@ -279,12 +279,11 @@ int RP_goto(const std::string& arg, int unused)
 // $show message
 int RP_message(const std::string& arg, int unused)
 {
-    char    fmt[2048];
-
     if(arg.empty() || arg[0] == 0) return 0;
 
-    sprintf(fmt, "%%.%ds", SCR_PAGE_SIZE[1]-20);
-    kmsg(fmt, arg.c_str());
+    // message truncated to the page width - 20 characters
+    int max_length = SCR_PAGE_SIZE[1] - 20;
+    kmsg(max_length >= 0 ? arg.substr(0, max_length) : arg);
     return 0;
 }
 

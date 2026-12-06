@@ -21,7 +21,7 @@
 /* b_api.c */
 int IodeInit();
 int IodeEnd();
-void kmsg_null(const char* msg);
+void kmsg_null(const std::string& msg);
 
 /* b_dde.c */
 int IodeDdeLocale(char *buf);

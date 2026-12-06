@@ -462,7 +462,7 @@ int CSimulation::sub_simulate(int t)
         sprintf(msg, "%s: %d iters - error = %8.4lg - cpu=%ldms", 
                       (char*) period.to_string().c_str(), it, norm, 
                       ms_iter);
-        kmsg("%.80s", msg);
+        kmsg(std::format("{:.80}", msg));
         conv = (norm <= epsilon) ? 1 : 0;
         if(khitkey() != 0) 
         {   // Checks the keyboard for a buffered key 

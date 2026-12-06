@@ -124,7 +124,7 @@ top:
     }
     // convergence check
     dismax = cdismax > rdismax ? cdismax : rdismax;
-    kmsg("RAS             %d iter, %f < %f", iter, dismax, eps);
+    kmsg(std::format("RAS             {} iter, {:f} < {:f}", iter, dismax, eps));
     if(iter <= maxiter && dismax > eps) 
         goto top;
 
@@ -137,7 +137,7 @@ top:
     }
     else 
     {
-        kmsg("RAS converged,  %d iter, %f < %f", iter, dismax, eps);
+        kmsg(std::format("RAS converged,  {} iter, {:f} < {:f}", iter, dismax, eps));
         rc = 0;
     }
 

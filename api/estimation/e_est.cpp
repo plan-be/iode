@@ -496,7 +496,7 @@ again: /* first step of all methods and second step for Zellner and 3 stages met
         
         E_IT++;
         conv = E_testcv();
-        kmsg("Estimating : iteration %d (||eps|| = %g)", E_IT, E_CONV_TEST);
+        kmsg(std::format("Estimating : iteration {} (||eps|| = {:g})", E_IT, E_CONV_TEST));
         
         if(E_adaptcoef()) 
             goto err;
@@ -533,8 +533,8 @@ again: /* first step of all methods and second step for Zellner and 3 stages met
     else 
         E_CONV = 0;
     
-    kmsg("Solution%s reached after %d iteration(s). Creating results file ...",
-        ((E_CONV == 0) ? " not" : ""), E_IT);
+    kmsg(std::format("Solution{} reached after {} iteration(s). Creating results file ...",
+        ((E_CONV == 0) ? " not" : ""), E_IT));
     
     return (E_CONV == 1) ? 0 : -1;
 

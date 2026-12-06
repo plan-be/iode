@@ -196,7 +196,7 @@ int B_PrintObjDef_1(const std::string& arg, int type)
         if(!found) 
             goto err;
     
-        kmsg("Printing %s ...", arg.c_str());
+        kmsg(std::format("Printing {} ...", arg));
         if(khitkey() != 0) 
             kgetkey();
     
@@ -272,7 +272,7 @@ int B_PrintObjDefArgs(const std::string& arg, int type)
 {
     int rc = 0;
 
-    kmsg("Printing IODE objects definition to file '%s'...", W_filename);
+    kmsg(std::format("Printing IODE objects definition to file '{}'...", W_filename));
     if(arg.empty() || arg[0] == 0)
     {
         try

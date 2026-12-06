@@ -36,7 +36,7 @@ cdef extern from "api/all.h":
     # functions calling super functions internally
     cdef int     kerror(const int level, const string& msg) except -1
     cdef void    kwarning(const string& msg) noexcept
-    cdef void    kmsg(const char* fmt, ...) noexcept
+    cdef void    kmsg(const string& msg) noexcept
     cdef int     kconfirm(const char* fmt, ...) noexcept
     cdef void    kpanic()
 

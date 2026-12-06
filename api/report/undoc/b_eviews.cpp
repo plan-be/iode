@@ -447,8 +447,8 @@ static bool EV_save_eq(char* filename, const std::string& endo, const std::strin
     }
     catch(std::exception& e)
     {
-        if(RP_DEBUG) kmsg("File '%s'[%d] : cannot save the equation '%s' => '%s' (%s)",
-                          filename, EV_LINENB, endo.c_str(), lec.c_str(), e.what());
+        if(RP_DEBUG) kmsg(std::format("File '{}'[{}] : cannot save the equation '{}' => '{}' ({})",
+                          filename, EV_LINENB, endo, lec, e.what()));
         return false;
     }
     return true;
@@ -563,7 +563,7 @@ int EV_cc_file(char *filename)
             }
             if(EV_cc_idt(buf, endo, lec)) 
             {
-                if(RP_DEBUG) kmsg("File '%s'[%d] : cannot translate Eviews into LEC => Eviews => '%s', Endo => '%s', LEC => '%s'", filename, EV_LINENB, buf, endo, lec);
+                if(RP_DEBUG) kmsg(std::format("File '{}'[{}] : cannot translate Eviews into LEC => Eviews => '{}', Endo => '{}', LEC => '{}'", filename, EV_LINENB, buf, endo, lec));
                 break;
             }
             
@@ -572,7 +572,7 @@ int EV_cc_file(char *filename)
                 break;
         }
 
-        if(RP_DEBUG) kmsg("File '%s'[%d] : ok. LEC  => '%s'", filename, EV_LINENB, lec);
+        if(RP_DEBUG) kmsg(std::format("File '{}'[{}] : ok. LEC  => '{}'", filename, EV_LINENB, lec));
         continue;
     }
 

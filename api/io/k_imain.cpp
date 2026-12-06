@@ -115,7 +115,7 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
 
             if(IMP_change(IMP_rule, IMP_pat, iname, oname) < 0) 
                 continue;
-            kmsg("Reading object %d : %s", cmpt+1, oname);
+            kmsg(std::format("Reading object {} : {}", cmpt+1, oname));
             try
             {
                 var_name = std::string(oname);
@@ -148,7 +148,7 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
             found = kdb->contains(var_name);
             if(!found)
             {
-                kmsg("Reading object %d : %s", cmpt+1, oname);
+                kmsg(std::format("Reading object {} : {}", cmpt+1, oname));
                 try
                 {
                     Variable var(nb, IODE_NAN);
@@ -232,7 +232,7 @@ KDBCommentsPtr IMP_InterpretCmt(const std::unique_ptr<ImportCmtFromFile>& impdef
             continue;
         }
 
-        kmsg("Reading object %d : %s", cmpt+1, oname);
+        kmsg(std::format("Reading object {} : {}", cmpt+1, oname));
         SCR_strip((unsigned char*) cmt);
 
         try

@@ -77,7 +77,7 @@ static int COL_link(const int i, std::shared_ptr<CLEC>& clec)
     KDBVariablesPtr kdbv = (KDBVariablesPtr) global_ref_var[i - 1];
     if(!kdbv)
     {
-        kmsg("File [%d] not present", i);
+        kmsg(std::format("File [{}] not present", i));
         return -1;
     }
 

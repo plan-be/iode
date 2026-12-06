@@ -2,7 +2,7 @@
 
 void c_kwarning_super(const std::string& msg);
 void c_kinformation_super(const char* msg);
-void c_kmsg_super(const char* msg);
+void c_kmsg_super(const std::string& msg);
 int c_kconfirm_super(const char* msg);
 void c_kpanic_super();
 void c_kpause_super();

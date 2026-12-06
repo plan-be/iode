@@ -403,7 +403,7 @@ bool KDBTables::load_asc(const std::string& filename)
                 std::string key = this->to_key(name);
                 try
                 {
-                    kmsg("Reading object %d : %s", cmpt+1, key.c_str());
+                    kmsg(std::format("Reading object {} : {}", cmpt+1, key));
                     std::shared_ptr<Table> tbl_ptr = read_tbl(*tok);
                     if(!tbl_ptr)
                     {
