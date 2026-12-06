@@ -86,7 +86,7 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
     Tokenizer tok(vecfile, TOKEN_FILE, impdef->imp_keys);
     if(!tok.is_open())
     {
-        kerror(0,"Cannot open '%s'", vecfile);
+        kerror(0,std::format("Cannot open '{}'", vecfile));
         return kdb;
     }
     tok.set_case_sensitive(true);
@@ -183,7 +183,7 @@ err:
         kdb->clear();
         kdb.reset();
     }
-    kerror(0, "%s : incorrect filter (%s : offending entry)", tok.error().c_str(), tok.string_value().c_str());
+    kerror(0, std::format("{} : incorrect filter ({} : offending entry)", tok.error(), tok.string_value()));
     // closes the file taken from the tokenizer (TXT format)
     impdef->close();
     SW_nfree(vector);

@@ -61,7 +61,7 @@ int IMP_readrule(char* filename)
 
     fd = fopen(filename, "r");
     if(fd == NULL) {
-        kerror(0, "Rule file %s does not exist", filename);
+        kerror(0, std::format("Rule file {} does not exist", filename));
         goto done;
     }
 

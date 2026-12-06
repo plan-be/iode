@@ -3,12 +3,12 @@
 #include "super.h"
 
 
-int error_as_cpp_exception(const int level, const char* msg)
+int error_as_cpp_exception(const int level, const std::string& msg)
 {
 	if(level > 0)
 	{
-		printf("Error: %s\n", msg);
-		exit(level);
+		std::cout << "Error: " << msg << std::endl;
+		std::exit(level);
 	}
 	else
 		throw std::runtime_error(msg);

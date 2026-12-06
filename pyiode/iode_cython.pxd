@@ -34,7 +34,7 @@ cdef extern from "api/all.h":
     cdef double IODE_NAN
 
     # functions calling super functions internally
-    cdef int     kerror(const int level, const char* fmt, ...) except -1
+    cdef int     kerror(const int level, const string& msg) except -1
     cdef void    kwarning(const char* fmt, ...) noexcept
     cdef void    kmsg(const char* fmt, ...) noexcept
     cdef int     kconfirm(const char* fmt, ...) noexcept

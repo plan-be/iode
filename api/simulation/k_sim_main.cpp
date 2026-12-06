@@ -734,10 +734,10 @@ double CSimulation::calculate_CLEC(const int i, int t, int msg)
     if(!IODE_IS_A_NUMBER(x) && msg)
     {
         Period period = sim_dbv->get_sample()->start_period.shift(t);
-        kerror(0, "Could not compute variable '%s' at period %s %s",
-               (char*) var_name.c_str(),
-               (char*) period.to_string().c_str(),
-               (newton ? "(Newton)" : ""));
+        kerror(0, std::format("Could not compute variable '{}' at period {} {}",
+               var_name,
+               period.to_string(),
+               (newton ? "(Newton)" : "")));
     }
     
     return x;

@@ -90,7 +90,7 @@ int ImportCommentsPRN::read_header(char* file, int lang)
     PYY = std::make_unique<Tokenizer>(file, TOKEN_FILE, imp_keys);
     if(!PYY->is_open()) {
         PYY.reset();
-        kerror(0,"Cannot open '%s'", file);
+        kerror(0,std::format("Cannot open '{}'", file));
         return -1;
     }
     PYY->set_case_sensitive(true);

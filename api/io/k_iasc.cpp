@@ -98,7 +98,7 @@ int ImportCommentsASCII::read_header(char* file, int lang)
     if(!AYY->is_open())
     {
         AYY.reset();
-        kerror(0,"Cannot open '%s'", file);
+        kerror(0,std::format("Cannot open '{}'", file));
         return -1;
     }
     AYY->set_case_sensitive(true);

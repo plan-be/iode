@@ -121,7 +121,7 @@ int B_WsLoad(const std::string& arg, int type)
             success = load_global_database<KDBVariables>(global_ws_var, filepath);
             break;
         default:
-            kerror(0, "B_WsLoad: unknown type %d", type);
+            kerror(0, std::format("B_WsLoad: unknown type {}", type));
             return -1;
     }
 

@@ -1,5 +1,7 @@
+from libcpp.string cimport string
+
 cdef extern from "api/all.h":
-    cdef int     kerror(const int level, const char* fmt) except +
+    cdef int     kerror(const int level, const string& msg) except +
     cdef void    kwarning(const char* fmt) noexcept
     cdef void    kpause() noexcept
     cdef void    kmsg(const char* fmt) noexcept
