@@ -13,7 +13,7 @@
  * List of functions that can be superseeded
  * -----------------------------------------
  *     int kerror(const int level, const std::string& msg)      Displays an error message and optionally exits the program.
- *     void kpause(const char* msg)                             Displays a message and then waits for the user to press ENTER.
+ *     void kpause()                                            Displays "Press ENTER to continue" and then waits for the user to press ENTER.
  *     void kwarning(const std::string& msg)                    Displays a message and optionally asks the user to press ENTER before continuing.
  *     void kmsg(const std::string& msg)                        Displays a message.
  *     int kconfirm(const std::string& msg)                     Displays a message and optionally asks confirmation before continuing.
@@ -121,19 +121,17 @@ int kerror(const int level, const std::string& msg)
  */
 void kpause()
 {
-    if(KPAUSE_CONTINUE) 
+    if(KPAUSE_CONTINUE)
         return;
-    
-    if(kpause_super != 0) 
-        (*kpause_super)();
-    else 
+
+    if(kpause_super)
     {
-        printf("Press ENTER to continue\n"); 
-        
-        int ch = 0;
-        while(ch != '\n') 
-            ch = getchar();
-    }    
+        kpause_super();
+        return;
+    }
+
+    std::cout << "Press ENTER to continue" << std::endl;
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 }
 
 
