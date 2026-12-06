@@ -331,7 +331,7 @@ int RP_ask(const std::string& arg, int unused)
     std::string question(arg);
     std::string name = get_next_arg(question, 30);
     // the question is not a format: a '%' in the question must be printed as is
-    if(kconfirm("%s", question.c_str()) != 0) return 0;       /* rep. NON -> ligne suivante */  // JMP 10/12/2021
+    if(kconfirm(question) != 0) return 0;       /* rep. NON -> ligne suivante */  // JMP 10/12/2021
     /* rep OUI -> va en label */
     if(RP_goto_label("label", name.data()) != 0) return(-3);
     return 0;

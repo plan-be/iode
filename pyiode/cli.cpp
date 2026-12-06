@@ -26,25 +26,24 @@ void A2mMessage_super_CLI(char* msg)
 
 /**
  *  Function that supersedes the standard function kconfirm() in the context of a console program.
- *  The question is constructed as printf(fmt, ...).
- *  The answer is read via a call to std::getline(). 
+ *  The answer is read via a call to std::getline().
  *  The return value is 0 (meaning continue) if the user answers yes (OoYyJj1) to the question.
- *  
- *  @param [in] fmt char*   format string in printf like syntax
- *  @return         int     0 if the answer starts with one of the following chars : "0oYyJj1"
- *                          1 otherwise
+ *
+ *  @param [in] msg std::string question to display
+ *  @return         int         0 if the answer starts with one of the following chars : "OoYyJj1"
+ *                              1 otherwise
  */
-int kconfirm_super_CLI(const char* fmt)
+int kconfirm_super_CLI(const std::string& msg)
 {
-    std::string s_yes = "OoYyJj1";
-    std::cout << std::string(fmt) << std::endl;
+    std::cout << msg << std::endl;
 
     std::string answer;
     std::getline(std::cin, answer);
     // Remove all spaces
-    answer.erase(std::remove(answer.begin(), answer.end(), ' '), answer.end());
-    
-    return (s_yes.find(answer[0]) != std::string::npos) ? 0 : 1;
+    std::erase(answer, ' ');
+    if(answer.empty())
+        return 1;
+    return (std::string_view("OoYyJj1").find(answer[0]) != std::string_view::npos) ? 0 : 1;
 }
 
 /**
