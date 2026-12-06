@@ -583,7 +583,7 @@ int IodeDdePlay(char *szItem, char *szBuffer)
 
     SCR_upper((unsigned char*) szItem);
     if(strcmp(szItem, "TEXT") == 0) {
-        krecordtext((unsigned char*) szBuffer);
+        krecordtext(szBuffer);
         return 0;
     }
     else {

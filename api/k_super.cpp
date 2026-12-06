@@ -19,7 +19,7 @@
  *     int kconfirm(const std::string& msg)                     Displays a message and optionally asks confirmation before continuing.
  *     void kinformation(const std::string& msg)                Displays a message and waits for the user to press ENTER.
  *     void krecordkey(const int key)                           Records a key in the keyboard buffer. 
- *     void krecordtext(const unsigned char*  text)             Records a text in the keyboard buffer in reverse order (LIFO).
+ *     void krecordtext(const std::string& text)                Records a text in the keyboard buffer in reverse order (LIFO).
  *     int Wprintf(const char* fmt, ...)                        Displays a message.
  *     int SCR_panic()                                          Exits the program (normally on a "memory full" event).
  *     void ksettitle()                                         Set the window title (GUI only).
@@ -45,7 +45,7 @@
  *      int   KMSGBOX_CONTINUE = 0;
  *      int   KPAUSE_CONTINUE = 0;
  *      void (*krecordkey_super)(const int ch);
- *      void (*krecordtext_super)(const unsigned char* text);
+ *      void (*krecordtext_super)(const std::string& text);
  *      void (*ksettitle_super)(void);
  *      int  (*ktermvkey_super)(const int vkey);
  *      int  (*khitkey_super)();
@@ -273,15 +273,15 @@ void krecordkey(const int key)
 /**
  *  Records a text in the keyboard buffer in reverse order (LIFO).
  *  
- *  Calls krecordkey() for each character in text.
- *  
- *  @param [in] text    unsigned char*  text to record
+ *  Calls krecordkey() for each character in text, starting from the last one.
+ *
+ *  @param [in] text    std::string     text to record
  */
-void krecordtext(const unsigned char* text)
+void krecordtext(const std::string& text)
 {
-    int i;
-    for(i = (int)strlen((char*) text) - 1 ; i >= 0 ; i--)
-        krecordkey(text[i]);
+    // cast to unsigned char: the keys are passed as values between 0 and 255
+    for(auto it = text.rbegin(); it != text.rend(); ++it)
+        krecordkey((unsigned char) *it);
 }
 
 
