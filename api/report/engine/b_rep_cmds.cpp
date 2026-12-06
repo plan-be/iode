@@ -294,7 +294,7 @@ int RP_information(const std::string& arg, int unused)
     if(arg.empty() || arg[0] == 0) return 0; /* JMP 11-07-96 */
 
     std::string msg = arg.substr(0, 512);
-    kinformation("%s", msg.c_str());
+    kinformation(msg);
     return 0;
 }
 

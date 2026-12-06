@@ -17,9 +17,7 @@
  *     void kwarning(const std::string& msg)                    Displays a message and optionally asks the user to press ENTER before continuing.
  *     void kmsg(const std::string& msg)                        Displays a message.
  *     int kconfirm(const std::string& msg)                     Displays a message and optionally asks confirmation before continuing.
- *     int kinformation(const unsigned char *str,                    Displays a message box with optional buttons.
- *                 const unsigned char *v, 
- *                 const unsigned char **buts)  
+ *     void kinformation(const std::string& msg)                Displays a message and waits for the user to press ENTER.
  *     void krecordkey(const int key)                           Records a key in the keyboard buffer. 
  *     void krecordtext(const unsigned char*  text)             Records a text in the keyboard buffer in reverse order (LIFO).
  *     int Wprintf(const char* fmt, ...)                        Displays a message.
@@ -43,7 +41,7 @@
  *      int  (*kwprintf_super)(const char* msg);
  *      void (*kpanic_super)(void);
  *      int  (*kconfirm_super)(const std::string& msg);
- *      void (*kinformation_super)(const char* msg);
+ *      void (*kinformation_super)(const std::string& msg);
  *      int   KMSGBOX_CONTINUE = 0;
  *      int   KPAUSE_CONTINUE = 0;
  *      void (*krecordkey_super)(const int ch);
@@ -60,6 +58,7 @@
  *  
  */ 
 #include <stdarg.h>
+#include <limits>
 #include "api/k_super.h"
 #include "api/objs/objs.h"
 #include "api/objs/lists.h"
@@ -233,34 +232,26 @@ int kconfirm(const std::string& msg)
  *  Similar to kpause but print a message before waiting for the user to press ENTER. 
  *  
  *  If the function pointer kinformation_super is not null, it is called instead.
- *  
- *  @param [in] msg  char*  text of the message
+ *  Nothing is displayed if MSG_DISABLED is true (see skip_message()).
+ *
+ *  To build a message from a format and a list of arguments, use std::format():
+ *      kinformation(std::format("{} objects loaded", nb_objs));
+ *
+ *  @param [in] msg   std::string   text of the message
  */
-void kinformation(const char* fmt, ...)
+void kinformation(const std::string& msg)
 {
-    char    buf[10240];
-    va_list myargs;
-
-    if(MSG_DISABLED) 
+    if(MSG_DISABLED)
         return;
 
-    va_start(myargs, fmt);
-#ifdef _MSC_VER   
-    vsnprintf_s(buf, sizeof(buf) - 1, _TRUNCATE, fmt, myargs);
-#else
-    vsnprintf_s(buf, sizeof(buf) - 1, fmt, myargs);
-#endif    
-    va_end(myargs);
-    if(kinformation_super != 0) 
-        (*kinformation_super)(buf);
-    else
+    if(kinformation_super)
     {
-        printf("%s\n", buf);
+        kinformation_super(msg);
+        return;
+    }
 
-        int ch = 0;
-        while(ch != '\n') 
-            ch = getchar();
-    } 
+    std::cout << msg << std::endl;
+    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 }
 
 
