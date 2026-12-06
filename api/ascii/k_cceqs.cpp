@@ -318,7 +318,7 @@ bool KDBEquations::load_asc(const std::string& filename)
                 std::shared_ptr<Equation> eq_ptr = read_eq(*tok, name);
                 if(!eq_ptr)
                 {
-                    kwarning("%s : equation not defined", tok->error().c_str());
+                    kwarning(std::format("{} : equation not defined", tok->error()));
                     return false;
                 }
 
@@ -334,13 +334,13 @@ bool KDBEquations::load_asc(const std::string& filename)
                 }
                 catch(const std::exception&)
                 {
-                    kwarning("%s : %s", name.c_str(), L_error());
+                    kwarning(std::format("{} : {}", name, L_error()));
                 }
                 break;
             }
             default :
             {
-                kwarning("Incorrect entry : %s", tok->error().c_str());
+                kwarning(std::format("Incorrect entry : {}", tok->error()));
                 break;
             }
         }

@@ -421,7 +421,7 @@ bool KDBTables::load_asc(const std::string& filename)
             }
             default :
             {
-                kwarning("Incorrect entry : %s", tok->error().c_str());
+                kwarning(std::format("Incorrect entry : {}", tok->error()));
                 break;
             }
         }

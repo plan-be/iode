@@ -130,7 +130,7 @@ bool KDBScalars::load_asc(const std::string& filename)
                 break;
             }
             default :
-                kwarning("Incorrect entry : %s", tok->error().c_str());
+                kwarning(std::format("Incorrect entry : {}", tok->error()));
                 break;
         }
     }

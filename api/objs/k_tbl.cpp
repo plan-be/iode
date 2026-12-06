@@ -358,7 +358,7 @@ static bool T_initialize_line(TableLine& line, const int nb_columns)
         case TABLE_LINE_DATE:
             break;
         default:
-            kwarning("Table: could not initialize new line -> unknown line type %d", line.get_type());
+            kwarning(std::format("Table: could not initialize new line -> unknown line type {}", (int) line.get_type()));
             success = false;
     }
 
