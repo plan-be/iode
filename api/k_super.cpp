@@ -20,7 +20,7 @@
  *     void kinformation(const std::string& msg)                Displays a message and waits for the user to press ENTER.
  *     void krecordkey(const int key)                           Records a key in the keyboard buffer. 
  *     void krecordtext(const std::string& text)                Records a text in the keyboard buffer in reverse order (LIFO).
- *     int Wprintf(const char* fmt, ...)                        Displays a message.
+ *     int kwprintf(const std::string& msg)                     Displays a message (called by Wprintf() of scr4).
  *     int SCR_panic()                                          Exits the program (normally on a "memory full" event).
  *     void ksettitle()                                         Set the window title (GUI only).
  *     int ktermvkey(const int vkey)                            Defines the interval to wait between two checks on the keyboard buffer length (GUI only).
@@ -38,7 +38,7 @@
  *      int  (*kerror_super)(const int level, const std::string& msg);
  *      void (*kwarning_super)(const std::string& msg);
  *      void (*kmsg_super)(const std::string& msg);
- *      int  (*kwprintf_super)(const char* msg);
+ *      int  (*kwprintf_super)(const std::string& msg);
  *      void (*kpanic_super)(void);
  *      int  (*kconfirm_super)(const std::string& msg);
  *      void (*kinformation_super)(const std::string& msg);
@@ -291,40 +291,58 @@ void krecordtext(const std::string& text)
  *  The default behaviour is to print the message on stdout.
  *  
  *  If the function pointer kwprintf_super is not null, it is called instead.
- *  
- *  @param [in] fmt     char*   format of the following parameters (ex.: "%s %d...")
- *  @param [in] ...             optional list of additional parameters    
- *  @return             int     0 (for compatibility)
- *  
- *  @note Important: Wprintf() is used by some functions present in iode_scr4.lib but is
- *  not defined in iode_scr4.lib. Therefore, the definition below is required to link test1.exe, iodecmd.exe...
- *  
- *  However, Wprintf() IS DEFINED in s32wo.lib (used only with iode.exe with "DOS" GUI interface). 
- *  And consequently, we have 2 definitions at link time: iode_c_api.lib and s32wo.lib. 
- *  It works, but should be fixed. 
- *   
- *  
+ *
+ *  To build a message from a format and a list of arguments, use std::format():
+ *      kwprintf(std::format("Read record(s) : {}", nb_records));
+ *
+ *  @param [in] msg     std::string     message to display
+ *  @return             int             0 (for compatibility)
  */
+int kwprintf(const std::string& msg)
+{
+    if(kwprintf_super)
+        kwprintf_super(msg);
+    else
+        std::cout << msg << std::endl;
 
+    return 0;
+}
+
+
+/**
+ *  C function called by the scr4 C sources (s_odbc.c, s_swab.c...): formats the message
+ *  printf-like and passes it to kwprintf().
+ *
+ *  @param [in] fmt     char*   format of the following parameters (ex.: "%s %d...")
+ *  @param [in] ...             optional list of additional parameters
+ *  @return             int     0 (for compatibility)
+ *
+ *  @note Wprintf() is declared in scr4.h (extern "C") and must keep its C varargs signature
+ *  because it is called from C code.
+ *  It is used by some functions present in iode_scr4.lib but is not defined in iode_scr4.lib.
+ *  Therefore, the definition below is required to link the programs using iode_scr4.lib.
+ */
 int Wprintf(char* fmt, ...)
 {
-    char    buf[10240];
     va_list myargs;
+    va_list myargs_copy;
 
     va_start(myargs, fmt);
-#ifdef _MSC_VER   
-    vsnprintf_s(buf, sizeof(buf) - 1, _TRUNCATE, fmt, myargs);
-#else
-    vsnprintf_s(buf, sizeof(buf) - 1, fmt, myargs);
-#endif    
- 
+    va_copy(myargs_copy, myargs);
+    // first call: computes the length of the formatted message
+    int length = vsnprintf(nullptr, 0, fmt, myargs_copy);
+    va_end(myargs_copy);
+
+    std::string msg;
+    if(length > 0)
+    {
+        msg.resize(length);
+        // the buffer of a std::string always has room for a terminating null character
+        vsnprintf(msg.data(), length + 1, fmt, myargs);
+    }
     va_end(myargs);
-    if(kwprintf_super != 0) 
-        (*kwprintf_super)(buf);
-    else 
-        printf("%s\n", buf);
-    
-    return 0;
+
+    return kwprintf(msg);
 }
 
 
