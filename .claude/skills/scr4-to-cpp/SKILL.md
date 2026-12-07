@@ -44,7 +44,7 @@ migrated.
 8. **Folders marked `scr4_only`**: a file `scr4/<sub>/scr4_only` means that no function of
    that sub-folder is used outside `scr4/` any more (in `api/`, `tests/`, `pyiode/` or `gui/`).
    **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
-   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`. If a new call is really unavoidable, ask the
+   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`. If a new call is really unavoidable, ask the
    user first, then remove the marker and update the section of that sub-folder.
 
 ## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
@@ -316,6 +316,22 @@ rule 8).
 | `ISC_read_line(fd, buf, lg)` | `std::getline(stream, line)` | Calls `SCR_read_line()` (`scr4/strs/s_strdln.c`): read its source for the end-of-line and length rules before replacing a call. |
 | `ISC_unlink(name)` | `std::filesystem::remove(name)` | `unlink` (GCC) / `_unlink` (MSVC). `remove()` throws on error: use the `std::error_code` overload to keep the return code behaviour. |
 | `ISC_rename(old, new)` | `std::filesystem::rename(old, new)` | Same as `rename`. Throws on error: use the `std::error_code` overload. Unlike C `rename` on Windows, `std::filesystem::rename` replaces an existing target file. |
+
+## `scr4/cpp/`: preprocessor reader (`CPPFILE`, `Cpp*`)
+
+`scr4/cpp` is a small preprocessor reader: `CppOpen()` opens a file, the standard input or a
+string, and the `Cpp*` functions (`CppGetc`, `CppUngetc`, `CppSkipSpaces`, `CppRecord`...) read
+it while handling the `#include` and `#define` directives (special chars `CPP_DIRCH`,
+`CPP_DEFCH`, `CPP_EOLCH`).
+
+**No function defined in `scr4/cpp/*.c` is used outside the `scr4/` folder** (in `api/`,
+`tests/`, `pyiode/` or `gui/`), nor the type `CPPFILE` and its globals. It is only used by the
+a2m reader (`scr4/a2m/`). The folder is marked by the file `scr4/cpp/scr4_only` (see the general
+rule 8). (`CppDatabase` in `pyiode/` is a Cython alias of the C++ class `KDB`, not this type.)
+
+To read text with `#include` / `#define` handling in `api/`, use `Tokenizer`
+([api/utils/tokenizer.h](../../../api/utils/tokenizer.h)), see [`scr4/yy/`](#scr4yy-moved-to-archivesscr4_yy-yy-lexer)
+below.
 
 ## `scr4/yy/` (moved to `archives/scr4_yy/`): YY lexer
 
