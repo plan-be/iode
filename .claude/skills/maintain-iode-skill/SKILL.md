@@ -8,6 +8,18 @@ description: Maintain the Claude "iode" skill of doc/iode_skill/ (the skill give
 Read [doc/iode_skill/README.md](../../../doc/iode_skill/README.md) first: it lists the files,
 where each file of the built skill comes from, and how users install it.
 
+**Who are the users of the `iode` skill.** They all run **Windows**. They do **not** have CMake,
+and many only write IODE reports (`.rep`) and have **no Python** installed. They receive the
+package `iode_skill_<version>.zip` built by the maintainers and install it with
+`install_iode_skill.bat` (or by hand, or by upload in claude.ai). So:
+- nothing the users do (installing, updating, using the skill) may require CMake or Python;
+- the files written for Claude in a user project (`iode/SKILL.md`, `CLAUDE_project.md`) must not
+  assume Python: reports must remain possible without it, Claude checks what is installed
+  (`where iodecmd`, `python -c "import iode"`), never installs anything, and says when code
+  could not be run;
+- the instructions for the users (`INSTALL.md`, the comments of `install_iode_skill.bat`) use
+  Windows paths and commands only.
+
 Do not confuse the two:
 - **this** skill (`.claude/skills/maintain-iode-skill/`) is for the IODE developers;
 - the **`iode` skill** (`doc/iode_skill/iode/`, built into `out/.../iode_skill/iode/`) is for
@@ -20,7 +32,9 @@ Do not confuse the two:
 | File | Tracked | How it changes |
 |------|---------|----------------|
 | `doc/iode_skill/iode/SKILL.md` | yes | hand-written |
-| `doc/iode_skill/CLAUDE_project.md` | yes | hand-written (becomes the user's `CLAUDE.md`) |
+| `doc/iode_skill/CLAUDE_project.md` | yes | hand-written (becomes the user's `CLAUDE.md`; keep its section *My IODE setup* at the top) |
+| `doc/iode_skill/INSTALL.md` | yes | hand-written, for the users (copied into the package) |
+| `doc/iode_skill/install_iode_skill.bat` | yes | hand-written Windows batch installer (copied into the package with CRLF line endings by `build_iode_skill.py`) |
 | `doc/iode_skill/iode/examples/<name>.md` (`getting_started`, `pandas`, `numpy`, `larray`) | yes | **generated** from `doc/source/tutorial/<name>.ipynb` by `scripts/notebook_to_markdown.py`, at CMake configure time (list `TUTORIAL_NOTEBOOKS` in `doc/iode_skill/CMakeLists.txt`). Never edit them by hand: change the notebook |
 | `doc/iode_skill/scripts/*.py`, `CMakeLists.txt`, `README.md` | yes | hand-written |
 | everything else in the built skill (`reports/`, `concepts/`, `examples/*.rep`, `python/`) | no | copied by `scripts/build_iode_skill.py` from `doc/source/`, `tests/data/reports/` and `pyiode/iode/` |
@@ -59,7 +73,13 @@ Then check:
   a `.rst` file, so adapt `generate_index()` in `build_iode_skill.py`;
 - every file and section named in `SKILL.md` exists in the built skill
   (e.g. `grep -o '`[a-z_/]*\.\(md\|rst\|pyi\|py\|rep\)`' SKILL.md`);
-- the line numbers of `INDEX.md` point to the `COMMAND`/`FUNCTION` titles.
+- the line numbers of `INDEX.md` point to the `COMMAND`/`FUNCTION` titles;
+- the package `iode_skill_<version>.zip` contains `INSTALL.md`, `CLAUDE.md`,
+  `install_iode_skill.bat`, `iode_skill.zip` and the `iode/` folder;
+- after a change of `install_iode_skill.bat`: unzip the package in the scratchpad and run the
+  installer from `cmd.exe` on a test folder (first install, second install with an existing
+  `CLAUDE.md`, a folder name with spaces, a folder that does not exist). Never test `--user`:
+  it writes to the real `%USERPROFILE%\.claude\skills`.
 
 **A new documentation page or Python module must be part of the skill.** Add `.rst`/`.rep` files
 to `REFERENCE_FILES` in `build_iode_skill.py`. New Python modules of `pyiode/iode/` are picked up
@@ -72,7 +92,8 @@ automatically (excluded: `tests/`, `deprecated/`, `doc/`, empty files). Then add
 
 **`SKILL.md` must change.** Keep it short (it is loaded each time the skill is used; the reference
 files are only read on demand), keep the frontmatter `name: iode` and a `description` that says
-when to use it, and keep the rules *look it up, do not invent* and *run it or say it was not run*.
+when to use it, and keep the rules *look it up, do not invent*, *reports without Python* and
+*run it or say it was not run*.
 Report syntax written in `SKILL.md` must be checked against `doc/source/reports_*.rst`, and Python
 examples should be run with the `iode_dev` environment.
 
