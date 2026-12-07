@@ -452,9 +452,10 @@ the `iode` package. To build it:
 The output directory `out/build/windows-release/iode_skill` contains the skill folder `iode`, 
 the project instructions `CLAUDE.md` and the archive `iode_skill.zip`.
 
-The file `doc/iode_skill/iode/examples/getting_started.md` is generated from the notebook 
-`doc/source/tutorial/getting_started.ipynb`: CMake regenerates it at the next build of any target 
-each time the notebook is modified. Commit it together with the notebook.
+The files `doc/iode_skill/iode/examples/<name>.md` are generated from the notebooks 
+`doc/source/tutorial/<name>.ipynb` (`getting_started`, `pandas`, `numpy` and `larray`): CMake 
+regenerates them at the next build of any target each time a notebook is modified. Commit them 
+together with the notebooks.
 
 See `doc/iode_skill/README.md` for more details (installation in a user project, upload to claude.ai). 
 The Claude Code skill `.claude/skills/maintain-iode-skill` helps maintaining these files.
