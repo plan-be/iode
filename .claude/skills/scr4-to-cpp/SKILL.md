@@ -44,7 +44,7 @@ migrated.
 8. **Folders marked `scr4_only`**: a file `scr4/<sub>/scr4_only` means that no function of
    that sub-folder is used outside `scr4/` any more (in `api/`, `tests/`, `pyiode/` or `gui/`).
    **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
-   section below. Marked folders: `scr4/wsys/`. If a new call is really unavoidable, ask the
+   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`. If a new call is really unavoidable, ask the
    user first, then remove the marker and update the section of that sub-folder.
 
 ## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
@@ -257,6 +257,28 @@ marked by the file `scr4/wsys/scr4_only` (see the general rule 8). `scr4/wsys/s_
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
 | `WscrGetOSVersion(NULL) == 2` | `true` (keep only the `== 2` branch) | Returns the platform ID of `GetVersionEx()`: 0 = Win32s, 1 = Windows 95/98/ME, 2 = Windows NT family (NT, 2000, XP and every later version), 3 = unknown, -1 if `GetVersionEx()` fails. IODE only runs on NT-family Windows (checked on Windows 11: platform ID 2), so the test is always true and the `else` branch is dead code. `GetVersionEx()` is deprecated: do not call it in new code. With a non-`NULL` argument, scr4 also writes the version text (e.g. `"WinNT 6.2.9200"`) into a 256-char buffer: no caller uses it. |
+
+## `scr4/odbc/`: ODBC access (report functions `@Sql...()`)
+
+**No function defined in `scr4/odbc/*.c` is used outside the `scr4/` folder** (in `api/`,
+`tests/`, `pyiode/` or `gui/`), nor the types `ODSN`, `OCSR`, `OTBL`, `OCOL` and the global
+`OHenv` of `scr4/odbc/s_odbc.h`. The folder is marked by the file `scr4/odbc/scr4_only` (see
+the general rule 8).
+
+The last calls (`OInit`, `OOpenDSN`, `OCloseDSN`, `OQuery`, `ONext`, `OGetCol`, `OFreeOCSR`,
+and `OSql` in a comment) were in `api/report/undoc/b_sql.cpp`, in the `#else` branch of
+`#if defined(UNIX) || defined(_MSC_VER)`, written for the old Embarcadero 32-bit compiler. That
+branch was never compiled (MSVC defines `_MSC_VER`, the Linux build defines `UNIX` in the root
+`CMakeLists.txt`) and was deleted. The report functions `@SqlOpen()`, `@SqlQuery()`,
+`@SqlNext()`, `@SqlRecord()`, `@SqlField()`, `@SqlNbFlds()` (`RPS_*` in `b_sql.cpp`, registered
+in `api/report/engine/b_rep_syntax.cpp`) are stubs that return `"0"`, and `@SqlClose()`
+returns `"1"`: IODE has no working ODBC access.
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `OInit()`, `OOpenDSN(dsn, user, pwd)`, `OCloseDSN(odsn)` | none | There is no std equivalent of ODBC: a working `@Sql...()` would need a new implementation on the ODBC C API (`sql.h`, `sqlext.h`, `odbc32.lib` on Windows, unixODBC on Linux). Ask the user before writing one. |
+| `OQuery(odsn, sql)`, `ONext(ocsr)`, `OGetCol(ocsr, i)`, `OFreeOCSR(ocsr)` | none | Same as above. `ONext()` returned 0 when a record was read. `OGetCol()` returned a pointer into the bound record, formatted according to its SQL C type (see the deleted `RPS_GetFld()` in the git history of `b_sql.cpp`). |
+| `OSql(odsn, sql)` | none | Only used in a commented-out `RPS_Sql()`. The stub `RPS_Sql()` is not registered in `b_rep_syntax.cpp`. |
 
 ## `scr4/yy/` (moved to `archives/scr4_yy/`): YY lexer
 
