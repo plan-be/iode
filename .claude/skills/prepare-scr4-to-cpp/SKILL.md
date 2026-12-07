@@ -16,7 +16,9 @@ Output:
   for the functions and macros without a direct C++ equivalent.
 
 **This skill does not change the callers** in `api/`, `tests/` or `pyiode/`, and it does not
-change `scr4/`. Replacing the calls is done afterwards with the skill `scr4-to-cpp`.
+change `scr4/`, except for the marker file `scr4/<sub>/scr4_only` (see
+[Step 4](#step-4-mark-the-folder-scr4_only)). Replacing the calls is done afterwards with the
+skill `scr4-to-cpp`.
 
 **This skill is allowed to update the file
 [.claude/skills/scr4-to-cpp/SKILL.md](../scr4-to-cpp/SKILL.md)** (see `allowed-tools` above):
@@ -117,6 +119,36 @@ repeated in many callers, or the behaviour is specific: CP850, fixed widths, scr
    (run it from `tests/test_c_api`). `utils.h` is included almost everywhere: run the full
    suite `ctest --preset c-api-windows-debug` before proposing a commit.
 
+## Step 4: mark the folder `scr4_only`
+
+When **no function of the sub-folder is used outside `scr4/` any more**, mark the folder.
+This can be true from step 1 on, or only once the user has removed the last calls.
+
+1. **Check it**: no function defined in `scr4/<sub>/*.c` appears in `api/`, `tests/`,
+   `pyiode/` or `gui/` (same search as in step 1, with `gui` added, comments excluded).
+   Functions declared in the headers of the sub-folder but defined in another sub-folder do
+   not count: they belong to the folder that defines them.
+2. **Create the file `scr4/<sub>/scr4_only`** (CRLF line endings, like the other files of
+   `scr4/`), with this text (date of the check):
+   ```
+   scr4_only: the functions of this folder (scr4/<sub>) are only used inside the scr4/ folder.
+
+   Checked on <YYYY-MM-DD>: no function defined in scr4/<sub>/*.c is used in api/, tests/,
+   pyiode/ or gui/.
+
+   Do not call them from api/, tests/, pyiode/ or gui/: use the C++ replacement documented
+   in the section "scr4/<sub>/" of .claude/skills/scr4-to-cpp/SKILL.md.
+   If a new call is really needed, remove this file and update that section.
+   ```
+   No build file lists it: it changes nothing in the build.
+3. **Update [scr4-to-cpp](../scr4-to-cpp/SKILL.md)**: in the section of the sub-folder, say
+   that no function of it is used outside `scr4/` and that the folder is marked by
+   `scr4/<sub>/scr4_only`; add the sub-folder to the list *Marked folders* of the general
+   rule 8.
+
+If a function of the sub-folder is still used outside `scr4/`, do not create the marker: list
+the remaining calls in the final report.
+
 ## Final report
 
 Give the user:
@@ -125,7 +157,8 @@ Give the user:
 - the symbols left without a replacement, and why (they go to the section *No direct
   equivalent* of `scr4-to-cpp`);
 - the behaviour differences between scr4 and the C++ code;
-- the test results.
+- the test results;
+- whether the folder was marked `scr4_only` (step 4), or the calls that still prevent it.
 
 Commit only when the user asks. Commit message: `C++ API: (new_function, ...)` for the helpers
 of `utils.h` and their tests, `DOC: (skill scr4-to-cpp)` for the documentation (see CLAUDE.md).
