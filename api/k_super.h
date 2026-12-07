@@ -43,7 +43,9 @@ void    kpause();
 void    kinformation(const std::string& msg);
 void    kmsg(const std::string& msg);
 int     kwprintf(const std::string& msg);
-void    kpanic(void);
+// [[noreturn]]: kpanic() always ends with std::exit(2). It lets SCR_panic() (int, called by scr4)
+// end with kpanic() without a "return" statement and without compiler warning.
+[[noreturn]] void kpanic();
 int     kconfirm(const std::string& msg);
 void    krecordkey(const int key);
 void    krecordtext(const std::string& text);

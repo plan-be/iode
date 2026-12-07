@@ -21,7 +21,7 @@
  *     void krecordkey(const int key)                           Records a key in the keyboard buffer. 
  *     void krecordtext(const std::string& text)                Records a text in the keyboard buffer in reverse order (LIFO).
  *     int kwprintf(const std::string& msg)                     Displays a message (called by Wprintf() of scr4).
- *     int SCR_panic()                                          Exits the program (normally on a "memory full" event).
+ *     void kpanic()                                            Exits the program (normally on a "memory full" event).
  *     void ksettitle()                                         Set the window title (GUI only).
  *     int ktermvkey(const int vkey)                            Defines the interval to wait between two checks on the keyboard buffer length (GUI only).
  *     int khitkey()                                            Checks whether the keyboard buffer is not empty (GUI only).
@@ -39,7 +39,7 @@
  *      void (*kwarning_super)(const std::string& msg);
  *      void (*kmsg_super)(const std::string& msg);
  *      int  (*kwprintf_super)(const std::string& msg);
- *      void (*kpanic_super)(void);
+ *      void (*kpanic_super)();
  *      int  (*kconfirm_super)(const std::string& msg);
  *      void (*kinformation_super)(const std::string& msg);
  *      int   KMSGBOX_CONTINUE = 0;
@@ -364,16 +364,30 @@ int Wprintf(char* fmt, ...)
  *  
  *  The default behaviour is to print a standard message and to exit with a return code of 2.
  *  
- *  If the function pointer kpanic_super is not null, it is called instead.
- *  
+ *  If the function pointer kpanic_super is not null, it is called instead of printing
+ *  the message. In both cases, the program exits.
  */
 void kpanic()
 {
-    if(kpanic_super) 
-        (*kpanic_super)();
-    else 
-        fprintf(stderr, "**** Memory full. Program stopped.****\n");
-    exit(2);
+    if(kpanic_super)
+        kpanic_super();
+    else
+        std::cerr << "**** Memory full. Program stopped.****" << std::endl;
+    std::exit(2);
+}
+
+
+/**
+ *  C function called by the scr4 C sources (SCR_malloc() in s_allc.c): calls kpanic().
+ *
+ *  @return     int     never returns (declared int for compatibility)
+ *
+ *  @note SCR_panic() is declared in scr4/strs/s_prost.h (extern "C") and must keep its
+ *  name and signature because it is called from C code.
+ */
+int SCR_panic()
+{
+    kpanic();
 }
 
 
