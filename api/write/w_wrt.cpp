@@ -234,16 +234,9 @@ static int W_InitParms()
 #ifndef __GNUC__
     case W_DISP :
         B_A2mGetGdiParms();
-        if(WscrGetOSVersion(0L) == 2) 
-        {
-            A2M_GWIDTH = 7.5;
-            A2M_GHEIGHT = 5.0;
-        }
-        else 
-        {
-            A2M_GWIDTH = 12.05;
-            A2M_GHEIGHT = 8.35;
-        }
+        // graph size on every Windows of the NT family (the only one supported)
+        A2M_GWIDTH = 7.5;
+        A2M_GHEIGHT = 5.0;
         SCR_free(A2M_PGHEAD);
         SCR_free(A2M_PGFOOT);
         A2M_PGHEAD = A2M_PGFOOT = 0;
