@@ -424,6 +424,35 @@ Linux: `tests/data/linux_*`). A C++ replacement can
 call the zlib of `scr4/gzip` (or a system zlib) directly, but must write and read exactly this
 header.
 
+## `scr4/dde/`: DDE client (Excel, DataStream)
+
+`scr4/dde/s_wddecl.c` wraps the Windows DDEML API (`DdeInitialize`, `DdeConnect`,
+`DdeClientTransaction` with the format `CF_TEXT`); compiled only on Windows (`SCRW32` /
+`DOSW32`), otherwise the functions return 0 / `NULL`. Still used outside `scr4/` (the folder
+cannot be marked `scr4_only`):
+- `api/report/undoc/b_dde.cpp` (Windows only): the report commands `$ExcelGet`, `$ExcelSet`,
+  `$ExcelExecute`, `$ExcelWrite`, `$DDEGet`... and the export of IODE objects to an Excel
+  sheet (`WscrDdeConnect`, `WscrDdeSetItem`, `WscrDdeEnd`, `WscrDdeGet`, `WscrDdeSet`,
+  `WscrDdeExecute`);
+- `api/report/undoc/b_ds.cpp` (`#ifdef WIN32`): import from the DataStream DDE server `DSDDE`
+  (`WscrDdeGet`, `WscrDdeSetTimeOut`).
+
+There is no std equivalent: DDE is a Windows API. A C++ replacement would call DDEML directly
+(same functions as scr4), or the feature would be replaced (e.g. Excel files written by the
+Python package). Ask the user before migrating these calls.
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `HCONV WscrDdeConnect(service, topic)`, `WscrDdeEnd(hConv)` | DDEML `DdeInitialize` + `DdeConnect`, `DdeDisconnect` + `DdeUninitialize` | One global DDEML instance (`idInst`), created by `WscrDdeConnect()` and destroyed by `WscrDdeEnd()`: only one conversation at a time. If the first `DdeConnect` fails, it **starts a program** with `WinExec()` (the value of the environment variable `AEROWINWORD`, or `service` itself) and tries once more. Returns `NULL` if not connected. |
+| `WscrDdeSetItem(hConv, item, text)` | `DdeClientTransaction(..., CF_TEXT, XTYP_POKE, ...)` | Sends `text` (with its final `'\0'`) to `item`, retried while the transaction times out (`WDDE_NB_TRIES`). Returns -1 if an argument is `NULL`, **0 otherwise, even if the transaction failed**. |
+| `WscrDdeGet(service, topic, item)` | connect + `XTYP_REQUEST` + disconnect | Returns the text allocated with `SCR_malloc` (free it with `SCR_free`), `NULL` on error or timeout. Texts are in the ANSI code page of Windows (`CF_TEXT`), not CP850: see the `SCR_OemToAnsi` / `SCR_AnsiToOem` calls of the callers. |
+| `WscrDdeSet(service, topic, item, text)` | connect + `XTYP_POKE` + disconnect | **Always returns 0**, even if the connection fails (the comment of the scr4 source says -1 on error: it is wrong). |
+| `WscrDdeExecute(service, topic, cmd)` | connect + `XTYP_EXECUTE` + disconnect | Used to send commands to Excel (`"Excel"`, `"System"`). Returns -1 if the connection fails, **0 otherwise, even if the command failed**. |
+| `WscrDdeSetTimeOut(msecs, nbtries)` | a timeout parameter | Sets the globals `WDDE_TIMEOUT` and `WDDE_NB_TRIES` used by the transactions (try `i` waits `(i + 1) * WDDE_TIMEOUT` ms). |
+
+All these functions remove the trailing spaces of their `char*` arguments **in place**
+(`SCR_strip()` on `service`, `topic`, `item`, `text`, `cmd`): pass modifiable buffers.
+
 ## `scr4/yy/` (moved to `archives/scr4_yy/`): YY lexer
 
 The scr4 YY lexer is no longer part of the build: every caller of `api/` uses `Tokenizer` and
@@ -504,6 +533,8 @@ them, and then read their source first:
 - `scr4/date/`: dates and times `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`,
   `DT_week_number` (for `SCR_current_date` and `SCR_long_to_fdate`, see
   [`scr4/date/`](#scr4date-dates) above).
+- `scr4/dde/`: the DDE client `WscrDde*` (Windows API DDEML, see [`scr4/dde/`](#scr4dde-dde-client-excel-datastream)
+  above).
 - `scr4/ini/`: `IniReadTxtParm`, `IniReadNumParm`, `IniReadYNParm`, `IniWriteParm` (see
   [`scr4/ini/`](#scr4ini-ini-files) above for their rules).
 - `SCR_HttpGetFile` is only declared in `scr4/scr4.h` (not defined in scr4).
