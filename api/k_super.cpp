@@ -427,11 +427,10 @@ int ktermvkey(const int vkey)
  *  
  *  If the function pointer khitkey_super is not null, it is called instead.
  */
-int khitkey()  
+int khitkey()
 {
-    if(khitkey_super) 
-        return (*khitkey_super)();
-    
+    if(khitkey_super)
+        return khitkey_super();
     return 0;
 }
 
