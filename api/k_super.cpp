@@ -29,7 +29,7 @@
  *     void kbeep()                                             Plays a sound (GUI only).
  *     std::shared_ptr<Sample> kasksmpl()                       Asks the user to give a Sample (GUI only).
  *     int kexecsystem(const std::string& arg)                  Calls the function std::system().
- *     int kshellexec()                                         Call the Win32 function ShellExecuteEx().
+ *     int kshellexec(const std::string& arg)                   Calls the Win32 function ShellExecuteExW() (std::system() on Linux).
  *
  *     int ODE_end()                                            Ends an IODE session.
  * 
@@ -53,7 +53,7 @@
  *      void (*kbeep_super)();
  *      std::shared_ptr<Sample> (*kasksmpl_super)();
  *      int (*kexecsystem_super)(const std::string& arg);
- *      int kshellexec_super(const char*);    
+ *      int (*kshellexec_super)(const std::string& arg);    
  *      int ODE_end_super(const int);    
  *  
  */ 
@@ -502,42 +502,41 @@ int kexecsystem(const std::string& arg)
 
 
 /**
- *  Call the Win32 function ShellExecuteEx().
+ *  Calls the Win32 function ShellExecuteExW() (std::system() on other platforms).
  *  If kshellexec_super is not null, it replaces the default behaviour.
  *  
- *  @param [in] char* arg     command to execute
- *  @return     int           0 or return code of the "super" replacement function
- *  
+ *  @param [in] arg     std::string     command (or document) to execute
+ *  @return             int             0 (Windows), the return code of std::system() (other platforms)
+ *                                      or the return code of the "super" replacement function
  */
-int kshellexec(const char *arg)
+int kshellexec(const std::string& arg)
 {
-    int res = 0;
-
-#ifdef _MSC_VER
-    SHELLEXECUTEINFOW    sei;
-    wchar_t warg[1024];
-
-    if(kshellexec_super) 
-        return (*kshellexec_super)(arg);
+    if(kshellexec_super)
+        return kshellexec_super(arg);
 
     // Default implementation
-    memset(&sei, 0, sizeof(sei));
+#ifdef _MSC_VER
+    // converts arg to a wide string (same conversion as before: mbstowcs()), 
+    // whatever its length (the previous version was limited to 1024 characters)
+    std::wstring warg;
+    size_t wlength = mbstowcs(nullptr, arg.c_str(), 0);
+    if(wlength != (size_t) -1)
+    {
+        warg.resize(wlength);
+        mbstowcs(warg.data(), arg.c_str(), wlength + 1);
+    }
+
+    SHELLEXECUTEINFOW sei{};        // all members set to 0
     sei.cbSize = sizeof(sei);
     sei.fMask = SEE_MASK_FLAG_DDEWAIT;
-    //sei.hwnd = hWndDOS;
-	sei.hwnd = 0;
+    sei.hwnd = 0;
     sei.nShow = SW_SHOW;
-    mbstowcs(warg, arg, 1024);
-    sei.lpFile = warg;
+    sei.lpFile = warg.c_str();
 
     ShellExecuteExW(&sei);
-    return res;
+    return 0;
 #else
-    if(kshellexec_super) 
-        return((*kshellexec_super)(arg));
-
-    res = system(arg);
-    return res;
+    return std::system(arg.c_str());
 #endif
 }
 
