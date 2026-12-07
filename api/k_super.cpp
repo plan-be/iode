@@ -50,7 +50,7 @@
  *      int  (*ktermvkey_super)(const int vkey);
  *      int  (*khitkey_super)();
  *      int  (*kgetkey_super)();
- *      void (*kbeep_super)(void);
+ *      void (*kbeep_super)();
  *      Sample *(*kasksmpl_super)(void);
  *      int kexecsystem_super(const char*);
  *      int kshellexec_super(const char*);    
@@ -457,10 +457,10 @@ int kgetkey()
  *  
  *  If the function pointer kbeep_super is not null, it is called.
  */
-void kbeep()  
+void kbeep()
 {
-    if(kbeep_super) 
-        (*kbeep_super)();
+    if(kbeep_super)
+        kbeep_super();
 }
 
 /**
