@@ -28,7 +28,7 @@ inline int     (*khitkey_super)() = nullptr;
 inline int     (*kgetkey_super)() = nullptr;
 inline void    (*kbeep_super)() = nullptr;
 inline std::shared_ptr<Sample> (*kasksmpl_super)() = nullptr;
-inline int     (*kexecsystem_super)(const char*) = nullptr;
+inline int     (*kexecsystem_super)(const std::string& arg) = nullptr;
 inline int     (*kshellexec_super )(const char*) = nullptr;
 inline int     (*ODE_end_super)(const int) = nullptr;
 
@@ -55,6 +55,6 @@ int     khitkey();
 int     kgetkey();
 void    kbeep();
 std::shared_ptr<Sample> kasksmpl();
-int     kexecsystem(const char* arg);
+int     kexecsystem(const std::string& arg);
 int     kshellexec(const char* arg);
 int     ODE_end(const int st);

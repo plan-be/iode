@@ -28,7 +28,7 @@
  *     int kgetkey()                                            Reads the next character in the keyboard buffer (GUI only).
  *     void kbeep()                                             Plays a sound (GUI only).
  *     std::shared_ptr<Sample> kasksmpl()                       Asks the user to give a Sample (GUI only).
- *     int kexecsystem()                                        Calls the fonction system().
+ *     int kexecsystem(const std::string& arg)                  Calls the function std::system().
  *     int kshellexec()                                         Call the Win32 function ShellExecuteEx().
  *
  *     int ODE_end()                                            Ends an IODE session.
@@ -52,7 +52,7 @@
  *      int  (*kgetkey_super)();
  *      void (*kbeep_super)();
  *      std::shared_ptr<Sample> (*kasksmpl_super)();
- *      int kexecsystem_super(const char*);
+ *      int (*kexecsystem_super)(const std::string& arg);
  *      int kshellexec_super(const char*);    
  *      int ODE_end_super(const int);    
  *  
@@ -482,26 +482,22 @@ std::shared_ptr<Sample> kasksmpl()
 
 
 /**
- *  Calls the fonction system().
+ *  Calls the function std::system().
  *  Can be superseeded by assigning kexecsystem_super.
  *    
- *  @param [in] char* arg     command to execute
- *  @return     int           return code of system or the replacement function        
- *  
+ *  @param [in] arg     std::string     command to execute
+ *  @return             int             return code of std::system() or of the replacement function        
  */
-int kexecsystem(const char *arg)
+int kexecsystem(const std::string& arg)
 {
-    int     rc;
-
-    kmsg(std::format("Executing {}",arg));
+    kmsg("Executing " + arg);
 
     // Alternate implementation
-    if(kexecsystem_super) 
-        return (*kexecsystem_super)(arg);
+    if(kexecsystem_super)
+        return kexecsystem_super(arg);
 
     // Default implementation
-	rc = system(arg); 
-    return rc;
+    return std::system(arg.c_str());
 }
 
 

@@ -531,7 +531,7 @@ int RP_incrtime(const std::string& arg, int unused)
 // $system <command>
 int RP_system(const std::string& arg, int unused)
 {
-    return(kexecsystem(arg.c_str())); // JMP 13/12/2021
+    return(kexecsystem(arg)); // JMP 13/12/2021
 }
 
 // $shellexec <command>
