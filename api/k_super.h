@@ -30,7 +30,7 @@ inline void    (*kbeep_super)() = nullptr;
 inline std::shared_ptr<Sample> (*kasksmpl_super)() = nullptr;
 inline int     (*kexecsystem_super)(const std::string& arg) = nullptr;
 inline int     (*kshellexec_super)(const std::string& arg) = nullptr;
-inline int     (*ODE_end_super)(const int) = nullptr;
+inline int     (*ODE_end_super)(const int st) = nullptr;
 
 /* k_super.c */
 void    skip_message(const bool value);
