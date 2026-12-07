@@ -412,11 +412,10 @@ void ksettitle()
  *  
  *  If the function pointer ktermvkey_super is not null, it is called instead.
  */
-int ktermvkey(const int vkey)  
+int ktermvkey(const int vkey)
 {
-    if(ktermvkey_super) 
-        return (*ktermvkey_super)(vkey);
-    
+    if(ktermvkey_super)
+        return ktermvkey_super(vkey);
     return 0;
 }
 
