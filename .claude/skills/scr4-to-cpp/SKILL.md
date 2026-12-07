@@ -44,7 +44,7 @@ migrated.
 8. **Folders marked `scr4_only`**: a file `scr4/<sub>/scr4_only` means that no function of
    that sub-folder is used outside `scr4/` any more (in `api/`, `tests/`, `pyiode/` or `gui/`).
    **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
-   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`. If a new call is really unavoidable, ask the
+   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`. If a new call is really unavoidable, ask the
    user first, then remove the marker and update the section of that sub-folder.
 
 ## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
@@ -298,6 +298,24 @@ lists (`KDBLists`), not this type.
 | `LST_ltov(lst, seps)` | `join(vec, seps)` (utils.h) | `seps` (several chars) is inserted between the elements; `NULL` elements count as `""`. `NULL` list -> `""`. |
 | `LST_read_file(filename)` | `std::ifstream` + `std::getline` | Same rules as `LST_vtol()` with the separators `'\n'` and `'\f'`: one element per line, tabs expanded, trailing chars `<= ' '` removed (so a `'\r'` too). A final newline gives a last empty element. Returns `NULL` if the file cannot be opened. |
 | `LST_save_file(filename, lst)`, `LST_fwrite(fd, str)` | `std::ofstream` + `<<` | One line per element (`'\n'`). Unless `LST_NO_TABS` is set, the **leading** spaces are compressed into tabs at multiples of 8 columns (inverse of the tab expansion of `LST_read_file()`). Returns -1 if the file name is empty, the list is empty or the file cannot be created. |
+
+## `scr4/isc/`: file wrappers `ISC_*`
+
+`scr4/isc/s_iode.c` holds the simplified IODE versions of the scr4 `ISC_*` file functions
+(declared in `scr4/strs/s_isc.h`): thin wrappers around the C library.
+
+**No function defined in `scr4/isc/*.c` is used outside the `scr4/` folder** (in `api/`,
+`tests/`, `pyiode/` or `gui/`). They are only called by `scr4/ini/s_rdini.c` and
+`scr4/strs/s_copy.c`. The folder is marked by the file `scr4/isc/scr4_only` (see the general
+rule 8).
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `ISC_fopen(name, mode)`, `ISC_fclose(fd)` | `std::ifstream` / `std::ofstream` (destructor), or `fopen` / `fclose` | Same as `fopen` / `fclose`. |
+| `ISC_getc(fd)`, `ISC_putc(ch, fd)`, `ISC_fwrite(buf, lg, nb, fd)` | `stream.get()`, `stream.put(ch)`, `stream.write(buf, lg * nb)` | Same as `getc` / `putc` / `fwrite`. |
+| `ISC_read_line(fd, buf, lg)` | `std::getline(stream, line)` | Calls `SCR_read_line()` (`scr4/strs/s_strdln.c`): read its source for the end-of-line and length rules before replacing a call. |
+| `ISC_unlink(name)` | `std::filesystem::remove(name)` | `unlink` (GCC) / `_unlink` (MSVC). `remove()` throws on error: use the `std::error_code` overload to keep the return code behaviour. |
+| `ISC_rename(old, new)` | `std::filesystem::rename(old, new)` | Same as `rename`. Throws on error: use the `std::error_code` overload. Unlike C `rename` on Windows, `std::filesystem::rename` replaces an existing target file. |
 
 ## `scr4/yy/` (moved to `archives/scr4_yy/`): YY lexer
 
