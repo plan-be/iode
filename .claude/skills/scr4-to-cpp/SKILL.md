@@ -363,6 +363,46 @@ To read text with `#include` / `#define` handling in `api/`, use `Tokenizer`
 ([api/utils/tokenizer.h](../../../api/utils/tokenizer.h)), see [`scr4/yy/`](#scr4yy-moved-to-archivesscr4_yy-yy-lexer)
 below.
 
+## `scr4/ini/`: `.ini` files
+
+Still used outside `scr4/` (the folder cannot be marked `scr4_only`): `IniReadTxtParm`,
+`IniReadNumParm`, `IniReadYNParm` and `IniWriteParm`, only in `api/b_iodeini.cpp`. They are
+wrapped by `B_IniReadText/Char/Num/YN()` and `B_IniWriteText/Char/Num/YN()`, which read and
+write the file `iode.ini` next to the executable (`B_IodeIniFile()`); `api/b_a2mini.cpp` reads
+the print settings with them (sections `A2MGNL`...).
+
+There is no `.ini` parser in the C++ standard library: a replacement must reproduce the rules
+below (a small C++ reader/writer, or a library). The GUI does not use these files: it uses
+`QSettings`.
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `IniReadTxtParm(file, section, parm, val, lg)` | no direct equivalent (see the rules below) | Returns 0 and copies the value into `val` (at most `lg` chars), -1 if the file, the section or the parameter is not found (then `val` = `""`, except if the file cannot be opened: `val` unchanged). |
+| `IniReadNumParm(file, section, parm, &num)` | `IniReadTxtParm` + `atoi` | Value read in a 30-char buffer, converted by `atoi()` (0 if not a number, no error). -1 if not found. |
+| `IniReadYNParm(file, section, parm)` | `IniReadTxtParm` + first char | 1 if the value, lowercased and without spaces, starts with `'y'`, `'j'`, `'1'` or `'o'` (yes, ja, 1, oui), 0 otherwise, -1 if not found. |
+| `IniWriteParm(file, section, parm, val)` | no direct equivalent (see the rules below) | Returns 0, or -1 if the file cannot be renamed, read or created. |
+
+Rules for reading (`IniReadTxtParm`, via `IniOpenSection(file, section, 1, 0)` and `IniRead()`):
+- each line is read (max 4095 chars), its leading and trailing spaces removed; empty lines and
+  lines starting with `';'` are skipped;
+- a line `[name]` starts a section; its name is **uppercased** and compared with `section` on
+  the length of `section` only (`memcmp`): `section` must be given in uppercase, and `"A2M"`
+  also matches a section `[A2MGNL]` (the first matching section is used);
+- in that section (up to the next section), a line `name=value` is a parameter: `name` is
+  uppercased, its trailing spaces removed, and compared with `parm` (`strcmp`: `parm` must be
+  given in uppercase); the value is the text after the first `'='`, **its leading spaces kept**.
+
+Rules for writing (`IniWriteParm`):
+- the file is first renamed to the same name with the extension `.old` (an existing `.old` file
+  is deleted), then rewritten line by line: **the `.old` file stays on disk**, and if the file
+  does not exist, the rename fails and the function returns -1 (it cannot create a new file);
+- the section and the parameter names are compared **case-insensitively** (`SCR_cstrcmp`,
+  CP850 included), unlike for reading;
+- the first line of the parameter in the section is replaced by `parm=val` (as given); if the
+  parameter is not in the section, `parm=val` is added at the end of the section; if the
+  section does not exist, `"\n[section]\nparm=val"` is added at the end of the file;
+- lines are read with `ISC_read_line(fd, buf, 510)` (max 510 chars).
+
 ## `scr4/yy/` (moved to `archives/scr4_yy/`): YY lexer
 
 The scr4 YY lexer is no longer part of the build: every caller of `api/` uses `Tokenizer` and
@@ -443,6 +483,8 @@ them, and then read their source first:
 - `scr4/date/`: dates and times `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`,
   `DT_week_number` (for `SCR_current_date` and `SCR_long_to_fdate`, see
   [`scr4/date/`](#scr4date-dates) above).
+- `scr4/ini/`: `IniReadTxtParm`, `IniReadNumParm`, `IniReadYNParm`, `IniWriteParm` (see
+  [`scr4/ini/`](#scr4ini-ini-files) above for their rules).
 - `SCR_HttpGetFile` is only declared in `scr4/scr4.h` (not defined in scr4).
 
 ## Workflow
