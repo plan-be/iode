@@ -354,6 +354,61 @@ TEST_F(KDBIdentitiesTest, ExecuteIdentities)
     EXPECT_FALSE(success);
 }
 
+// see issue #1366: identities using scalars could not be executed since 7.0.6
+TEST_F(KDBIdentitiesTest, ExecuteWithScalars)
+{
+    bool success;
+    global_ws_idt->clear();
+    global_ws_var->clear();
+    global_ws_scl->clear();
+
+    global_ws_var->set_sample("2010Y1", "2015Y1");
+    global_ws_var->add("A", "2");
+    global_ws_var->add("B", "3");
+    // NOTE: values different from the default value 0.9 of a new Scalar
+    global_ws_scl->add("s1", Scalar(0.5));
+    global_ws_scl->add("s2", Scalar(4.0));
+
+    // no scalar
+    global_ws_idt->add("T1", "A * B", true);
+    success = global_ws_idt->execute_identities("2010Y1", "2015Y1", "T1");
+    EXPECT_TRUE(success);
+    EXPECT_DOUBLE_EQ(global_ws_var->get_var("T1", "2011Y1"), 6.0);
+
+    // one scalar read from the Scalars workspace
+    global_ws_idt->add("T2", "A * s1", true);
+    success = global_ws_idt->execute_identities("2010Y1", "2015Y1", "T2");
+    EXPECT_TRUE(success);
+    EXPECT_DOUBLE_EQ(global_ws_var->get_var("T2", "2011Y1"), 1.0);
+
+    // two scalars read from the Scalars workspace
+    global_ws_idt->add("T3", "A * s1 + s2", true);
+    success = global_ws_idt->execute_identities("2010Y1", "2015Y1", "T3");
+    EXPECT_TRUE(success);
+    EXPECT_DOUBLE_EQ(global_ws_var->get_var("T3", "2011Y1"), 5.0);
+
+    // several identities sharing the scalars, executed together
+    success = global_ws_idt->execute_identities("2010Y1", "2015Y1", "T2;T3");
+    EXPECT_TRUE(success);
+    EXPECT_DOUBLE_EQ(global_ws_var->get_var("T2", "2015Y1"), 1.0);
+    EXPECT_DOUBLE_EQ(global_ws_var->get_var("T3", "2015Y1"), 5.0);
+
+    // scalars read from a Scalar file
+    std::string scl_file = str_output_test_dir + "idt_exec_1366.scl";
+    global_ws_scl->save(scl_file);
+    global_ws_scl->clear();
+    global_ws_idt->add("T4", "B * s1 + s2", true);
+    success = global_ws_idt->execute_identities("2010Y1", "2015Y1", "T4", "", scl_file);
+    EXPECT_TRUE(success);
+    EXPECT_DOUBLE_EQ(global_ws_var->get_var("T4", "2011Y1"), 5.5);
+
+    // missing scalar -> error
+    global_ws_idt->add("T5", "A * s3", true);
+    success = global_ws_idt->execute_identities("2010Y1", "2015Y1", "T5");
+    EXPECT_FALSE(success);
+    EXPECT_FALSE(global_ws_var->contains("T5"));
+}
+
 TEST_F(KDBIdentitiesTest, CopyFrom)
 {
     std::string pattern = "A* *_";

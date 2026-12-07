@@ -318,6 +318,45 @@ def test_execute_identity():
                                          r"Got 'to_period': 2050Y1 and variables sample end: 2015Y1"):
         identities.execute("AOUC", Period("1980Y1"), Period("2050Y1"))
 
+def test_execute_identity_with_scalars(tmp_path):
+    # see issue #1366: executing an identity that uses a scalar fails since 7.0.6
+    identities.clear()
+    variables.clear()
+    scalars.clear()
+
+    variables.sample = "2010Y1:2015Y1"
+    variables["A"] = 2.0
+    variables["B"] = 3.0
+    scalars["s1"] = 0.5
+    scalars["s2"] = 4.0
+
+    # no scalar -> always worked
+    identities["T1"] = "A * B"
+    identities.execute("T1")
+    assert variables["T1", "2011Y1"] == 6.0
+
+    # one scalar read from the Scalars workspace
+    identities["T2"] = "A * s1"
+    identities.execute("T2")
+    assert variables["T2", "2011Y1"] == 1.0
+
+    # two scalars read from the Scalars workspace
+    identities["T3"] = "A * s1 + s2"
+    identities.execute("T3")
+    assert variables["T3", "2011Y1"] == 5.0
+
+    # scalars read from a Scalar file
+    scl_file = str(tmp_path / "scl_1366.scl")
+    scalars.save(scl_file)
+    scalars.clear()
+    identities["T4"] = "B * s1 + s2"
+    identities.execute("T4", scalar_files=scl_file)
+    assert variables["T4", "2011Y1"] == 5.5
+
+    identities.clear()
+    variables.clear()
+    scalars.clear()
+
 # Tables
 # ------
 

@@ -127,6 +127,7 @@ struct KDBIdentities : public KDBTemplate<KDBIdentities, Identity>
 {
 private:
     std::set<std::string> idt_exec_loaded_vars;
+    std::set<std::string> idt_exec_loaded_scls;
     std::vector<std::string> v_var_files;
     std::vector<std::string> v_scl_files;
 

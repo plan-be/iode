@@ -575,20 +575,21 @@ int KDBIdentities::read_scls_db(KDBScalarsPtr& dbs_ptr, const KDBScalarsPtr dbs_
         W_printfDbl(".par1 enum_1\nFrom %s : ", (char*) source_name.c_str());
     
     int nb_found = 0;
-    for(const auto& [name, _] : dbs_ptr->k_objs) 
+    for(const std::string& name : dbs_ptr->get_names())
     {
         // scalar already loaded in dbs
-        if(dbs_ptr->contains(name)) 
+        if(idt_exec_loaded_scls.contains(name))
             continue;
 
         // scalar not present in dbs_tmp
-        if(!dbs_tmp->contains(name)) 
+        if(!dbs_tmp->contains(name))
             continue;
-        
+
         // copy the scalar from dbs_tmp to dbs
         dbs_ptr->copy_obj_from(dbs_tmp, name, name);
+        idt_exec_loaded_scls.insert(name);
 
-        if(KEXEC_TRACE) 
+        if(KEXEC_TRACE)
             W_printf((char*) "%s ", name.c_str());
         
         nb_found++;
@@ -616,10 +617,10 @@ int KDBIdentities::read_scls_file(KDBScalarsPtr dbs_ptr, const std::string& file
     int     nbs = 0, nb_found;
 
     std::set<std::string> scls_to_read;
-    for(const auto& [name, scl_ptr] : dbs_ptr->k_objs) 
+    for(const std::string& name : dbs_ptr->get_names())
     {
-        // scalar already present
-        if(scl_ptr) 
+        // scalar already loaded
+        if(idt_exec_loaded_scls.contains(name))
             continue;
         
         scls_to_read.insert(name);
@@ -656,6 +657,8 @@ int KDBIdentities::read_scls_file(KDBScalarsPtr dbs_ptr, const std::string& file
 
 int KDBIdentities::read_scls(KDBScalarsPtr& dbs_ptr, const KDBScalarsPtr dbs_ws)
 {
+    idt_exec_loaded_scls.clear();
+
     int nb_found;
     int nb_found_total = 0;
     if(v_scl_files.empty()) 
@@ -686,12 +689,12 @@ int KDBIdentities::read_scls(KDBScalarsPtr& dbs_ptr, const KDBScalarsPtr dbs_ws)
     int j = 0;
     if(nb_found_total < dbs_ptr->size()) 
     {
-        for(const auto& [name, scl_ptr] : dbs_ptr->k_objs) 
+        for(const std::string& name : dbs_ptr->get_names())
         {
             if(j > 10)
                 break;
-            
-            if(scl_ptr) 
+
+            if(idt_exec_loaded_scls.contains(name))
                 continue;
             
             j++;
@@ -849,7 +852,8 @@ KDBVariablesPtr KDBIdentities::exec(KDBVariablesPtr dbv_ptr, KDBScalarsPtr dbs_p
         W_printf((char*) ".par1 tit_1\nScalars loaded\n");
     
     res = this->read_scls(dbs_i, dbs_ptr);
-    if(res != 0) 
+    idt_exec_loaded_scls.clear();
+    if(res != 0)
         return nullptr;
 
     if(KEXEC_TRACE) 
