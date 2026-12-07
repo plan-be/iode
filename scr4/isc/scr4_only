@@ -1,0 +1,8 @@
+scr4_only: the functions of this folder (scr4/isc) are only used inside the scr4/ folder.
+
+Checked on 2026-12-07: no function defined in scr4/isc/*.c is used in api/, tests/,
+pyiode/ or gui/.
+
+Do not call them from api/, tests/, pyiode/ or gui/: use the C++ replacement documented
+in the section "scr4/isc/" of .claude/skills/scr4-to-cpp/SKILL.md.
+If a new call is really needed, remove this file and update that section.
