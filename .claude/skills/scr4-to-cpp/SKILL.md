@@ -64,6 +64,7 @@ migrated.
 | `SCR_stracat(in, add)` | `std::string res = in + add;` | Returns `NULL` if both are empty or `NULL`. |
 | `SCR_strafcat(in, add)` | `in += add;` | Frees `in`. Returns `in` unchanged if `add == NULL`. |
 | `SCR_strlcpy(out, in, n)` | `out = std::string(in).substr(0, n);` | Copies at most `n` chars, always 0-terminated. `in == NULL` gives `""`. |
+| `AllocDocLoop()`, globals `SCR_ALLOC_DOC`, `SCR_ALLOC_DOC_LOGFILE`, `SCR_TOTAL_ALLOC` | none (memory debugging of scr4) | Used by `pyiode/cli.cpp` (Cython functions `get_total_allocated_memory()`, `alloc_doc_loop()`). When `SCR_ALLOC_DOC == 1`, `SCR_malloc` records every block (file, line, size); `AllocDocLoop()` writes the blocks not freed (at most 1000) and their total to `SCR_ALLOC_DOC_LOGFILE` (overwritten) or to `stdout` if it is `NULL`. Returns -1 if the log file cannot be created, 0 otherwise (also when `SCR_ALLOC_DOC == 0`: nothing written). `SCR_TOTAL_ALLOC` is the number of bytes allocated by `SCR_malloc` and not freed. Only covers the `SCR_malloc` allocations: it disappears with them. |
 
 ### Tables of strings (`char**` terminated by a `NULL` pointer)
 
@@ -128,6 +129,24 @@ To pass a `std::vector<std::string>` to a function still expecting a `char**`:
 | `get_pos_in_char_array(str, ch)` (utils.h) | `str.find(ch)` | Already a C-style helper. |
 | `SCR_cstrcmp(s1, s2)` | compare `SCR_upper`-equivalent copies (see *Case*) | Case-insensitive, **including accented CP850 letters** (é == E). `NULL` handling: both `NULL` -> 0, one `NULL` -> -1. `to_upper(a) == to_upper(b)` is only correct for ASCII strings. |
 | `SCR_cstrncmp(s1, s2, lg)` | same as above with `.compare(0, lg, ...)` | |
+| `SCR_grep_gnl(pattern, str, ecase, all)` | none (`wrap_grep_gnl()` in `api/objs/kdb.h`) | Wildcard match: returns **0 if `str` matches**, -1 otherwise. See the rules below. Used through `wrap_grep_gnl()` by the search of objects (`k_grep.cpp`, `k_cmt.cpp`, `k_eqs.cpp`, `k_idt.cpp`...). |
+
+Rules of `SCR_grep_gnl(pattern, str, ecase, all)` (`scr4/strs/s_stgrep.c`):
+- `all` is **the wildcard char** (usually `'*'`), not a boolean: it matches any sequence of
+  chars, even empty. A pattern made of this char alone matches everything;
+- `?` = exactly one char; `@` = one letter (CP850 included), digit or `'_'`; `&` = one char
+  that is not one of them; `|` = like `@`, or nothing at the start / end of `str`; `!` = like
+  `&`, or nothing at the start / end of `str` (`"*!A1!*"` matches `"2*A1+B"` and `"A1"`, not
+  `"2*CA1+B"`); `\` before a special char removes its meaning;
+- `ecase == 0`: chars compared with `SCR_upper_char()`, so CP850 accented letters match their
+  unaccented capital (`é` == `E`);
+- the whole `str` must match (`"c"` does not match `"test.c"`);
+- with `|` or `!`, **`pattern` is modified in place** while matching (restored before
+  returning): `wrap_grep_gnl()` passes `(char*) pattern.c_str()` of a `const std::string`, so
+  a C++ rewrite must work on a copy.
+
+`std::regex` is not a drop-in replacement (no CP850 case folding, no `|` / `!` boundary
+classes): a rewrite needs its own matcher and comparison tests against scr4.
 
 ### Trimming, squeezing, justification (all in place in scr4)
 
@@ -150,6 +169,7 @@ To pass a `std::vector<std::string>` to a function still expecting a `char**`:
 | `SCR_replace(txt, repl, by)` | `replace_all(str, repl, by)` (utils.h) | In place. Replaces all occurrences left to right, without overlap and without rescanning the inserted text: `"AAAA","AA","A"` -> `"AA"`. Returns the number of replacements. scr4 requires `txt` to be large enough; `std::string` grows by itself. |
 | `SCR_areplace(txt, repl, by)` | `std::string res = txt; replace_all(res, repl, by);` | Result allocated, `txt` unchanged. |
 | `SCR_replace_word(txt, repl, by)`, `SCR_areplace_word` | same, but only when `repl` is not preceded or followed by a letter (CP850 included), a digit or `'_'` | `"AB+ABC+AB_C+AB/2"`, `"AB"` -> `"XXXX"` gives `"XXXX+ABC+AB_C+XXXX/2"`. |
+| `SCR_replace_gnl(txt, repl, by, chars)` | loop like `replace_all()` (utils.h), skipping the matches next to a word char | **In place: `txt` must be large enough** (its caller, `CLEC` printing in `api/lec/k_lec.cpp`, allocates `max(512, 4 * length)`, which is not a guarantee). `chars == NULL`: same as `SCR_replace()`. Otherwise a match is replaced only if the char before and the char after are not a letter (CP850 included), a digit or a char of `chars` (`SCR_replace_word()` is `SCR_replace_gnl(..., "_")`; `k_lec.cpp` uses `"_\\"` so that a name already inside an A2M escape `\iNAME\I` is not replaced again). The inserted text is not rescanned. Returns `txt`. |
 
 ### Case and character classes (CP850 aware)
 
@@ -169,6 +189,16 @@ negative as `char`, which is undefined behaviour. The `std::isxxx`/`std::toxxx` 
 depend on the current C locale (see `SCR_lower` above): prefer explicit character sets or the
 scr4 functions when the exact behaviour matters.
 
+### Code pages
+
+For whole strings, see `SCR_OemToAnsi` / `SCR_AnsiToOem` in the section
+[No direct equivalent](#no-direct-equivalent-keep-or-ask-the-user), and `oem_to_utf8()` /
+`utf8_to_oem()` in utils.h.
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `SCR_OemToAnsiChar(ch)`, `SCR_AnsiToOemChar(ch)` | none (scr4 table `SCR_ANSI_TBL`) | Used by `$SysAnsiToOem` / `$SysOemToAnsi` (`api/report/commands/b_fsys.cpp`), char by char on a file. Chars `< 128` unchanged. The table is scr4's own, **not** the Windows conversion CP850 <-> CP1252: most accented letters (`é`, `è`, `ç`, `ü`...) are right, but some codes follow the CP437 layout (`ø`, `Ø`, `ã`, `Ã`, `õ`, `Õ`, `ð`, `Ð`, `þ`, `Þ` give other chars) and box-drawing chars give approximate Latin-1 chars. **It is not a bijection** (the scr4 comment is wrong): the 128 OEM codes give only 109 ANSI codes, so `SCR_AnsiToOemChar` is not the inverse for the duplicated codes (the last OEM code wins), and for the 19 ANSI codes never produced (133-136, 141-145, 152, 159, 174, 180, 182, 208, 240, 245, 248, 254) it returns **uninitialised memory** (table allocated with `malloc`). `MultiByteToWideChar` / `WideCharToMultiByte` (Windows) or iconv give different results for these codes. |
+
 ### File names and files
 
 For the directory functions (`SCR_split_dir`, `SCR_fullpath`, `SCR_getcwd`), see
@@ -181,6 +211,9 @@ For the directory functions (`SCR_split_dir`, `SCR_fullpath`, `SCR_getcwd`), see
 | `SCR_rename(a, b)` | `std::filesystem::rename(a, b)` | Throws on error: wrap in `try/catch` or use the `std::error_code` overload. |
 | `SCR_copy_file(a, b)` | `std::filesystem::copy_file(a, b, std::filesystem::copy_options::overwrite_existing)` | Check the scr4 source for the overwrite behaviour. |
 | reading a text file line by line with `SCR_add_ptr` | `std::ifstream` + `std::getline`, or `fopen`/`getc` + `std::string` | Keep the existing maximum line length checks (e.g. `RP_LINELENGTH`). |
+| `SCR_append_file(in, out)` | `std::ifstream` / `std::ofstream` in `std::ios::binary` (+ `std::ios::app`), then `out << in.rdbuf();` | Used by `$SysAppendFile` (`B_SysAppend()`, `api/report/commands/b_fsys.cpp`). Appends `in` to `out`, creating `out` if needed (binary mode on Windows: no CR/LF translation). Returns 0, -1 (cannot open `in`), -2 (cannot open `out`), -3 (read error), -4 (write error). Copies char by char with a `fflush` every 2048 bytes. |
+| `SCR_LoadRawFile(filename, &count)` | `std::ifstream f(filename, std::ios::binary); std::string s((std::istreambuf_iterator<char>(f)), {});` | Only used by the helper `U_test_read_file()` of `tests/test_c_api/test_c_api.cpp`. Reads the whole file in binary mode into a `SCR_malloc` buffer of `count + 1` bytes (zero-filled, so it ends with `'\0'`; free it with `SCR_free`). Returns `NULL` if the file cannot be opened **or is empty** (`count` is then 0); `count` is not set if the file cannot be opened. |
+| `Debug(fmt, ...)` | write to a log file with `std::ofstream(..., std::ios::app)` | Used by `B_DSLog()` (`api/report/undoc/b_ds.cpp`, DataStream import, Windows only). `printf`-like, at most 5 arguments, appended to `DebugFilename` (default `debug.win` in the current directory, opened and closed at each call). Does nothing if `DebugActif == 0`. **`B_DSLog()` passes the log text as the format**: a `'%'` in it is interpreted. |
 
 ### Number formatting
 
@@ -561,7 +594,9 @@ them, and then read their source first:
   - number formatting: `SCR_fmt_long` (for `SCR_fmt_dbl`, see *Number formatting* above);
   - code pages: `SCR_OemToAnsi`, `SCR_AnsiToOem`, `SCR_ConvertToUTF8`: see
     `oem_to_utf8()` / `utf8_to_oem()` in utils.h for OEM <-> UTF-8;
-  - a2m output (`SCR_fprintf_esc`...), `SCR_grep`, `SCR_sleep`, `SCR_panic`.
+  - a2m output (`SCR_fprintf_esc`...), `SCR_grep`, `SCR_grep_gnl`, `SCR_sleep`, `SCR_panic`;
+  - code pages char by char: `SCR_OemToAnsiChar`, `SCR_AnsiToOemChar` (see *Code pages* above);
+  - memory debugging: `AllocDocLoop` and the globals `SCR_ALLOC_DOC*`, `SCR_TOTAL_ALLOC`.
 - `scr4/swap/`: swap allocator internals (`SW_init`, `SW_end`, `SW_status`, `SW_getptr`).
 - `scr4/date/`: dates and times `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`,
   `DT_week_number` (for `SCR_current_date` and `SCR_long_to_fdate`, see
