@@ -221,9 +221,12 @@ files of `api/`), the macros `SW_nalloc` / `SW_nrealloc`, `SW_init` / `SW_end` (
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `SCR_split_dir(dir, file)` | `std::filesystem::path p(...); p.parent_path(); p.filename();` | |
-| `SCR_fullpath(in, out)` | `std::filesystem::absolute(path)` | |
+| `SCR_split_dir(dir, file)` | `std::filesystem::path p(...); p.parent_path(); p.filename();` | In place: `file` = the text after the last `'/'` or `'\'` (the whole text if there is none), `dir` = the text before it, passed to `SCR_dir_std()`: spaces removed at both ends, trailing separator removed except for a root (`"/"`, `"c:\"`). No separator: `dir` = `""`. Internal buffer of 1024 chars. Used in `api/b_iodeini.cpp` to get the directory of the executable (`GetModuleFileName`). |
+| `SCR_fullpath(in, out)` | `std::filesystem::absolute(path).lexically_normal()` | Absolute path, with `"."` and `".."` removed lexically and repeated separators merged (`std::filesystem::absolute()` alone keeps `".."`). Differences on Windows (`DOS` is defined): the drive letter is written in **lowercase** (`"c:\..."`), the separator is `'\'`, a UNC path (`"\\server\..."`) is returned unchanged, and a component starting with `".."` (e.g. `"..x"`) is treated as `".."`. On Linux the current directory is read into a 78-char buffer (truncated if longer). Returns `NULL` if the current directory of the drive cannot be read: the caller `api/objs/k_objfile.cpp` then keeps the name unchanged. |
 | `SCR_getcwd(...)` | `std::filesystem::current_path()` | |
+
+Still used outside `scr4/` (the folder cannot be marked `scr4_only`): `SCR_split_dir`
+(`api/b_iodeini.cpp`) and `SCR_fullpath` (`api/objs/k_objfile.cpp`).
 
 ## `scr4/date/`: dates
 
