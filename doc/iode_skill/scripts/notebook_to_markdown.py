@@ -1,7 +1,7 @@
 """Convert a Jupyter notebook (with stored outputs) to a Markdown file.
 
-Used to generate the file ``examples/getting_started.md`` of the Claude ``iode`` skill from the
-tutorial notebook ``doc/source/tutorial/getting_started.ipynb``.
+Used to generate the files ``examples/<name>.md`` of the Claude ``iode`` skill from the tutorial
+notebooks ``doc/source/tutorial/<name>.ipynb`` (getting_started, pandas, numpy, larray).
 
 - markdown cells are copied as they are,
 - code cells are written in a ```python block,

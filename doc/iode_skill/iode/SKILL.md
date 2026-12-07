@@ -25,6 +25,7 @@ The reference files of this skill were generated from the documentation and the 
 | Need | File |
 |------|------|
 | Python ↔ report equivalents (133 paired examples) | `examples/getting_started.md` |
+| Exchanging IODE data (mostly variables) with pandas Series/DataFrame, numpy ndarray or larray Array: create, update, arithmetic, import/export | `examples/pandas.md`, `examples/numpy.md`, `examples/larray.md` |
 | Does a report command / function exist? What is it called? | `reports/INDEX.md` |
 | Syntax of a `$`/`#` IODE command (`$WsLoadVar`, `$EqsEstimate`, `$ModelSimulate`, ...) | `reports/reports_commands.rst` (grep `COMMAND <name>`) |
 | Execution flow: `$define`, `$foreach`, `$goto`, `$label`, `$procdef`, `$onerror`, `$settime`, ... | `reports/reports_execution_commands.rst` |

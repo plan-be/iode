@@ -3,8 +3,8 @@
 The skill lets Claude write IODE report files (``.rep``) and Python scripts using the ``iode``
 package in any user project. It is assembled from:
 
-- the hand-written files of ``doc/iode_skill/iode/`` (``SKILL.md``, ``examples/getting_started.md``
-  generated from the tutorial notebook, ...). ``@IODE_VERSION@`` is replaced by the IODE version,
+- the files of ``doc/iode_skill/iode/`` (``SKILL.md``, and ``examples/*.md`` generated from the
+  tutorial notebooks by CMake). ``@IODE_VERSION@`` is replaced by the IODE version,
 - the reference documentation ``doc/source/*.rst`` (report commands and functions, LEC language,
   tutorials, introduction, CLI),
 - the example reports of ``tests/data/reports/`` and ``doc/source/tutorial/create_var.rep``,

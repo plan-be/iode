@@ -16,10 +16,11 @@ to look things up there instead of writing IODE syntax from memory.
 |------|------|
 | `iode/SKILL.md` | Entry point of the skill: when to use it, where to look, syntax essentials. Hand-written. `@IODE_VERSION@` is replaced by the IODE version when the skill is built. |
 | `iode/examples/getting_started.md` | The tutorial notebook `doc/source/tutorial/getting_started.ipynb` converted to Markdown (133 paired Python / report examples). **Generated, do not edit**: CMake regenerates it each time the notebook changes. |
+| `iode/examples/pandas.md`, `numpy.md`, `larray.md` | The tutorial notebooks `doc/source/tutorial/pandas.ipynb`, `numpy.ipynb` and `larray.ipynb` converted to Markdown (IODE workspaces and pandas / numpy / larray objects). **Generated, do not edit**, as `getting_started.md`. |
 | `CLAUDE_project.md` | Project instructions, copied as `CLAUDE.md` to the root of a user project. |
 | `scripts/notebook_to_markdown.py` | Converts a notebook (with its stored outputs) to Markdown. |
 | `scripts/build_iode_skill.py` | Assembles the complete skill from the source tree. |
-| `CMakeLists.txt` | Regenerates `getting_started.md` and defines the target `iode_skill`. |
+| `CMakeLists.txt` | Regenerates the `iode/examples/*.md` files from the notebooks and defines the target `iode_skill`. |
 
 The other files of the skill are **not** stored here: `build_iode_skill.py` copies them from the
 source tree when it builds the skill:
@@ -72,10 +73,11 @@ cannot run IODE code there: the skill asks it to say so.
 
 ## Update the skill
 
-- `getting_started.md` is regenerated automatically by CMake (at the next build of any target)
-  each time `getting_started.ipynb` is modified. Re-execute the notebook first if its stored
-  outputs are outdated (see the main `CLAUDE.md` of the repository). Commit the regenerated file
-  with the notebook.
+- `iode/examples/<name>.md` is regenerated automatically by CMake (at the next build of any
+  target) each time the notebook `doc/source/tutorial/<name>.ipynb` is modified (`getting_started`,
+  `pandas`, `numpy`, `larray`; list `TUTORIAL_NOTEBOOKS` in `CMakeLists.txt`). Re-execute the
+  notebook first if its stored outputs are outdated (see the main `CLAUDE.md` of the repository).
+  Commit the regenerated file with the notebook.
 - Rebuild the skill (`iode_skill` target) after any change of the documentation or of the Python
   API, and give the new folder / zip to the users.
 - The Claude Code skill `.claude/skills/maintain-iode-skill/` of this repository describes how to

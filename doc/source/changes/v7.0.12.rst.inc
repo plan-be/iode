@@ -9,7 +9,8 @@ New Features
 - DOC: new Claude skill `iode` (`doc/iode_skill/`) to copy into any user project, so that Claude
   can write IODE reports (`.rep` files) and Python scripts using the `iode` package. It contains
   the reference documentation of the report commands and functions, of the LEC language and of
-  the Python API, and the Getting Started tutorial with its paired Python / report examples.
+  the Python API, the Getting Started tutorial with its paired Python / report examples, and the
+  tutorials on pandas, numpy and larray.
   It is built with the CMake target `iode_skill` (see `doc/iode_skill/README.md`).
 
 Improvements
