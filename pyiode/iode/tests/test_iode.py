@@ -1601,7 +1601,35 @@ def test_execute_report(tmp_path):
         dummy_report_file: Path = tmp_path / "dummy.rep"
         with dummy_report_file.open("w", encoding="cp850") as f:
             f.write("\n".join(dummy_content))
-        execute_report(dummy_report_file) 
+        execute_report(dummy_report_file)
+
+
+def test_execute_report_long_filepath(tmp_path, monkeypatch):
+    # issue #1354: execute_report() failed with "Cannot open file" when the absolute path
+    # of the report was longer than 128 characters
+    long_dir: Path = tmp_path / ("a" * 60) / ("dir with spaces " + "b" * 60)
+    long_dir.mkdir(parents=True)
+    report_file: Path = long_dir / "long_filepath.rep"
+    assert len(str(report_file.absolute())) > 150
+    report_file.write_text("$WsClearVar\n"
+                           "$WsSample 2000Y1 2010Y1\n"
+                           "$DataCalcVar A %1%\n"
+                           "$DataCalcVar B %2%\n", encoding="cp850")
+
+    # absolute path
+    variables.clear()
+    execute_report(report_file, ["1", "2"])
+    assert variables["A", "2005Y1"] == 1.0
+    assert variables["B", "2005Y1"] == 2.0
+
+    # relative path (converted to an absolute path by execute_report())
+    variables.clear()
+    monkeypatch.chdir(long_dir.parent)
+    execute_report(Path(long_dir.name) / report_file.name, ["3", "4"])
+    assert variables["A", "2005Y1"] == 3.0
+    assert variables["B", "2005Y1"] == 4.0
+
+    variables.clear()
 
 
 # WRITE

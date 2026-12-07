@@ -825,6 +825,15 @@ TEST_F(LegacyAPITest, Tests_ARGS)
     v_args = expand_args("A B;C,D", 0, ";");
     EXPECT_EQ(v_args, (std::vector<std::string>{"A B", "C,D"}));
 
+    // expand_args: arguments longer than 128 characters must not be truncated (issue #1354)
+    std::string long_arg = "C:\\" + std::string(150, 'x') + "\\long directory\\report.rep";
+    v_args = expand_args("\"" + long_arg + "\" P1 P2", 0);
+    EXPECT_EQ(v_args, (std::vector<std::string>{long_arg, "P1", "P2"}));
+
+    std::string long_word = std::string(300, 'A');
+    v_args = expand_args(long_word + " B", 0);
+    EXPECT_EQ(v_args, (std::vector<std::string>{long_word, "B"}));
+
     // expand_args
     v_args = expand_args("$LST1", 0);
     EXPECT_EQ(v_args, (std::vector<std::string>{"A", "B"}));
