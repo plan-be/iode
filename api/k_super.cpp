@@ -367,7 +367,7 @@ int Wprintf(char* fmt, ...)
  *  If the function pointer kpanic_super is not null, it is called instead.
  *  
  */
-int SCR_panic()
+void kpanic()
 {
     if(kpanic_super) 
         (*kpanic_super)();
