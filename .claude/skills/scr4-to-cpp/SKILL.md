@@ -41,6 +41,11 @@ migrated.
    functions such as `SCR_upper`, `SCR_is_alpha` or `SCR_is_anum` know the CP850 accented
    letters; `std::toupper`/`std::isalpha` (and utils.h `to_upper()`) do **not**. See the
    *Case and character classes* table.
+8. **Folders marked `scr4_only`**: a file `scr4/<sub>/scr4_only` means that no function of
+   that sub-folder is used outside `scr4/` any more (in `api/`, `tests/`, `pyiode/` or `gui/`).
+   **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
+   section below. Marked folders: `scr4/wsys/`. If a new call is really unavoidable, ask the
+   user first, then remove the marker and update the section of that sub-folder.
 
 ## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
 
@@ -234,6 +239,24 @@ Format rules of `SCR_long_to_fdate` / `long_to_date`:
 `SCR_long_to_fdate(SCR_current_date(), buf, fmt)` becomes `long_to_date(current_date_to_long(), fmt)`.
 Note that if `current_date_to_long()` fails, it returns 0 and `long_to_date()` then **throws** (scr4
 printed `"00/00/0000"`).
+
+## `scr4/wsys/`: Windows system (OS version, printing, temporary files)
+
+Windows only (`#if defined(SCRW32) || defined(DOSW32)`).
+
+**No function defined in `scr4/wsys/*.c` is used outside the `scr4/` folder** (in `api/`,
+`tests/`, `pyiode/` or `gui/`). The last call, `WscrGetOSVersion(0L) == 2` in
+`W_InitParms()` (`api/write/w_wrt.cpp`), was replaced by its `true` branch (see the table
+below). The printing functions `Wpr*`, `WscrGetMS`, `WscrGetPid`, `WscrTempFilename*`,
+`WscrTempPath`, `WscrSetFileTime*`, `WscrGetOSVersion` and `WscrGetOSVersionEx` are only used
+inside `scr4/` (`WscrGetOSVersion` by `scr4/a2m/s_wprtdf.c`), or not at all. The folder is
+marked by the file `scr4/wsys/scr4_only` (see the general rule 8). `scr4/wsys/s_prowin.h` also declares functions defined in other sub-folders
+(`Wscr*Dde*` in `scr4/dde/`, `WscrGet/SetDefaultPrinter` in `scr4/a2m/`, `SCR_sleep` in
+`scr4/strs/`): see the section of those sub-folders.
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `WscrGetOSVersion(NULL) == 2` | `true` (keep only the `== 2` branch) | Returns the platform ID of `GetVersionEx()`: 0 = Win32s, 1 = Windows 95/98/ME, 2 = Windows NT family (NT, 2000, XP and every later version), 3 = unknown, -1 if `GetVersionEx()` fails. IODE only runs on NT-family Windows (checked on Windows 11: platform ID 2), so the test is always true and the `else` branch is dead code. `GetVersionEx()` is deprecated: do not call it in new code. With a non-`NULL` argument, scr4 also writes the version text (e.g. `"WinNT 6.2.9200"`) into a 256-char buffer: no caller uses it. |
 
 ## `scr4/yy/` (moved to `archives/scr4_yy/`): YY lexer
 
