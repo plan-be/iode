@@ -121,7 +121,7 @@ bool KDBIdentities::execute_identities(const Period& from, const Period& to, con
     int rc = B_IdtExecuteIdts(&sample, v_idts);
     if(rc != 0)
     {
-        std::string error_msg = "Cannot execute identities '" + identities_list;
+        std::string error_msg = "Cannot execute identities '" + identities_list + "'";
         error_manager.prepend_error(error_msg);
         error_manager.display_last_error();
         return false;
