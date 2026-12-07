@@ -240,6 +240,27 @@ Format rules of `SCR_long_to_fdate` / `long_to_date`:
 Note that if `current_date_to_long()` fails, it returns 0 and `long_to_date()` then **throws** (scr4
 printed `"00/00/0000"`).
 
+Still used in `api/` (the folder cannot be marked `scr4_only`): `SCR_current_time`,
+`SCR_long_to_ftime` (`api/report/engine/b_rep_fns.cpp`), `SCR_fdate_to_long`
+(`api/objs/equations.h`) and `DT_week_number` (`api/gsample/c_cc.cpp`, 2 calls with
+`current_date_to_long()`).
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `DT_week_number(date)` | no direct equivalent (see below) | `date` is a `long` `YYYYMMDD`. Not exactly ISO-8601: see the rules below. `std::strftime("%V")` (ISO week) and `"%W"` give other results at the start and the end of the year. |
+
+Rules of `DT_week_number` (`scr4/date/s_dt.c`):
+- `jday` = day of the year (1 = 1 January), `wday1` = weekday of 1 January (1 = Monday ...
+  7 = Sunday);
+- if 1 January is a Monday to Thursday, it is in week 1: `week = (jday + wday1 - 2) / 7 + 1`;
+- if 1 January is a Friday to Sunday, the first days of the year are in **week 0** (ISO-8601:
+  week 52 or 53 of the previous year): `week = (jday + wday1 - 2) / 7`;
+- the last days of December can be in **week 53** where ISO-8601 gives week 1 of the next year
+  (the comment of the scr4 source says "-> à corriger").
+
+A C++ helper should reproduce these rules exactly (week 0, no wrap to the next year), and be
+tested against `DT_week_number` on several years (1 January on each weekday, leap years).
+
 ## `scr4/wsys/`: Windows system (OS version, printing, temporary files)
 
 Windows only (`#if defined(SCRW32) || defined(DOSW32)`).
@@ -410,8 +431,9 @@ them, and then read their source first:
     `oem_to_utf8()` / `utf8_to_oem()` in utils.h for OEM <-> UTF-8;
   - a2m output (`SCR_fprintf_esc`...), `SCR_grep`, `SCR_sleep`, `SCR_panic`.
 - `scr4/swap/`: swap allocator internals (`SW_init`, `SW_end`, `SW_status`, `SW_getptr`).
-- `scr4/date/`: dates and times `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`
-  (for `SCR_current_date` and `SCR_long_to_fdate`, see [`scr4/date/`](#scr4date-dates) above).
+- `scr4/date/`: dates and times `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`,
+  `DT_week_number` (for `SCR_current_date` and `SCR_long_to_fdate`, see
+  [`scr4/date/`](#scr4date-dates) above).
 - `SCR_HttpGetFile` is only declared in `scr4/scr4.h` (not defined in scr4).
 
 ## Workflow
