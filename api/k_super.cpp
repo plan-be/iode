@@ -131,6 +131,18 @@ void kpause()
     }
 
     std::cout << "Press ENTER to continue" << std::endl;
+    // Waits for the user to press ENTER:
+    // - std::cin.ignore(count, delim) reads and discards characters from stdin until
+    //   either count characters have been discarded, or the character delim has been
+    //   read (delim is discarded too), or the end of the input (EOF) is reached.
+    // - std::numeric_limits<std::streamsize>::max() is the largest value of the type
+    //   std::streamsize (the type used for character counts by the C++ streams).
+    //   Passed as count, it is a special value meaning "no limit on the number of
+    //   characters" (the count is not checked at all).
+    // - the whole command therefore blocks until the user presses ENTER, then discards
+    //   everything typed on the line, including the '\n'. It does not block forever
+    //   if stdin is at EOF (e.g. redirected from an empty file or closed): it returns
+    //   immediately in that case.
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 }
 
@@ -249,6 +261,7 @@ void kinformation(const std::string& msg)
     }
 
     std::cout << msg << std::endl;
+    // Waits for the user to press ENTER (see the explanation in kpause())
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 }
 
