@@ -1,5 +1,8 @@
 """Build the Claude ``iode`` skill from the IODE source tree.
 
+Used by the IODE maintainers only. The users receive the zip package built here: they need
+neither CMake nor Python to install and use the skill (see ``doc/iode_skill/INSTALL.md``).
+
 The skill lets Claude write IODE report files (``.rep``) and Python scripts using the ``iode``
 package in any user project. It is assembled from:
 
@@ -15,9 +18,12 @@ and the file ``reports/INDEX.md`` is generated from the ``.rst`` files.
 
 Output (``<output_dir>``)::
 
-    iode/                 the skill folder (to copy to <project>/.claude/skills/iode/)
-    CLAUDE.md             project instructions to copy to the root of a user project
-    iode_skill.zip        the skill folder zipped (to upload as a skill in claude.ai / Claude Desktop)
+    iode/                     the skill folder (to copy to <project>/.claude/skills/iode/)
+    CLAUDE.md                 project instructions to copy to the root of a user project
+    INSTALL.md                installation instructions for the users
+    install_iode_skill.bat    Windows installer (no Python needed)
+    iode_skill.zip            the skill folder zipped (to upload as a skill in claude.ai / Claude Desktop)
+    iode_skill_<version>.zip  the package to give to the users: all the files above
 
 Usage::
 
@@ -60,6 +66,9 @@ REFERENCE_FILES = [
 
 # sub-directories of pyiode/iode/ which are not part of the public API
 PYTHON_EXCLUDED_DIRS = {"tests", "deprecated", "doc", "__pycache__"}
+
+# files of the output directory put in the package for the users (besides the skill folder)
+PACKAGE_FILES = ["INSTALL.md", "CLAUDE.md", "install_iode_skill.bat", "iode_skill.zip"]
 
 # files which must be present in the skill folder (checked at the end of the build)
 REQUIRED_FILES = ["SKILL.md", "examples/getting_started.md", "reports/INDEX.md",
@@ -190,6 +199,29 @@ def zip_skill(skill_dir: Path, zip_path: Path):
                 zf.write(path, Path(skill_dir.name) / path.relative_to(skill_dir))
 
 
+def write_install_script(dest: Path):
+    """Copy install_iode_skill.bat with Windows (CRLF) line endings, whatever the git settings"""
+    text = (SKILL_SRC_DIR / "install_iode_skill.bat").read_text(encoding="ascii")
+    text = text.replace("\r\n", "\n").replace("\n", "\r\n")
+    with open(dest, "w", encoding="ascii", newline="") as f:
+        f.write(text)
+
+
+def zip_package(output_dir: Path, version: str) -> Path:
+    """Zip everything the users need in iode_skill_<version>.zip (folder iode_skill_<version>/)"""
+    root = f"iode_skill_{version}"
+    zip_path = output_dir / f"{root}.zip"
+    if zip_path.exists():
+        zip_path.unlink()
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name in PACKAGE_FILES:
+            zf.write(output_dir / name, f"{root}/{name}")
+        for path in sorted((output_dir / SKILL_NAME).rglob("*")):
+            if path.is_file():
+                zf.write(path, f"{root}/{path.relative_to(output_dir).as_posix()}")
+    return zip_path
+
+
 def install(output_dir: Path, project_dir: Path):
     skill_dir = output_dir / SKILL_NAME
     dest = project_dir / ".claude" / "skills" / SKILL_NAME
@@ -220,6 +252,8 @@ def build(output_dir: Path, make_zip: bool = True, version: str = None) -> Path:
     with open(skill_dir / "reports" / "INDEX.md", "w", encoding="utf-8", newline="\n") as f:
         f.write(generate_index(skill_dir))
     copy_text_file(SKILL_SRC_DIR / "CLAUDE_project.md", output_dir / "CLAUDE.md", version)
+    copy_text_file(SKILL_SRC_DIR / "INSTALL.md", output_dir / "INSTALL.md", version)
+    write_install_script(output_dir / "install_iode_skill.bat")
 
     missing = [f for f in REQUIRED_FILES if not (skill_dir / f).exists()]
     if missing:
@@ -232,7 +266,9 @@ def build(output_dir: Path, make_zip: bool = True, version: str = None) -> Path:
     if make_zip:
         zip_path = output_dir / "iode_skill.zip"
         zip_skill(skill_dir, zip_path)
-        print(f"Zip archive: {zip_path}")
+        print(f"Skill zip archive (claude.ai upload): {zip_path}")
+        package_path = zip_package(output_dir, version)
+        print(f"Package for the users: {package_path}")
     return skill_dir
 
 

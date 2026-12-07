@@ -17,8 +17,12 @@ The reference files of this skill were generated from the documentation and the 
 
 - The user asks for a **report**, a `.rep` file, or `$...` commands → write IODE report syntax.
 - The user asks for a **Python script**, or the project is Python → write Python with `import iode`.
-- Unclear → ask which one, or follow the files already in the project.
+- Unclear → follow the project's `CLAUDE.md` (*My IODE setup*) and the files already in the
+  project; otherwise ask.
+- Many IODE users write **reports only and have no Python** installed: never answer a report
+  question with Python code, and never propose to install Python.
 - Translation between both is a common task: see `examples/getting_started.md` first.
+- The users work on **Windows**: Windows paths (`data\fun.var`) and Windows commands.
 
 ## Where to look
 
@@ -99,17 +103,24 @@ eq = Equation("ACAF", "(ACAF / VAF[-1]) := acaf1 + acaf2 * GOSF[-1]")
 
 ## Check your work
 
-Generated IODE code is error-prone because examples are rare. Whenever a shell and the
-`iode` package (or `iodecmd`) are available, **run it** before handing it over:
+Generated IODE code is error-prone because examples are rare. When you have a shell, find out
+what can run IODE code (Windows: `where iodecmd`, `python -c "import iode; print(iode.__version__)"`)
+and **run the code** before handing it over:
 
-- Python: run the script; fix errors using the docstrings, not guesses.
-- Report: `python -c "from iode import execute_report; execute_report('my.rep', 'arg1 arg2')"`
-  or `iodecmd -y my.rep arg1 arg2`.
-- Test on the sample data shipped with the package (`iode.SAMPLE_DATA_DIR`: `fun.var`,
-  `fun.eqs`, `fun.idt`, `fun.scl`, `fun.lst`, `fun.tbl`, `fun.cmt`) unless the user gives data.
+- Report, with `iodecmd` on the PATH: `iodecmd -y my.rep arg1 arg2` (`-y` answers yes to the
+  questions; see `concepts/cli.rst`). `iodecmd` is installed with the `iode` Python package, or
+  with an older IODE installation: check its version in the first line it prints.
+- Report, with the `iode` package but no `iodecmd`:
+  `python -c "from iode import execute_report; execute_report('my.rep', ['arg1', 'arg2'])"`.
+- Python script: run it; fix errors using the docstrings, not guesses.
+- Test data: the user's data, or the sample files of the `iode` package (`iode.SAMPLE_DATA_DIR`:
+  `fun.var`, `fun.eqs`, `fun.idt`, `fun.scl`, `fun.lst`, `fun.tbl`, `fun.cmt`). Without them, a
+  report can create small test data itself (`$WsSample`, `$DataCalcVar`, `$DataUpdateVar`).
+  Never overwrite the user's data files.
 
-If you cannot run it (no shell, `iode` not installed, e.g. in a claude.ai Project), say that the
-code was not run and point out the lines you are least sure of.
+If you cannot run it (no shell, no `iodecmd` and no `iode` package, e.g. a reports-only user or
+a claude.ai Project), say that the code was not run, point out the lines you are least sure of,
+and tell the user how to run it (IODE graphical interface or `iodecmd`).
 
 ## Never invent
 

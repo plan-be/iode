@@ -11,7 +11,9 @@ New Features
   the reference documentation of the report commands and functions, of the LEC language and of
   the Python API, the Getting Started tutorial with its paired Python / report examples, and the
   tutorials on pandas, numpy and larray.
-  It is built with the CMake target `iode_skill` (see `doc/iode_skill/README.md`).
+  It is distributed as a zip package with a Windows installer: neither CMake nor Python is needed
+  to install and use it, and it also works for users who only write IODE reports
+  (see `doc/iode_skill/README.md`).
 
 Improvements
 ------------

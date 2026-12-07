@@ -449,8 +449,9 @@ the `iode` package. To build it:
 > cmake --build --preset windows-release --target iode_cython
 > cmake --build --preset windows-release --target iode_skill
 ```
-The output directory `out/build/windows-release/iode_skill` contains the skill folder `iode`, 
-the project instructions `CLAUDE.md` and the archive `iode_skill.zip`.
+The output directory `out/build/windows-release/iode_skill` contains the package to give to the 
+users, `iode_skill_<version>.zip`. The users need neither CMake nor Python: the package contains a 
+Windows installer `install_iode_skill.bat` and the instructions `INSTALL.md`.
 
 The files `doc/iode_skill/iode/examples/<name>.md` are generated from the notebooks 
 `doc/source/tutorial/<name>.ipynb` (`getting_started`, `pandas`, `numpy` and `larray`): CMake 
