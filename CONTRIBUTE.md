@@ -129,6 +129,8 @@ where `<target>` is one the item in the list below:
 - `test_all`           -> Builds both test targets above (for the current build mode).
 - `iode_doc`           -> Builds the user documentation (using Python Sphinx)
 - `keyboard_shortcuts` -> Builds the PDF referencing all the keyboard shortcuts in the GUI (required LaTeX).
+- `iode_skill`         -> Builds the Claude `iode` skill for IODE users in `out/build/<preset_config>/iode_skill/` 
+                          (requires the target `iode_cython` to be built first, see below).
 
 To build the Python module for IODE (Cython), please:
 1. open a Developer Command Prompt (Windows)
@@ -436,6 +438,26 @@ architecture, the build and test commands and the conventions of the project.
 
 **AI agents must never perform a release autonomously** (see the section 
 *Releases are human-only* in `CLAUDE.md`). Releases are always done by a maintainer.
+
+## Claude `iode` skill for IODE users
+
+The directory `doc/iode_skill` contains the sources of a Claude skill that IODE users can copy into 
+their own projects, so that Claude can write IODE reports (`.rep` files) and Python scripts using 
+the `iode` package. To build it:
+```bash
+> cmake --preset windows-release
+> cmake --build --preset windows-release --target iode_cython
+> cmake --build --preset windows-release --target iode_skill
+```
+The output directory `out/build/windows-release/iode_skill` contains the skill folder `iode`, 
+the project instructions `CLAUDE.md` and the archive `iode_skill.zip`.
+
+The file `doc/iode_skill/iode/examples/getting_started.md` is generated from the notebook 
+`doc/source/tutorial/getting_started.ipynb`: CMake regenerates it at the next build of any target 
+each time the notebook is modified. Commit it together with the notebook.
+
+See `doc/iode_skill/README.md` for more details (installation in a user project, upload to claude.ai). 
+The Claude Code skill `.claude/skills/maintain-iode-skill` helps maintaining these files.
 
 ## Blocking release commands for Claude Code
 
