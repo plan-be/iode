@@ -31,7 +31,7 @@
  *     int kexecsystem(const std::string& arg)                  Calls the function std::system().
  *     int kshellexec(const std::string& arg)                   Calls the Win32 function ShellExecuteExW() (std::system() on Linux).
  *
- *     int ODE_end()                                            Ends an IODE session.
+ *     int ODE_end(const int st)                                Ends an IODE session.
  * 
  * List of function pointers that can replace the standard implementation  
  * ----------------------------------------------------------------------
@@ -54,7 +54,7 @@
  *      std::shared_ptr<Sample> (*kasksmpl_super)();
  *      int (*kexecsystem_super)(const std::string& arg);
  *      int (*kshellexec_super)(const std::string& arg);    
- *      int ODE_end_super(const int);    
+ *      int (*ODE_end_super)(const int st);    
  *  
  */ 
 #include <stdarg.h>
@@ -545,14 +545,13 @@ int kshellexec(const std::string& arg)
  *  Ends an IODE session. Cleans up the allocated variables.
  *  If ODE_end_super is not null, it replaces the default behaviour.
  *  
- *  @param [in]  int    st  
- *  @return 
- *  
+ *  @param [in]  st     int     status passed to ODE_end_super (not used by the default implementation)
+ *  @return             int     return code of IodeEnd() or of the replacement function
  */
 int ODE_end(const int st)
 {
-    if(ODE_end_super) 
-        return (*ODE_end_super)(st);
+    if(ODE_end_super)
+        return ODE_end_super(st);
 
     // Default implementation
     return IodeEnd();
