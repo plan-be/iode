@@ -27,6 +27,9 @@ add_custom_target(iode_doc
 
 add_subdirectory(keyboard_shortcuts)
 
+# Claude "iode" skill (regenerates iode_skill/iode/examples/getting_started.md from the notebook)
+add_subdirectory(iode_skill)
+
     ## Add source to this project's executable.
     #set (MAN_SOURCES
     #	src/a2m.m            src/algo.m           src/apl.m
