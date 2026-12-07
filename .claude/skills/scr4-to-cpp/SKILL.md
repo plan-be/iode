@@ -403,6 +403,27 @@ Rules for writing (`IniWriteParm`):
   section does not exist, `"\n[section]\nparm=val"` is added at the end of the file;
 - lines are read with `ISC_read_line(fd, buf, 510)` (max 510 chars).
 
+## `scr4/gzip/`: zlib compression
+
+`scr4/gzip` is a copy of the zlib library (`compress2`, `uncompress`, `gz*`, files `s_gz*.c`) plus
+the scr4 wrappers of `scr4/gzip/s_gzip.c`. Still used outside `scr4/` (the folder cannot be
+marked `scr4_only`): `GzipEncodeStr` and `GzipDecodeStr`, only in `api/objs/k_objfile.cpp` to
+write and read the compressed IODE binary files (`KDB::save(filename, compress=true)`,
+`K_LZH = 2`). (`compress` in `api/` and `pyiode/` is the parameter of `KDB::save()`, not the
+zlib function.)
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `GzipEncodeStr(in, inlen, &out, &outlen)` | zlib `compress2()` into a `std::vector<unsigned char>`, with the same header | Output = `inlen` stored on **`sizeof(long)` bytes** (4 on Windows, 8 on 64-bit Linux), followed by the zlib stream of `compress2(..., SCR_GZIP_LEVEL)` (`SCR_GZIP_LEVEL` = 8, `scr4/base/s_vars.c`). The buffer is allocated with `SCR_malloc` (free it with `SCR_free`), of size `14 + inlen * 1.1`. On error: returns the zlib code, `out` = `NULL`, `outlen` = 0. |
+| `GzipDecodeStr(in, inlen, &out, &outlen)` | zlib `uncompress()` into a `std::vector<unsigned char>` of the size read in the header | Reads the original length in the first `sizeof(long)` bytes, allocates `out` with `SCR_malloc`, and uncompresses the rest (`inlen - sizeof(long)` bytes). On error: returns the zlib code, frees `out` but **does not set it to `NULL`**, `outlen` = 0. The callers in `k_objfile.cpp` ignore the return code. |
+
+The format must not change: the existing IODE files contain it. The header size follows
+`sizeof(long)`, like the lengths `OSIZE` (`typedef long OSIZE`, `api/constants.h`) of the same
+files, whose size differs between Windows and 64-bit Linux (the tests read other data files on
+Linux: `tests/data/linux_*`). A C++ replacement can
+call the zlib of `scr4/gzip` (or a system zlib) directly, but must write and read exactly this
+header.
+
 ## `scr4/yy/` (moved to `archives/scr4_yy/`): YY lexer
 
 The scr4 YY lexer is no longer part of the build: every caller of `api/` uses `Tokenizer` and
