@@ -74,6 +74,11 @@ Fixed Bugs
   such a file whose lines other than title and cell lines (separators, modes, files, dates) 
   contained a non-zero pointer. Closes :issue:`1347`.
 
+- C++ API: fixed the execution of identities using scalars (`Identities.execute()` in
+  Python, `$IdtExecute` in reports): since version 7.0.6 the scalars were never read from
+  the Scalars workspace nor from the scalar files, and the execution failed with
+  "Cannot execute identities". Closes :issue:`1366`.
+
 
 Miscellaneous 
 -------------
