@@ -27,7 +27,7 @@
  *     int khitkey()                                            Checks whether the keyboard buffer is not empty (GUI only).
  *     int kgetkey()                                            Reads the next character in the keyboard buffer (GUI only).
  *     void kbeep()                                             Plays a sound (GUI only).
- *     Sample *kas)                                       Asks the user to give a Sample (GUI only->sample.
+ *     std::shared_ptr<Sample> kasksmpl()                       Asks the user to give a Sample (GUI only).
  *     int kexecsystem()                                        Calls the fonction system().
  *     int kshellexec()                                         Call the Win32 function ShellExecuteEx().
  *
@@ -51,7 +51,7 @@
  *      int  (*khitkey_super)();
  *      int  (*kgetkey_super)();
  *      void (*kbeep_super)();
- *      Sample *(*kasksmpl_super)(void);
+ *      std::shared_ptr<Sample> (*kasksmpl_super)();
  *      int kexecsystem_super(const char*);
  *      int kshellexec_super(const char*);    
  *      int ODE_end_super(const int);    
@@ -466,23 +466,18 @@ void kbeep()
 /**
  *  Asks the user to give a Sample (GUI only).
  *  
- *  The default behaviour is to return the sample of global_ws_var or NULL is global_ws_var is NULL
+ *  The default behaviour is to return the sample of global_ws_var or nullptr if global_ws_var is null.
  *  
  *  If the function pointer kasksmpl_super is not null, it is called instead.
  */
-
 std::shared_ptr<Sample> kasksmpl()
 {
-    if(kasksmpl_super) 
-        return (*kasksmpl_super)();
+    if(kasksmpl_super)
+        return kasksmpl_super();
     
     if(global_ws_var)
         return global_ws_var->get_sample();
-    else
-    {
-        std::shared_ptr<Sample> empty_sample = nullptr;
-        return empty_sample;
-    }
+    return nullptr;
 }
 
 
