@@ -453,6 +453,39 @@ Python package). Ask the user before migrating these calls.
 All these functions remove the trailing spaces of their `char*` arguments **in place**
 (`SCR_strip()` on `service`, `topic`, `item`, `text`, `cmd`): pass modifiable buffers.
 
+## `scr4/a2m/`: A2M documents (printing, RTF, HTML, MIF, CSV)
+
+The a2m engine reads A2M text (the IODE print format: `.par`, `.tb`, `.gr`... commands) and
+writes it to a printer (Windows GDI) or converts it to RTF, HTML, MIF (FrameMaker) or CSV. Its
+output settings are the globals `A2M_*` (fonts, colors, separators, page layout...), set by
+`api/b_a2mini.cpp`, `api/report/undoc/b_pdest.cpp` (`$PrintXxx` report commands) and
+`api/write/w_wrt.cpp`. Still used outside `scr4/` (the folder cannot be marked `scr4_only`):
+- `api/write/w_wrt.cpp`: the printing session of the `W_*` functions (`W_open()`,
+  `W_close()`, `W_flush()`, `W_printfEx()`, `W_record()`): `A2mMemBegin`, `A2mMemRecord`, `A2mMemFlush`,
+  `A2mMemEnd`; the default printer (`W_SavePrinterSettings()`, `W_SetPrinterSettings()`,
+  `W_ResetPrinterSettings()`, not compiled with GCC): `WscrGetDefaultPrinter`,
+  `WscrSetDefaultPrinter`; `W_EndDisplay()`: `WscrEMFWMFCreateGnl`;
+- `api/report/undoc/b_pdest.cpp` (`B_A2mToAll()`, report commands `$A2mToHtml`, `$A2mToRtf`,
+  `$A2mToMif`, `$A2mToCsv`, `$A2mToPrinter`): `A2mToHtml`, `A2mToRtf`, `A2mToMif`,
+  `A2mToCsv`, `A2mToGdiPrinter` (Windows only).
+
+There is no std equivalent: these functions are a whole document converter (parser, layout,
+writers) and use the Windows GDI and print spooler APIs. Keep them unless the user asks for a
+rewrite (e.g. a C++ A2M reader with one writer class per format), and ask before migrating.
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `A2MFILE* A2mMemBegin(dest, outfile, ask)` | none | Opens a session that writes to `dest` (`A2M_DESTGDIPRT`, `A2M_DESTRTF`, `A2M_DESTHTML`, `A2M_DESTFRM`, `A2M_DESTA2M`, `A2M_DESTCSV`, `A2M_DESTTCHRT`, `A2M_DESTDUMMY`). Returns `NULL` if the output cannot be initialised. **`ask` depends on `dest`**: GDI printer = show the print dialog, RTF / HTML = help mode (`W_rtfhelp`, `W_htmlhelp`), A2M = append to the file (`"a+"`, otherwise `"w+"`). An unknown `dest` returns a valid session that writes nothing. `A2M_DESTGDIEMF` / `A2M_DESTGDIWMF` are compiled out (`NOEMF` is defined for every IODE build, see the root `CMakeLists.txt`). |
+| `A2mMemRecord(af, str)` | none | Appends A2M text to the session (written directly to the file for `A2M_DESTA2M`, kept in memory otherwise). Nothing is printed until `A2mMemFlush()` / `A2mMemEnd()`. Always returns 0. |
+| `A2mMemFlush(af)` | none | Parses and writes the **complete** objects recorded so far. Call it only between objects: a table or a graph that is not complete is not printed, a paragraph is cut. Always returns 0. |
+| `A2mMemEnd(af)` | none | Flushes, writes the end of the output (closes the file, ends the print job) and frees the session. Always returns 0. |
+| `A2mToHtml(a2mfile, outfile, wh)`, `A2mToRtf(a2mfile, outfile, wh)` | none | Convert a whole `.a2m` file. Return 0 on success, -1 if `a2mfile` cannot be opened, -2 if `outfile` cannot be created; `A2mToRtf()` returns the result of `A2mRtfEnd()`. They read the help topics of `a2mfile` first (`A2mReadTopics()`). `A2mToHtml()` uses the global `A2M_HTML_STRIP` (no `HEAD` / `BODY` sections when set). |
+| `A2mToMif(a2mfile, outfile)`, `A2mToCsv(a2mfile, outfile)` | none | Same return codes (0, -1, -2); the result of the final write is ignored (0 even if it failed). CSV: separator `A2M_CSV_SEP` (default `';'`), quote `A2M_CSV_QUOTE` (default `'"'`), `A2M_CSV_NA` replaces `"--"` by `"#N/A"`. |
+| `A2mToGdiPrinter(hWnd, dlg, jobtitle, a2mfile)` | none (Windows GDI) | Prints a `.a2m` file. Returns 0, -1 if the file cannot be opened, -2 if the printer cannot be initialised or the user pressed *Cancel*. `B_A2mToAll()` calls it with `dlg = 1` (print dialog) and the job title `"Iode"`; returns -1 on non-Windows platforms. |
+| `WscrGetDefaultPrinter(name)` | `GetDefaultPrinterA(name, &size)` (`<winspool.h>`) | On Windows NT (always the case, see `WscrGetOSVersion` in [`scr4/wsys/`](#scr4wsys-windows-system-os-version-printing-temporary-files)) it **returns the `BOOL` of `GetDefaultPrinter()`**: 1 on success, **0 on failure**, never < 0 as documented, so the `< 0` tests of `w_wrt.cpp` never see an error. The size given is 80 chars: a longer printer name fails and leaves `name` unchanged (in `W_ResetPrinterSettings()` a local buffer that is not initialised). |
+| `WscrSetDefaultPrinter(name)` | `SetDefaultPrinterA(name)` (`<winspool.h>`) | On Windows NT it returns the `BOOL` of `SetDefaultPrinter()`: **1 on success, 0 on failure** (the scr4 comment says 0 / -1). The callers ignore it. It changes the default printer of the **user** (all applications), and `W_close()` restores the previous one. |
+| `WscrEMFWMFCreateGnl(wmf, hWnd, file, 0, 1, x, y, w, h, title)` | none (dead code) | Displays an EMF / WMF file in a window. Its call in `W_EndDisplay()` is inside `#if !defined(UNIX) && !defined(NOEMF)`, and `NOEMF` is always defined: **it is never compiled**. It can be removed with the `A2M_DESTGDIEMF` / `A2M_DESTGDIWMF` branch. |
+
 ## `scr4/yy/` (moved to `archives/scr4_yy/`): YY lexer
 
 The scr4 YY lexer is no longer part of the build: every caller of `api/` uses `Tokenizer` and
@@ -535,6 +568,9 @@ them, and then read their source first:
   [`scr4/date/`](#scr4date-dates) above).
 - `scr4/dde/`: the DDE client `WscrDde*` (Windows API DDEML, see [`scr4/dde/`](#scr4dde-dde-client-excel-datastream)
   above).
+- `scr4/a2m/`: the A2M printing and conversion functions `A2mMem*`, `A2mTo*`, and
+  `WscrGetDefaultPrinter` / `WscrSetDefaultPrinter` (Windows GDI and spooler, see
+  [`scr4/a2m/`](#scr4a2m-a2m-documents-printing-rtf-html-mif-csv) above).
 - `scr4/ini/`: `IniReadTxtParm`, `IniReadNumParm`, `IniReadYNParm`, `IniWriteParm` (see
   [`scr4/ini/`](#scr4ini-ini-files) above for their rules).
 - `SCR_HttpGetFile` is only declared in `scr4/scr4.h` (not defined in scr4).
