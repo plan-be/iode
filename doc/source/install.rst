@@ -58,7 +58,8 @@ iode-gui
 ~~~~~~~~
 
 - iode
-- pyqt or pyside6 
+- the Qt6 bindings for Python: package ``PyQt6`` when installing with pip, ``pyqt`` with conda
+- qtpy
 - qtconsole
 - ipython
 

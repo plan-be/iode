@@ -36,7 +36,9 @@ classifiers = [
 
 
 # runtime dependency specification
-dependencies = [ "numpy>=2.4", "pandas>=3.0", "matplotlib", "iode", "pyqt", "qtpy", "qtconsole", "ipython" ]
+# PyPI names: the Qt6 bindings are "PyQt6" on PyPI ("pyqt" is the conda package name,
+# used in condarecipe/iode-gui/meta.yaml.in)
+dependencies = [ "numpy>=2.4", "pandas>=3.0", "matplotlib", "iode", "PyQt6", "qtpy", "qtconsole", "ipython" ]
 
 [project.gui-scripts]
 iode-gui = "iode_gui.main:start"
