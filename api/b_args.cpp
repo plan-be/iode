@@ -4,7 +4,6 @@
 #include "api/time/sample.h"
 #include "api/objs/lists.h"
 
-#define MAX_LENGTH_ARG  128
 #define MAX_FILES_OPEN  10
 
 int NB_FILES_OPEN;
@@ -31,14 +30,17 @@ static std::string expand_list(const std::string& listname)
 
 /**
  * @brief Read the next word from a stream.
- * 
+ *
+ * A word ends at the first separator. A word starting with a double quote ends at the
+ * next double quote and may contain separators. The length of a word is not limited
+ * (it used to be silently truncated to 128 characters, see issue #1354).
+ *
  * @param input
  * @param word
- * @param max_lg
  * @param separators
+ * @return true if a non empty word has been read
  */
-static bool read_next_word(std::istream& input, std::string& word, const int max_lg,
-    const std::string& separators)
+static bool read_next_word(std::istream& input, std::string& word, const std::string& separators)
 {
     char c;
     bool quoted = false;
@@ -52,18 +54,15 @@ static bool read_next_word(std::istream& input, std::string& word, const int max
             if(!word.empty())
                 return true;
         }
-        else if(word.size() < static_cast<size_t>(max_lg))
+        else if(c == '"')
         {
-            if(c == '"')
-            {
-                if(word.empty())
-                    quoted = true;
-                else if(quoted)
-                    return true;
-            }
-            else
-                word += c;
+            if(word.empty())
+                quoted = true;
+            else if(quoted)
+                return true;
         }
+        else
+            word += c;
     }
 
     return !word.empty();
@@ -98,7 +97,7 @@ static bool parse_arg(const std::string& arg, const std::string& separators,
             return false;
         }
 
-        read_next_word(arg_stream, word, MAX_LENGTH_ARG, separators);
+        read_next_word(arg_stream, word, separators);
         std::ifstream file(word.substr(1));
         if(!file.is_open())
         {
@@ -109,7 +108,7 @@ static bool parse_arg(const std::string& arg, const std::string& separators,
         }
 
         NB_FILES_OPEN++;
-        while(read_next_word(file, word, MAX_LENGTH_ARG, separators))
+        while(read_next_word(file, word, separators))
         {
             if(!word.empty())
                 parse_arg(word, separators, v_expanded_args);
@@ -126,7 +125,7 @@ static bool parse_arg(const std::string& arg, const std::string& separators,
             return false;
         }
 
-        read_next_word(arg_stream, word, MAX_LENGTH_ARG, separators);
+        read_next_word(arg_stream, word, separators);
         std::string expanded_list = expand_list(word.substr(1));
         if(expanded_list.empty())
         {
@@ -136,7 +135,7 @@ static bool parse_arg(const std::string& arg, const std::string& separators,
 
         NB_FILES_OPEN++;
         std::istringstream list_stream(expanded_list);
-        while(read_next_word(list_stream, word, MAX_LENGTH_ARG, separators))
+        while(read_next_word(list_stream, word, separators))
         {
             if(!word.empty())
                 parse_arg(word, separators, v_expanded_args);
@@ -149,7 +148,7 @@ static bool parse_arg(const std::string& arg, const std::string& separators,
         break;
     }
 
-    while(read_next_word(arg_stream, word, MAX_LENGTH_ARG, separators))
+    while(read_next_word(arg_stream, word, separators))
     {
         if(!word.empty())
         {

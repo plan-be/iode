@@ -345,6 +345,40 @@ TEST_F(ReportTest, REPORT_PROC)
     // U_test_reset_kmsg_msgs();
 }
 
+// issue #1354: execute_report() failed with "Cannot open file" when the absolute path
+// of the report was longer than 128 characters
+TEST_F(ReportTest, REPORT_LONG_FILEPATH)
+{
+    std::filesystem::path long_dir = std::filesystem::temp_directory_path() / "iode_test_1354";
+    long_dir /= std::string(60, 'a');
+    long_dir /= "dir with spaces " + std::string(60, 'b');
+    std::filesystem::create_directories(long_dir);
+
+    std::filesystem::path report_path = long_dir / "long_filepath.rep";
+    std::string filepath = report_path.string();
+    EXPECT_GT(filepath.size(), 150);
+
+    {
+        std::ofstream report_file(report_path);
+        report_file << "$WsClearVar\n";
+        report_file << "$WsSample 2000Y1 2010Y1\n";
+        report_file << "$DataCalcVar A %1%\n";
+        report_file << "$DataCalcVar B %2%\n";
+    }
+
+    global_ws_var->clear();
+    error_manager.clear();
+    execute_report(filepath, std::vector<std::string>{"1", "2"});
+    EXPECT_FALSE(error_manager.has_errors());
+    ASSERT_TRUE(global_ws_var->contains("A"));
+    ASSERT_TRUE(global_ws_var->contains("B"));
+    EXPECT_DOUBLE_EQ(global_ws_var->get_var("A", "2005Y1"), 1.0);
+    EXPECT_DOUBLE_EQ(global_ws_var->get_var("B", "2005Y1"), 2.0);
+
+    global_ws_var->clear();
+    std::filesystem::remove_all(std::filesystem::temp_directory_path() / "iode_test_1354");
+}
+
 TEST_F(ReportTest, RP_EXPAND_MACROS)
 {
     std::string line;

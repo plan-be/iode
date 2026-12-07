@@ -83,6 +83,11 @@ Fixed Bugs
   the Scalars workspace nor from the scalar files, and the execution failed with
   "Cannot execute identities". Closes :issue:`1366`.
 
+- C++ API: fixed `execute_report()` (Python and C++) and `$ReportExec` when the absolute path
+  of the report is longer than 128 characters: the path was truncated, the report parameters
+  were lost and the execution failed with "Cannot open file". More generally, the arguments
+  of the report commands are no longer truncated to 128 characters. Closes :issue:`1354`.
+
 
 Miscellaneous 
 -------------
