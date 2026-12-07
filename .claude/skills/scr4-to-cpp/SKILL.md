@@ -210,6 +210,12 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 | `SW_nalloc(n)` | `std::string`, `std::vector<T>`, `std::make_shared<T>()`, `new T()` | Zero-fills the memory. Returns `NULL` if `n == 0`. |
 | `SW_nfree(p)` | destructor / `delete` / nothing | Accepts `NULL`. |
 | `SW_nrealloc(p, old, new)` | `vec.resize(newn)`, `str.append(...)`, `str.push_back(...)` | New elements are zero-filled. |
+| `SWHDL h = SW_alloc(size)`, `SW_free(h)`, `SW_getptr(h)` | `std::vector<char>`, `std::make_unique<char[]>(size)` | Handle-based allocation: the memory is reached with `SW_getptr(h)`, a pointer that may change after another swap call. `SW_free()` accepts a handle `<= 0` and a handle already freed (no effect), and does nothing if the swap is not active (`SW_init()` not called). Only used outside `scr4/` by `LegacyAPITest.Tests_SWAP` (`tests/test_c_api/test_c_api.cpp`), which tests the allocator itself: keep that test as long as `scr4/swap` is used. |
+
+Still used outside `scr4/` (the folder cannot be marked `scr4_only`): `SW_nfree` (77 calls in 19
+files of `api/`), the macros `SW_nalloc` / `SW_nrealloc`, `SW_init` / `SW_end` (`api/report/undoc/b_api.cpp`), `SW_status`
+(`api/report/engine/b_rep_debug.cpp`, `b_rep_fns.cpp`), and `SW_alloc` / `SW_free` in the test
+`Tests_SWAP`.
 
 ## `scr4/base/`: directories
 
