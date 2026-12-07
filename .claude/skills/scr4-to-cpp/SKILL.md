@@ -44,7 +44,7 @@ migrated.
 8. **Folders marked `scr4_only`**: a file `scr4/<sub>/scr4_only` means that no function of
    that sub-folder is used outside `scr4/` any more (in `api/`, `tests/`, `pyiode/` or `gui/`).
    **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
-   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`. If a new call is really unavoidable, ask the
+   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`. If a new call is really unavoidable, ask the
    user first, then remove the marker and update the section of that sub-folder.
 
 ## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
@@ -279,6 +279,25 @@ returns `"1"`: IODE has no working ODBC access.
 | `OInit()`, `OOpenDSN(dsn, user, pwd)`, `OCloseDSN(odsn)` | none | There is no std equivalent of ODBC: a working `@Sql...()` would need a new implementation on the ODBC C API (`sql.h`, `sqlext.h`, `odbc32.lib` on Windows, unixODBC on Linux). Ask the user before writing one. |
 | `OQuery(odsn, sql)`, `ONext(ocsr)`, `OGetCol(ocsr, i)`, `OFreeOCSR(ocsr)` | none | Same as above. `ONext()` returned 0 when a record was read. `OGetCol()` returned a pointer into the bound record, formatted according to its SQL C type (see the deleted `RPS_GetFld()` in the git history of `b_sql.cpp`). |
 | `OSql(odsn, sql)` | none | Only used in a commented-out `RPS_Sql()`. The stub `RPS_Sql()` is not registered in `b_rep_syntax.cpp`. |
+
+## `scr4/lst/`: dynamic arrays of elements (`LST`)
+
+**No function defined in `scr4/lst/*.c` is used outside the `scr4/` folder** (in `api/`,
+`tests/`, `pyiode/` or `gui/`), nor the type `LST` and the global `LST_NO_TABS` of
+`scr4/lst/s_lst.h`. The folder is marked by the file `scr4/lst/scr4_only` (see the general
+rule 8). Inside `scr4/`, `LST` is used by the swap allocator (`SW_ITEMS`, `SW_FREES` in
+`scr4/swap/`) and by the `MMT_*` functions. In the comments of `api/`, "LST" means the IODE
+lists (`KDBLists`), not this type.
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `LST* LST_create(tbl_size, el_size)`, `LST_free(lst)` | `std::vector<T>` (destructor) | An `LST` is an array of `nb_els` elements of `el_size` bytes, stored in blocks of `tbl_size` elements. |
+| `LST_add_1`, `LST_add(lst, after, n)`, `LST_del(lst, from, n)`, `LST_move(lst, from, after, n)` | `vec.push_back()`, `vec.insert()`, `vec.erase()`, `std::rotate()` | |
+| `LST_get(lst, n)`, `LST_set(lst, n, ptr)`, `LST_nb(lst)` | `vec[n]` / `vec.at(n)`, `vec[n] = value`, `vec.size()` | |
+| `LST_vtol(vec, seps)` | `split_multi(str, seps)` (utils.h), then on each element: tabs expanded, trailing chars `<= ' '` removed | **Keeps the empty elements** (stored as `NULL`, i.e. `""`): `"A,,B,"` -> `{"A", "", "B", ""}`, `""` -> `{""}`. Do **not** use `split_skip_empty()` (that is `SCR_vtoms`). Each element: a tab is replaced by spaces up to the next multiple of 8 columns, then `SCR_strip()` (trailing chars `<= ' '`). |
+| `LST_ltov(lst, seps)` | `join(vec, seps)` (utils.h) | `seps` (several chars) is inserted between the elements; `NULL` elements count as `""`. `NULL` list -> `""`. |
+| `LST_read_file(filename)` | `std::ifstream` + `std::getline` | Same rules as `LST_vtol()` with the separators `'\n'` and `'\f'`: one element per line, tabs expanded, trailing chars `<= ' '` removed (so a `'\r'` too). A final newline gives a last empty element. Returns `NULL` if the file cannot be opened. |
+| `LST_save_file(filename, lst)`, `LST_fwrite(fd, str)` | `std::ofstream` + `<<` | One line per element (`'\n'`). Unless `LST_NO_TABS` is set, the **leading** spaces are compressed into tabs at multiples of 8 columns (inverse of the tab expansion of `LST_read_file()`). Returns -1 if the file name is empty, the list is empty or the file cannot be created. |
 
 ## `scr4/yy/` (moved to `archives/scr4_yy/`): YY lexer
 
