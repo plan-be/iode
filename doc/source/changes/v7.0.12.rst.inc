@@ -74,6 +74,10 @@ Fixed Bugs
   such a file whose lines other than title and cell lines (separators, modes, files, dates) 
   contained a non-zero pointer. Closes :issue:`1347`.
 
+- GUI: fixed installing the `iode-gui` package with pip, which failed with
+  "No matching distribution found for pyqt". The Qt6 bindings are now required under
+  their PyPI name `PyQt6` (`pyqt` is the name of the conda package).
+
 - C++ API: fixed the execution of identities using scalars (`Identities.execute()` in
   Python, `$IdtExecute` in reports): since version 7.0.6 the scalars were never read from
   the Scalars workspace nor from the scalar files, and the execution failed with
