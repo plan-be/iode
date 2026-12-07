@@ -323,6 +323,8 @@ Then export it in `pyiode/iode/__init__.py.in` (both the imports and `__all__`) 
          - fixed renaming files and directories
          - do nothing if the new name is empty or unchanged
     ```
+  - When the task is to read a GitHub issue and solve it, add a line `fix #<issue_number>`
+    (e.g. `fix #1354`) to the commit message, before the `Co-Authored-By` trailer.
   - append the message "Co-Authored-By: Claude <model> <version>" at the end of the commit message.
 - **Changelog**: every user-visible change gets an entry in the current version's file `doc/source/changes/v<version>.rst.inc` (the one marked "In development"). Put it under *New Features*, *Improvements* or *Fixed Bugs*, with an area prefix and an issue reference:
   ```
