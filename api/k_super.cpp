@@ -46,7 +46,7 @@
  *      int   KPAUSE_CONTINUE = 0;
  *      void (*krecordkey_super)(const int ch);
  *      void (*krecordtext_super)(const std::string& text);
- *      void (*ksettitle_super)(void);
+ *      void (*ksettitle_super)();
  *      int  (*ktermvkey_super)(const int vkey);
  *      int  (*khitkey_super)();
  *      int  (*kgetkey_super)();
@@ -400,8 +400,8 @@ int SCR_panic()
  */
 void ksettitle()
 {
-    if(ksettitle_super) 
-        (*ksettitle_super)();
+    if(ksettitle_super)
+        ksettitle_super();
 }
 
 
