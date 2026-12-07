@@ -442,11 +442,10 @@ int khitkey()
  *  
  *  If the function pointer kgetkey_super is not null, it is called instead.
  */
-int kgetkey()  
+int kgetkey()
 {
-    if(kgetkey_super) 
-        return (*kgetkey_super)();
-    
+    if(kgetkey_super)
+        return kgetkey_super();
     return 0;
 }
 
