@@ -537,7 +537,7 @@ int RP_system(const std::string& arg, int unused)
 // $shellexec <command>
 int B_shellexec(const std::string& arg, int unused)
 {
-    return(kshellexec(arg.c_str()));
+    return(kshellexec(arg));
 }
 
 // $sleep <msecs>
