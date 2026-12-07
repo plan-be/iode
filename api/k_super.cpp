@@ -44,7 +44,7 @@
  *      void (*kinformation_super)(const std::string& msg);
  *      int   KMSGBOX_CONTINUE = 0;
  *      int   KPAUSE_CONTINUE = 0;
- *      void (*krecordkey_super)(const int ch);
+ *      void (*krecordkey_super)(const int key);
  *      void (*krecordtext_super)(const std::string& text);
  *      void (*ksettitle_super)();
  *      int  (*ktermvkey_super)(const int vkey);
@@ -278,8 +278,8 @@ void kinformation(const std::string& msg)
  */
 void krecordkey(const int key)
 {
-    if(krecordkey_super != 0) 
-        (*krecordkey_super)(key);
+    if(krecordkey_super)
+        krecordkey_super(key);
 }
 
 
