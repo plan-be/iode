@@ -312,20 +312,24 @@ std::shared_ptr<Equation> binary_to_eqs(char* pack, const std::string& name)
     std::string block = P_get_string(pack, 6);
     std::string instruments = P_get_string(pack, 7);
 
-    Sample* smpl = nullptr;
+    // The sample is stored as the raw bytes of a Sample struct (see Equation::to_binary()).
+    // Sample is not trivially copyable (user-defined copy constructor): its bytes must not be
+    // copied into a Sample object. Its two Period members are read instead.
+    static_assert(std::is_trivially_copyable_v<Period>, "Period must be trivially copyable");
+    static_assert(std::is_standard_layout_v<Sample>, "Sample must be a standard-layout type");
+    Period from_period;
+    Period to_period;
     char* c_smpl = (char*) P_get_ptr(pack, 4);
-    if(c_smpl != NULL && strlen(c_smpl) > 0)
+    if(c_smpl != NULL && P_get_len(pack, 4) >= (OSIZE) sizeof(Sample))
     {
-        smpl = new Sample();
-        memcpy(smpl, c_smpl, sizeof(Sample));
-    }
-
-    Period from_period = (smpl != nullptr) ? smpl->start_period : Period();
-    Period to_period = (smpl != nullptr) ? smpl->end_period : Period();
-    if(smpl != nullptr)
-    {
-        delete smpl;
-        smpl = nullptr;
+        memcpy(&from_period, c_smpl + offsetof(Sample, start_period), sizeof(Period));
+        memcpy(&to_period, c_smpl + offsetof(Sample, end_period), sizeof(Period));
+        // no sample (stored as 0 bytes): keep the default (empty) periods
+        if(from_period.year == 0)
+        {
+            from_period = Period();
+            to_period = Period();
+        }
     }
 
     std::shared_ptr<Equation> eq_ptr = std::make_shared<Equation>(endo, lec, 

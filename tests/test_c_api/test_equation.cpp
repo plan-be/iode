@@ -80,6 +80,33 @@ TEST_F(EquationTest, Sample)
     EXPECT_EQ(sample_res.to_string(), new_sample.to_string());
 }
 
+TEST_F(EquationTest, BinarySample)
+{
+    // the sample must be kept when the equation is packed and unpacked
+    // (2048 = 0x0800: the first byte of the year is 0)
+    std::vector<std::pair<std::string, std::string>> samples = {
+        {"1980Y1", "1996Y1"}, {"2048Y1", "2050Y1"}, {"2000Q1", "2048Q4"}};
+    for(const auto& [from, to] : samples)
+    {
+        eq_ptr->set_sample(from, to);
+        char* pack = NULL;
+        ASSERT_TRUE(eq_ptr->to_binary(&pack));
+        std::shared_ptr<Equation> eq_res = binary_to_eqs(pack, name);
+        P_free(pack);
+        EXPECT_EQ(eq_res->sample.to_string(), eq_ptr->sample.to_string()) << from << ":" << to;
+        EXPECT_EQ(eq_res->sample.nb_periods, eq_ptr->sample.nb_periods) << from << ":" << to;
+    }
+
+    // equation without sample
+    Equation eq_no_smpl(name, eq_ptr->lec, EQ_LSQ, "", "", "", "", name, false);
+    char* pack = NULL;
+    ASSERT_TRUE(eq_no_smpl.to_binary(&pack));
+    std::shared_ptr<Equation> eq_res = binary_to_eqs(pack, name);
+    P_free(pack);
+    EXPECT_EQ(eq_res->sample.to_string(), eq_no_smpl.sample.to_string());
+    EXPECT_EQ(eq_res->sample.nb_periods, 0);
+}
+
 TEST_F(EquationTest, Comment)
 {
     // get

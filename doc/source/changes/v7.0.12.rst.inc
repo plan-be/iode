@@ -88,6 +88,10 @@ Fixed Bugs
   were lost and the execution failed with "Cannot open file". More generally, the arguments
   of the report commands are no longer truncated to 128 characters. Closes :issue:`1354`.
 
+- C++ API: fixed the estimation sample of the equations read from binary files (.eqs):
+  it was lost (empty sample) when the year of its first period is 2048 or any other year
+  whose low byte is 0 (1792, 2304...). See :issue:`1380`.
+
 
 Miscellaneous 
 -------------
