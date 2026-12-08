@@ -414,6 +414,10 @@ keyboard_shortcuts*.*
 
 **/*.pyi
 
+# Claude
+
+todo_claude*
+
 # ==== By Folders ====
 
 # ROOT
