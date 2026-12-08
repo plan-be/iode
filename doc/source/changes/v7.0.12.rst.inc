@@ -92,6 +92,12 @@ Fixed Bugs
   it was lost (empty sample) when the year of its first period is 2048 or any other year
   whose low byte is 0 (1792, 2304...). See :issue:`1380`.
 
+- C++ API: fixed memory leaks when loading binary files of equations (.eqs), identities
+  (.idt), comments (.cmt) and lists (.lst): the memory used grew with each load (4 blocks
+  per equation, 1 per identity, comment or list). Binary files written by old versions of
+  IODE (objects versions 1 and 2) also leaked 2 blocks per object, and each equation and
+  identity was compiled twice when loading them. See :issue:`1380`.
+
 
 Miscellaneous 
 -------------
