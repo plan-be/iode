@@ -22,6 +22,13 @@ Improvements
   Eigen3 (600 files, ~10 MB, installed in `<env>/include/eigen3`). The source distribution
   no longer contains old wheels and debug files. Closes :issue:`1355`.
 
+- IODE REPORT + PYTHON: loading binary files of equations (.eqs) and identities (.idt) is
+  faster: as in IODE 7.0.4, the compiled form of the LEC expressions saved in the file is
+  read instead of compiling each LEC text again. The LEC texts are still compiled for the
+  files written by IODE 7.0.5 to 7.0.10 (no compiled form saved), for the old binary
+  formats (objects versions 1 and 2) and for the expressions containing a multi-time
+  function (``corr``, ``covar``, ``var``, ``hp``...). See :issue:`1380`.
+
 
 Fixed Bugs
 ----------

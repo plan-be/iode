@@ -349,11 +349,28 @@ TEST_F(LecTest, CLEC_BinaryToClec)
     ASSERT_EQ(linked.link(global_ws_var, global_ws_scl), 0);
     check_binary_to_clec(linked);
 
-    // double constants are saved as float
-    std::vector<char> bytes = clec_to_bytes(CLEC("0.1 + A"));
+    // double constants are saved as float, as rounded by the LEC compiler: same value
+    CLEC clec_real("0.1 + A");
+    ASSERT_TRUE(std::holds_alternative<LEC_CONST_REAL>(clec_real.v_expression[0]));
+    EXPECT_EQ(std::get<LEC_CONST_REAL>(clec_real.v_expression[0]).get_value(), (double) 0.1f);
+    std::vector<char> bytes = clec_to_bytes(clec_real);
     std::shared_ptr<CLEC> rebuilt = binary_to_clec(bytes.data());
     ASSERT_TRUE(std::holds_alternative<LEC_CONST_REAL>(rebuilt->v_expression[0]));
     EXPECT_EQ(std::get<LEC_CONST_REAL>(rebuilt->v_expression[0]).get_value(), (double) 0.1f);
+
+    // name not used by the expression (endogenous variable of an inverted equation)
+    CLEC clec_inv("ln A := c1 + B", "A");
+    EXPECT_EQ(clec_inv.v_var_names, std::vector<std::string>({"A", "B"}));
+    std::vector<char> bytes_inv = clec_to_bytes(clec_inv);
+    std::shared_ptr<CLEC> rebuilt_inv = binary_to_clec(bytes_inv.data());
+    EXPECT_EQ(rebuilt_inv->v_var_names, clec_inv.v_var_names);
+    EXPECT_EQ(rebuilt_inv->v_coeff_names, clec_inv.v_coeff_names);
+
+    // number of bytes available
+    EXPECT_NO_THROW(binary_to_clec(bytes.data(), (long) bytes.size()));
+    EXPECT_NO_THROW(binary_to_clec(bytes.data(), (long) bytes.size() + 10));
+    EXPECT_THROW(binary_to_clec(bytes.data(), (long) bytes.size() - 1), std::runtime_error);
+    EXPECT_THROW(binary_to_clec(bytes.data(), 0), std::runtime_error);
 
     // errors
     EXPECT_THROW(binary_to_clec(nullptr), std::invalid_argument);
@@ -398,6 +415,24 @@ TEST_F(LecTest, CLEC_BinaryToClec)
     memcpy(wrong.data() + offsetof(CLEC_6_68, tot_lg), &new_tot_lg, sizeof(long));
     memcpy(wrong.data() + offsetof(CLEC_6_68, exec_lg), &new_exec_lg, sizeof(long));
     EXPECT_THROW(binary_to_clec(wrong.data()), std::runtime_error);
+
+    // read_saved_clec(): compiled form saved in binary files of equations and identities
+    std::string lec = "A + c1 * B[-1]";
+    bytes = clec_to_bytes(CLEC(lec));
+    std::shared_ptr<CLEC> saved = read_saved_clec(bytes.data(), (long) bytes.size(), lec);
+    ASSERT_TRUE(saved != nullptr);
+    EXPECT_EQ(saved->lec, lec);
+    EXPECT_EQ(*saved, *binary_to_clec(bytes.data()));
+    // empty element (IODE 7.0.5 to 7.0.10)
+    EXPECT_TRUE(read_saved_clec(nullptr, 0, lec) == nullptr);
+    EXPECT_TRUE(read_saved_clec(bytes.data(), 0, lec) == nullptr);
+    // inconsistent
+    EXPECT_TRUE(read_saved_clec(bytes.data(), (long) bytes.size() - 1, lec) == nullptr);
+    EXPECT_TRUE(read_saved_clec(wrong.data(), (long) wrong.size(), "corr(A, B)") == nullptr);
+    // multi-time function: never read (IODE 7.0.11 saved a broken form), even if valid
+    bytes = clec_to_bytes(CLEC("corr(A, B)"));
+    EXPECT_NO_THROW(binary_to_clec(bytes.data(), (long) bytes.size()));
+    EXPECT_TRUE(read_saved_clec(bytes.data(), (long) bytes.size(), "corr(A, B)") == nullptr);
 }
 
 TEST_F(LecTest, CLEC_EquationConstructorWithStringLiteral)

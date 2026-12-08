@@ -233,17 +233,29 @@ char* KDBComments::sub_convert_obj_version(char* npack, const std::string& name,
     return npack;
 }
 
-// NOTE: the converted pack is only read by binary_to_obj(), which ignores the compiled
-//       CLEC (position 1) and recompiles the LEC text. Rebuilding the pack (with a new CLEC)
-//       would compile each equation twice (see issue #1380): the 32-bit pack is returned as is.
+// Clears the compiled CLEC (position 1) of an equation or identity in an old objects version:
+// its format is not the one read by binary_to_clec(). read_saved_clec() then returns nullptr
+// and binary_to_obj() compiles the LEC text (position 0).
+static void clear_old_clec(char* npack)
+{
+    char* old_clec = (char*) P_get_ptr(npack, 1);
+    OSIZE len = P_get_len(npack, 1);
+    if(old_clec != NULL && len > 0)
+        memset(old_clec, 0, len);
+}
+
+// NOTE: rebuilding the pack (with a new CLEC) would compile each equation twice (see
+//       issue #1380): the 32-bit pack is returned as is, without its old compiled CLEC.
 char* KDBEquations::sub_convert_obj_version(char* npack, const std::string& name, const int vers)
 {
+    clear_old_clec(npack);
     return npack;
 }
 
-// NOTE: same as for the equations: binary_to_obj() only reads the LEC text (position 0)
+// NOTE: same as for the equations
 char* KDBIdentities::sub_convert_obj_version(char* npack, const std::string& name, const int vers)
 {
+    clear_old_clec(npack);
     return npack;
 }
 

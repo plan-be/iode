@@ -423,6 +423,8 @@ static int binary_to_atomic_lecs(const unsigned char* exec, const int from, cons
             {
                 float f_value;
                 read_bytes(&f_value, sizeof(float));
+                // NOTE: the LEC compiler also rounds the real constants to float precision:
+                //       the value is the same as in the compiled CLEC
                 v_expression.push_back(LEC_CONST_REAL((double) f_value));
                 continue;
             }
@@ -537,10 +539,14 @@ static int binary_to_atomic_lecs(const unsigned char* exec, const int from, cons
     return nb_elements;
 }
 
-std::shared_ptr<CLEC> binary_to_clec(char* pack)
+std::shared_ptr<CLEC> binary_to_clec(char* pack, const long max_len)
 {
     if(pack == nullptr)
         throw std::invalid_argument("binary_to_clec(): the compiled LEC expression is null");
+
+    if(max_len >= 0 && max_len < (long) sizeof(CLEC_6_68))
+        throw std::runtime_error("binary_to_clec(): invalid compiled LEC expression: only " +
+                                 std::to_string(max_len) + " bytes");
 
     // NOTE: the header is read with memcpy because pack may not be aligned for CLEC_6_68
     //       [ tot_lg | exec_lg | nb_names | dupendo | pad | lnames[0] ... lnames[nb_names-1] | exec bytecode (exec_lg bytes) ]
@@ -555,11 +561,13 @@ std::shared_ptr<CLEC> binary_to_clec(char* pack)
 
     // same formula as in CLEC::to_binary()
     long expected_tot_lg = (long) sizeof(CLEC_6_68) + (nb_names - 1) * (long) sizeof(LNAME) + exec_lg;
-    if(nb_names < 0 || exec_lg <= 0 || tot_lg != expected_tot_lg)
+    if(nb_names < 0 || exec_lg <= 0 || tot_lg != expected_tot_lg || (max_len >= 0 && tot_lg > max_len))
     {
         std::string error_msg = "binary_to_clec(): invalid compiled LEC expression: total length ";
         error_msg += std::to_string(tot_lg) + ", length of the executable expression " + std::to_string(exec_lg);
         error_msg += ", number of names " + std::to_string(nb_names);
+        if(max_len >= 0)
+            error_msg += ", available bytes " + std::to_string(max_len);
         throw std::runtime_error(error_msg);
     }
 
@@ -592,12 +600,48 @@ std::shared_ptr<CLEC> binary_to_clec(char* pack)
     }
     for(const std::string& name : clec->v_names)
     {
-        if(coeff_names.contains(name))
+        bool is_coeff = coeff_names.contains(name);
+        bool is_var = var_names.contains(name);
+        // a name not used by the expression, e.g. the endogenous variable of an equation
+        // which has been inverted ("ln A := B" -> "exp(B)"): same rule as the tokenizer
+        if(!is_coeff && !is_var)
+        {
+            if(is_coefficient(name))
+                is_coeff = true;
+            else
+                is_var = true;
+        }
+        if(is_coeff)
             clec->v_coeff_names.push_back(name);
-        if(var_names.contains(name))
+        if(is_var)
             clec->v_var_names.push_back(name);
     }
 
+    return clec;
+}
+
+std::shared_ptr<CLEC> read_saved_clec(char* pack, const long len, const std::string& lec)
+{
+    // IODE 7.0.5 to 7.0.10 saved an empty element
+    if(pack == nullptr || len <= 0)
+        return nullptr;
+
+    std::shared_ptr<CLEC> clec;
+    try
+    {
+        clec = binary_to_clec(pack, len);
+    }
+    catch(const std::exception&)
+    {
+        return nullptr;
+    }
+
+    // IODE 7.0.11 saved the multi-time functions without the length of each argument
+    for(const ATOMIC_LEC& al : clec->v_expression)
+        if(std::holds_alternative<LEC_MTFN>(al))
+            return nullptr;
+
+    clec->lec = lec;
     return clec;
 }
 

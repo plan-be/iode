@@ -192,9 +192,42 @@ public:
             update_date();
     }
 
+    /**
+     * Equation read from a binary file (see binary_to_eqs()).
+     *
+     * @param [in] clec     shared_ptr<CLEC>    compiled form of lec read from the file.
+     *                                          If null, lec is compiled.
+     * The other parameters are the same as above (OEM encoded, the date is not set).
+     */
+    Equation(const std::string& name, const std::string& lec, const std::shared_ptr<CLEC>& clec,
+        const IodeEquationMethod method, const std::string& from, const std::string& to,
+        const std::string& comment, const std::string& instruments, const std::string& block)
+    {
+        this->clec = nullptr;
+        this->date = 0L;
+        this->solved = '\0';
+        this->endo = name;
+
+        if(clec && !lec.empty())
+        {
+            // the compiled form is given: lec is not recompiled
+            this->lec = lec;
+            this->clec = clec;
+        }
+        else
+            set_lec(lec);
+        set_comment(comment);
+        set_instruments(instruments);
+
+        set_method(method);
+        set_sample(from, to);
+        this->block = block;
+        this->tests.fill(0.0f);
+    }
+
     Equation(const Equation& other)
     {
-        this->endo = other.endo; 
+        this->endo = other.endo;
         this->lec = other.lec;
         if(other.clec)
             this->clec = std::make_shared<CLEC>(*other.clec);
