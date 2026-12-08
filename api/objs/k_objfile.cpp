@@ -500,8 +500,10 @@ bool KDB::load_binary(const std::string& filename, const std::vector<std::string
                     goto error;
             }
             K_xdrobj[this->k_type]((unsigned char*) ptr, NULL);
-            ptr = convert_obj_version(name, ptr, version);
-            this->binary_to_obj(name, ptr);
+            char* converted_ptr = convert_obj_version(name, ptr, version);
+            this->binary_to_obj(name, converted_ptr);
+            if(converted_ptr != ptr)
+                SW_nfree(converted_ptr);
             SW_nfree(ptr);
         }
     }
@@ -605,8 +607,10 @@ bool KDB::load_binary(const std::string& filename, const std::vector<std::string
             }
 
             K_xdrobj[this->k_type]((unsigned char*) ptr, NULL);
-            ptr = convert_obj_version(name, ptr, version);
-            this->binary_to_obj(name, ptr);
+            char* converted_ptr = convert_obj_version(name, ptr, version);
+            this->binary_to_obj(name, converted_ptr);
+            if(converted_ptr != ptr)
+                SW_nfree(converted_ptr);
             SW_nfree(ptr);
 
             lpos = pos + 1;
