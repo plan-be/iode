@@ -13,6 +13,7 @@
 #include "api/utils/tokenizer.h"
 
 #include <algorithm>
+#include <cassert>
 #include <charconv>
 #include <cmath>
 #include <cstdlib>
@@ -53,17 +54,53 @@ static bool yy_is_word_char(int ch)
  *  @throw std::invalid_argument if input_type is not TOKEN_FILE, TOKEN_MEM or TOKEN_STDIN
  */
 Tokenizer::Tokenizer(const std::string& input, int input_type,
-                         const std::vector<TokenKeyword>& keywords) : keywords(keywords)
+                         const std::vector<TokenKeyword>& keywords)
+    : Tokenizer(input, input_type, sort_keywords(keywords))
+{
+}
+
+/**
+ *  Same as the constructor above, but shares a table of keywords already sorted by
+ *  sort_keywords() instead of copying and sorting the keywords.
+ *
+ *  @param [in] input           const std::string&  filename (TOKEN_FILE) or text to read (TOKEN_MEM)
+ *  @param [in] input_type      int                 TOKEN_FILE, TOKEN_MEM or TOKEN_STDIN
+ *  @param [in] sorted_keywords SortedKeywords      keywords returned by sort_keywords()
+ *                                                  (nullptr = no keywords)
+ *
+ *  @throw std::invalid_argument if input_type is not TOKEN_FILE, TOKEN_MEM or TOKEN_STDIN
+ */
+Tokenizer::Tokenizer(const std::string& input, int input_type, SortedKeywords sorted_keywords)
+    : keywords(std::move(sorted_keywords))
 {
     if(input_type != TOKEN_FILE && input_type != TOKEN_MEM && input_type != TOKEN_STDIN)
         throw std::invalid_argument("Tokenizer: illegal input type " + std::to_string(input_type));
 
-    // lex() searches the keywords by binary search (YY: the caller had to sort the table)
-    std::stable_sort(this->keywords.begin(), this->keywords.end(),
-                     [](const TokenKeyword& a, const TokenKeyword& b) { return a.word < b.word; });
+    if(!keywords)
+        keywords = std::make_shared<const std::vector<TokenKeyword>>();
+
+    // lex() searches the keywords by binary search: they must be sorted by word
+    assert(std::is_sorted(keywords->begin(), keywords->end(),
+           [](const TokenKeyword& a, const TokenKeyword& b) { return a.word < b.word; }));
 
     sources.emplace_back();
     opened = open_source(sources.back(), input, input_type);
+}
+
+/**
+ *  Returns a copy of keywords sorted by word (stable sort: if a word appears twice, the first
+ *  one is found first, as with the scr4 YY functions after qsort). The result can be shared by
+ *  many tokenizers (see the constructor taking SortedKeywords).
+ *
+ *  @param [in] keywords    vector<TokenKeyword>   keywords recognized by lex()
+ *  @return                 SortedKeywords         read-only copy of keywords sorted by word
+ */
+Tokenizer::SortedKeywords Tokenizer::sort_keywords(const std::vector<TokenKeyword>& keywords)
+{
+    std::vector<TokenKeyword> sorted(keywords);
+    std::stable_sort(sorted.begin(), sorted.end(),
+                     [](const TokenKeyword& a, const TokenKeyword& b) { return a.word < b.word; });
+    return std::make_shared<const std::vector<TokenKeyword>>(std::move(sorted));
 }
 
 bool Tokenizer::open_source(Source& src, const std::string& input, int input_type)
@@ -783,11 +820,12 @@ int Tokenizer::read()
 // Binary search of m_text in the keywords. Returns true if found (index in pos).
 bool Tokenizer::find_keyword(size_t& pos) const
 {
-    auto it = std::lower_bound(keywords.begin(), keywords.end(), m_text,
+    const std::vector<TokenKeyword>& keys = *keywords;
+    auto it = std::lower_bound(keys.begin(), keys.end(), m_text,
                                [](const TokenKeyword& k, const std::string& txt) { return k.word < txt; });
-    if(it == keywords.end() || it->word != m_text)
+    if(it == keys.end() || it->word != m_text)
         return false;
-    pos = (size_t) (it - keywords.begin());
+    pos = (size_t) (it - keys.begin());
     return true;
 }
 
@@ -795,7 +833,7 @@ bool Tokenizer::find_keyword(size_t& pos) const
 int Tokenizer::find_string()
 {
     size_t pos;
-    return find_keyword(pos) ? keywords[pos].def : -1;
+    return find_keyword(pos) ? (*keywords)[pos].def : -1;
 }
 
 // Returns the def of the operator m_text (1 char) or of the operator of 2 chars starting
@@ -806,6 +844,7 @@ int Tokenizer::find_oper()
     if(!find_keyword(pos))
         return -1;
 
+    const std::vector<TokenKeyword>& keywords = *this->keywords;
     size_t nb_keys = keywords.size();
     char first = m_text.empty() ? '\0' : m_text[0];
     if(pos == nb_keys - 1 || keywords[pos + 1].word.c_str()[0] != first)
@@ -848,7 +887,7 @@ int Tokenizer::lex()
                 if(!case_sensitive)
                     for(char& c : m_text)
                         c = (char) SCR_upper_char((unsigned char) c);
-                if(keywords.empty())
+                if(keywords->empty())
                     return TOKEN_WORD;
                 int found = find_string();
                 return (found < 0) ? TOKEN_WORD : found;
@@ -856,7 +895,7 @@ int Tokenizer::lex()
 
             case TOKEN_SPECIAL:
             {
-                if(keywords.empty())
+                if(keywords->empty())
                     return TOKEN_SPECIAL;
                 int found = find_oper();
                 return (found < 0) ? TOKEN_SPECIAL : found;

@@ -117,8 +117,13 @@ class Tokenizer
         int         nb_if = 0;               // level of #ifdef / #ifndef
     };
 
+public:
+    // shared, read-only table of keywords sorted by word (see sort_keywords())
+    using SortedKeywords = std::shared_ptr<const std::vector<TokenKeyword>>;
+
+private:
     std::vector<Source>                 sources;
-    std::vector<TokenKeyword>              keywords;   // sorted by word
+    SortedKeywords                      keywords;   // sorted by word, never null
     std::map<std::string, std::string>  defines;    // #define NAME text
     bool        opened = false;
     bool        case_sensitive = false;
@@ -131,8 +136,17 @@ class Tokenizer
     std::string m_text;
 
 public:
+    // copies and sorts the keywords
     Tokenizer(const std::string& input, int input_type = TOKEN_FILE,
                 const std::vector<TokenKeyword>& keywords = {});
+
+    // shares a table of keywords already sorted by sort_keywords(): no copy, no sort.
+    // Use it when many tokenizers are created with the same keywords (e.g. one per LEC
+    // expression, see LecParser::open_all()).
+    Tokenizer(const std::string& input, int input_type, SortedKeywords sorted_keywords);
+
+    // returns a copy of keywords sorted by word (stable sort), to pass to the constructor above
+    static SortedKeywords sort_keywords(const std::vector<TokenKeyword>& keywords);
 
     // non copyable (owns the open files)
     Tokenizer(const Tokenizer&) = delete;

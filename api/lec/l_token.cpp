@@ -77,7 +77,10 @@ int LecParser::open_all(char* filename, int type)
 {
     // TOKEN_STDIN: filename is not used (it may be null)
     std::string input = (filename && type != TOKEN_STDIN) ? filename : "";
-    L_YY = std::make_unique<Tokenizer>(input, type, L_TABLE);
+    // L_TABLE is sorted only once and shared by all the tokenizers: a tokenizer is created
+    // for each LEC expression compiled (2 per equation), see issue #1380
+    static const Tokenizer::SortedKeywords L_TABLE_SORTED = Tokenizer::sort_keywords(L_TABLE);
+    L_YY = std::make_unique<Tokenizer>(input, type, L_TABLE_SORTED);
     if(!L_YY->is_open())
     {
         L_YY.reset();
