@@ -148,11 +148,7 @@ bool KDBIdentities::execute_identities(const std::string& from, const std::strin
 
 bool KDBIdentities::binary_to_obj(const std::string& name, char* pack)
 {
-    size_t len = (size_t) P_get_len(pack, 0);
-    char* c_lec = new char[len];
-    strncpy(c_lec, (char*) P_get_ptr(pack, 0), len);
-
-    std::string lec(c_lec);
+    std::string lec = P_get_string(pack, 0);
     std::shared_ptr<Identity> idt_ptr = std::make_shared<Identity>(lec);
     this->add_obj_ptr(name, idt_ptr);
     return true;
