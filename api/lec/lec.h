@@ -220,7 +220,7 @@ private:
     // empty CLEC, filled by binary_to_clec()
     CLEC() : AbstractCLEC() {}
 
-    friend std::shared_ptr<CLEC> binary_to_clec(char* pack);
+    friend std::shared_ptr<CLEC> binary_to_clec(char* pack, const long max_len);
 
 public:
     CLEC(const std::string& lec, const bool side_of_eq = false);
@@ -523,19 +523,52 @@ inline bool is_atomic_lec_executable(const ATOMIC_LEC& al)
  *     which are not saved by to_binary(). The lengths of the sub-expressions of the time
  *     functions (LEC_TFN::length_expr and LEC_MTFN::v_length_expr) are therefore counted
  *     without them. The execution gives the same results
- *   - the double constants are saved as float: their value is rounded to float precision
+ *   - the double constants are saved as float. This changes nothing for a CLEC compiled
+ *     from a LEC text: the compiler already rounds the real constants to float precision
+ *   - a name of v_names not used by the expression (e.g. the endogenous variable of an
+ *     inverted equation) is added to v_coeff_names if it is a valid scalar name, to
+ *     v_var_names otherwise (same rule as the LEC tokenizer)
  *   - smpl_ptr is null: the CLEC must be linked (link()) before being executed
  *   - the attribute pos of the LEC_PERIOD elements is not restored (it is set by link())
  *
  * @param [in] pack     char*                   pointer to the binary form of the CLEC, i.e.
  *                                              the pack element written by CLEC::to_binary()
  *                                              (e.g. P_get_ptr(pack, 1) for an equation)
+ * @param [in] max_len  long                    number of bytes available at pack (e.g.
+ *                                              P_get_len(pack, 1)). Negative: not checked
  * @return              std::shared_ptr<CLEC>   rebuilt CLEC
  * @throw  std::invalid_argument if pack is null
  * @throw  std::runtime_error if the binary form is inconsistent (wrong lengths, unknown
- *         type of element, name position out of range...)
+ *         type of element, name position out of range, longer than max_len...)
  */
-std::shared_ptr<CLEC> binary_to_clec(char* pack);
+std::shared_ptr<CLEC> binary_to_clec(char* pack, const long max_len);
+
+inline std::shared_ptr<CLEC> binary_to_clec(char* pack)
+{
+    return binary_to_clec(pack, -1);
+}
+
+/**
+ * Reads the compiled form of a LEC expression saved in a binary file of equations or
+ * identities (element 1 of the object pack, written by CLEC::to_binary()), to avoid
+ * recompiling the LEC text when the file is loaded.
+ *
+ * Returns nullptr when the saved compiled form cannot be used. The caller must then
+ * compile the LEC text. That is the case when it is:
+ *   - empty: files written by IODE 7.0.5 to 7.0.10
+ *   - inconsistent (see binary_to_clec()), e.g. written on a platform where long has
+ *     another size (Windows <-> Linux)
+ *   - an expression containing a multi-time function (corr, covar, var, hp...): IODE 7.0.11
+ *     did not save the length of each argument of these functions, and such a broken
+ *     form could be read without error. These expressions are rare: they are recompiled
+ *
+ * @param [in] pack     char*                   pointer to the saved compiled form (may be null)
+ * @param [in] len      long                    its length in bytes
+ * @param [in] lec      std::string&            LEC text of the expression (copied to the
+ *                                              attribute lec of the returned CLEC)
+ * @return              std::shared_ptr<CLEC>   the CLEC or nullptr
+ */
+std::shared_ptr<CLEC> read_saved_clec(char* pack, const long len, const std::string& lec);
 
 /* l_exec.c */
 #ifdef _MSC_VER

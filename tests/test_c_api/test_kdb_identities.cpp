@@ -23,6 +23,35 @@ TEST_F(KDBIdentitiesTest, Load)
     EXPECT_EQ(kdb_ptr->size(), 48);
 }
 
+TEST_F(KDBIdentitiesTest, LoadCompiledForm)
+{
+    // the compiled form saved in the binary file is read instead of compiling the LEC text
+    std::string filename = str_output_test_dir + "fun_compiled_form.idt";
+    global_ws_idt->save(filename);
+    std::vector<std::string> filenames = { filename, str_input_test_dir + prefix_filename + "fun.idt" };
+    for(const std::string& fname : filenames)
+    {
+        SCOPED_TRACE("File " + fname);
+        auto kdb_ptr = KDBIdentities::Create(false);
+        kdb_ptr->load(fname);
+        ASSERT_EQ(kdb_ptr->size(), global_ws_idt->size());
+        for(const std::string& name : global_ws_idt->get_names())
+        {
+            SCOPED_TRACE("Identity " + name);
+            std::shared_ptr<Identity> expected = global_ws_idt->get_obj_ptr(name);
+            std::shared_ptr<Identity> loaded = kdb_ptr->get_obj_ptr(name);
+            // NOTE: the LEC texts of the test data files may differ by their line breaks
+            std::string loaded_lec = loaded->get_lec();
+            std::string expected_lec = expected->get_lec();
+            std::erase(loaded_lec, '\n');
+            std::erase(expected_lec, '\n');
+            EXPECT_EQ(loaded_lec, expected_lec);
+            EXPECT_EQ(loaded->get_variables_list(false), expected->get_variables_list(false));
+            EXPECT_EQ(loaded->get_coefficients_list(false), expected->get_coefficients_list(false));
+        }
+    }
+}
+
 TEST_F(KDBIdentitiesTest, Subset)
 {
     std::string pattern = "A*";

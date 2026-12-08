@@ -26,6 +26,83 @@ TEST_F(KDBEquationsTest, Load)
     EXPECT_EQ(kdb_ptr->size(), 274);
 }
 
+static std::string remove_newlines(std::string text)
+{
+    std::erase(text, '\n');
+    return text;
+}
+
+// Checks that the equations of kdb_loaded (loaded from a binary file) have the same LEC
+// and give the same results as the equations of global_ws_eqs (compiled from the LEC text).
+// Returns the number of equations whose compiled form was read from the file
+// (no parentheses in v_expression, see binary_to_clec()).
+static int check_loaded_equations(KDBEquationsPtr kdb_loaded)
+{
+    int nb_read = 0;
+    int nb_periods = global_ws_var->get_sample()->nb_periods;
+    for(const std::string& name : global_ws_eqs->get_names())
+    {
+        SCOPED_TRACE("Equation " + name);
+        std::shared_ptr<Equation> expected = global_ws_eqs->get_obj_ptr(name);
+        std::shared_ptr<Equation> loaded = kdb_loaded->get_obj_ptr(name);
+        // NOTE: the LEC texts of the test data files may differ by their line breaks
+        EXPECT_EQ(remove_newlines(loaded->lec), remove_newlines(expected->lec));
+        if(!loaded->clec || !expected->clec)
+        {
+            ADD_FAILURE() << "no compiled form";
+            continue;
+        }
+        EXPECT_EQ(loaded->clec->lec, loaded->lec);
+        EXPECT_EQ(loaded->clec->duplicated_endo, expected->clec->duplicated_endo);
+        EXPECT_EQ(loaded->clec->get_variables(), expected->clec->get_variables());
+        EXPECT_EQ(loaded->clec->get_scalars(), expected->clec->get_scalars());
+        if(loaded->clec->v_expression.size() < expected->clec->v_expression.size())
+            nb_read++;
+
+        CLEC cl_loaded(*loaded->clec);
+        CLEC cl_expected(*expected->clec);
+        if(cl_loaded.link(global_ws_var, global_ws_scl) != 0 || cl_expected.link(global_ws_var, global_ws_scl) != 0)
+        {
+            ADD_FAILURE() << "cannot link";
+            continue;
+        }
+        for(int t = 0; t < nb_periods; t++)
+        {
+            double expected_value = cl_expected.execute(t);
+            double value = cl_loaded.execute(t);
+            if(IODE_IS_A_NUMBER(expected_value))
+                EXPECT_DOUBLE_EQ(value, expected_value) << "t = " << t;
+            else
+                EXPECT_FALSE(IODE_IS_A_NUMBER(value)) << "t = " << t;
+        }
+    }
+    return nb_read;
+}
+
+TEST_F(KDBEquationsTest, LoadCompiledForm)
+{
+    global_ws_var->load(str_input_test_dir + "fun.av");
+    global_ws_scl->load(str_input_test_dir + "fun.as");
+
+    // the compiled form saved in the binary file is read instead of compiling the LEC text
+    std::string filename = str_output_test_dir + "fun_compiled_form.eqs";
+    global_ws_eqs->save(filename);
+    auto kdb_ptr = KDBEquations::Create(false);
+    kdb_ptr->load(filename);
+    ASSERT_EQ(kdb_ptr->size(), global_ws_eqs->size());
+    int nb_read = check_loaded_equations(kdb_ptr);
+    EXPECT_GT(nb_read, 0);
+
+    // binary file of the test data (written by an older version of IODE)
+    auto kdb_data = KDBEquations::Create(false);
+    kdb_data->load(str_input_test_dir + prefix_filename + "fun.eqs");
+    ASSERT_EQ(kdb_data->size(), global_ws_eqs->size());
+    check_loaded_equations(kdb_data);
+
+    global_ws_var->clear();
+    global_ws_scl->clear();
+}
+
 TEST_F(KDBEquationsTest, LoadAsciiMissingString)
 {
     std::string filename = str_output_test_dir + "missing_string.ae";

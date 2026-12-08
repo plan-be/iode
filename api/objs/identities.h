@@ -23,6 +23,25 @@ public:
             set_lec(lec);
     }
 
+    /**
+     * Identity read from a binary file (see KDBIdentities::binary_to_obj()).
+     *
+     * @param [in] lec      std::string&        LEC expression (OEM encoded)
+     * @param [in] clec     shared_ptr<CLEC>    compiled form of lec read from the file.
+     *                                          If null, lec is compiled.
+     */
+    Identity(const std::string& lec, const std::shared_ptr<CLEC>& clec)
+    {
+        if(clec)
+        {
+            // the compiled form is given: lec is not recompiled
+            this->lec = lec;
+            this->clec = clec;
+        }
+        else
+            set_lec(lec);
+    }
+
     Identity(const Identity& other)
     {
         set_lec(other.lec);

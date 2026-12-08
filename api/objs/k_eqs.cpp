@@ -332,9 +332,13 @@ std::shared_ptr<Equation> binary_to_eqs(char* pack, const std::string& name)
         }
     }
 
-    std::shared_ptr<Equation> eq_ptr = std::make_shared<Equation>(endo, lec, 
-        method, from_period.to_string(), to_period.to_string(), comment, instruments, 
-        block, false);
+    // compiled form of the equation saved in the file: read instead of recompiling lec
+    // (null if it cannot be used, e.g. files written by IODE 7.0.5 to 7.0.10: lec is then compiled)
+    std::shared_ptr<CLEC> clec = read_saved_clec((char*) P_get_ptr(pack, 1),
+                                                 (long) P_get_len(pack, 1), lec);
+
+    std::shared_ptr<Equation> eq_ptr = std::make_shared<Equation>(endo, lec, clec,
+        method, from_period.to_string(), to_period.to_string(), comment, instruments, block);
     eq_ptr->solved = *((char*) (P_get_ptr(pack, 2)));
     eq_ptr->date = *((long*) (P_get_ptr(pack, 8)));    
     memcpy(eq_ptr->tests.data(), P_get_ptr(pack, 9), EQS_NBTESTS * sizeof(float));
