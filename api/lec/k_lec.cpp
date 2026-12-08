@@ -544,7 +544,9 @@ std::shared_ptr<CLEC> binary_to_clec(char* pack, const long max_len)
     if(pack == nullptr)
         throw std::invalid_argument("binary_to_clec(): the compiled LEC expression is null");
 
-    if(max_len >= 0 && max_len < (long) sizeof(CLEC_6_68))
+    // NOTE: sizeof(CLEC_6_68) includes one LNAME: an expression without any name
+    //       (e.g. "1") is shorter
+    if(max_len >= 0 && max_len < (long) offsetof(CLEC_6_68, lnames))
         throw std::runtime_error("binary_to_clec(): invalid compiled LEC expression: only " +
                                  std::to_string(max_len) + " bytes");
 
