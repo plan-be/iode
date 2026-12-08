@@ -201,6 +201,205 @@ TEST_F(LecTest, CLEC_BinaryNamesPositions)
     check_clec_names_positions(clec_dup, expected_names);
 }
 
+// Serializes clec with CLEC::to_binary() and returns a copy of the serialized bytes
+// (tot_lg bytes: the pack element may be longer)
+static std::vector<char> clec_to_bytes(const CLEC& clec)
+{
+    char* pack = (char*) P_create();
+    EXPECT_TRUE(clec.to_binary(&pack));
+    char* ptr = (char*) P_get_ptr(pack, 0);
+    long tot_lg;
+    memcpy(&tot_lg, ptr + offsetof(CLEC_6_68, tot_lg), sizeof(long));
+    EXPECT_LE(tot_lg, (long) P_get_len(pack, 0));
+    std::vector<char> bytes(ptr, ptr + tot_lg);
+    P_free(pack);
+    return bytes;
+}
+
+// Checks that binary_to_clec() rebuilds clec from its binary form:
+//  - same names and same elements (without the parentheses, which are not saved)
+//  - serializing the rebuilt CLEC gives the same binary form
+//  - same results when executed on the whole sample
+static void check_binary_to_clec(const CLEC& clec)
+{
+    std::vector<char> bytes = clec_to_bytes(clec);
+    std::shared_ptr<CLEC> rebuilt = binary_to_clec(bytes.data());
+    ASSERT_TRUE(rebuilt != nullptr);
+
+    EXPECT_EQ(rebuilt->duplicated_endo, clec.duplicated_endo);
+    EXPECT_EQ(rebuilt->v_names, clec.v_names);
+    EXPECT_EQ(rebuilt->v_var_names, clec.v_var_names);
+    EXPECT_EQ(rebuilt->v_coeff_names, clec.v_coeff_names);
+    EXPECT_TRUE(rebuilt->lec.empty());
+    EXPECT_TRUE(rebuilt->smpl_ptr == nullptr);
+
+    // same elements, except the parentheses and the lengths of the sub-expressions
+    // of the time functions (counted without the parentheses)
+    std::vector<ATOMIC_LEC> expected;
+    for(const ATOMIC_LEC& al : clec.v_expression)
+    {
+        int type = atomic_lec_type(al);
+        if(type != L_OPENP && type != L_CLOSEP && type != L_EOE)
+            expected.push_back(al);
+    }
+    ASSERT_EQ(rebuilt->v_expression.size(), expected.size());
+    for(size_t i = 0; i < expected.size(); i++)
+    {
+        const ATOMIC_LEC& al = rebuilt->v_expression[i];
+        const ATOMIC_LEC& al_expected = expected[i];
+        ASSERT_EQ(al.index(), al_expected.index()) << "element " << i;
+        if(std::holds_alternative<LEC_TFN>(al))
+        {
+            const LEC_TFN& tfn = std::get<LEC_TFN>(al);
+            const LEC_TFN& tfn_expected = std::get<LEC_TFN>(al_expected);
+            EXPECT_EQ(tfn.type, tfn_expected.type);
+            EXPECT_EQ(tfn.nb_args, tfn_expected.nb_args);
+            EXPECT_EQ(tfn.binary_length_args, tfn_expected.binary_length_args);
+        }
+        else if(std::holds_alternative<LEC_MTFN>(al))
+        {
+            const LEC_MTFN& mtfn = std::get<LEC_MTFN>(al);
+            const LEC_MTFN& mtfn_expected = std::get<LEC_MTFN>(al_expected);
+            EXPECT_EQ(mtfn.type, mtfn_expected.type);
+            EXPECT_EQ(mtfn.nb_args, mtfn_expected.nb_args);
+            EXPECT_EQ(mtfn.nv_args, mtfn_expected.nv_args);
+            EXPECT_EQ(mtfn.v_binary_length_args, mtfn_expected.v_binary_length_args);
+        }
+        else if(std::holds_alternative<LEC_FN>(al))
+        {
+            EXPECT_EQ(al, al_expected) << "element " << i;
+            EXPECT_EQ(std::get<LEC_FN>(al).nb_args, std::get<LEC_FN>(al_expected).nb_args);
+        }
+        else
+            EXPECT_EQ(al, al_expected) << "element " << i;
+    }
+
+    // serializing the rebuilt CLEC gives the same binary form
+    std::vector<char> rebuilt_bytes = clec_to_bytes(*rebuilt);
+    ASSERT_EQ(rebuilt_bytes.size(), bytes.size());
+    std::shared_ptr<CLEC> rebuilt_twice = binary_to_clec(rebuilt_bytes.data());
+    EXPECT_EQ(*rebuilt_twice, *rebuilt);
+    EXPECT_EQ(rebuilt_twice->v_names, rebuilt->v_names);
+
+    // same results
+    CLEC original(clec);
+    ASSERT_EQ(original.link(global_ws_var, global_ws_scl), 0);
+    ASSERT_EQ(rebuilt->link(global_ws_var, global_ws_scl), 0);
+    int nb_periods = global_ws_var->get_sample()->nb_periods;
+    for(int t = 0; t < nb_periods; t++)
+    {
+        double expected_value = original.execute(t);
+        double value = rebuilt->execute(t);
+        if(IODE_IS_A_NUMBER(expected_value))
+            EXPECT_DOUBLE_EQ(value, expected_value) << "t = " << t;
+        else
+            EXPECT_FALSE(IODE_IS_A_NUMBER(value)) << "t = " << t;
+    }
+}
+
+TEST_F(LecTest, CLEC_BinaryToClec)
+{
+    // A = 0 1 2 ... 20, B = 0 2 4 ... 40 (sample 2000Y1:2020Y1)
+    create_dummy_lists_and_vars();
+    global_ws_scl->add("c1", Scalar(0.5));
+    global_ws_scl->add("c2", Scalar(-1.5));
+    global_ws_scl->add("c3", Scalar(0.25));
+
+    std::vector<std::string> lecs =
+    {
+        // operators, constants (double constants exactly representable as float), lags
+        "A + 2.5 * B[-1] - 3 / (A + 1)",
+        // functions, nested parentheses
+        "ln(A + 1) + exp(B / 40, 0.5) + max(A, (B - 1) * 2, 3)",
+        // periods, timed variables, values
+        "A[2002Y1] + B[2005Y1][-1] + t + pi + if(t = 2003Y1, 1, 0)",
+        // coefficients
+        "c1 + c2 * A + c3 * B[-2] + c1 * c3",
+        // time functions (LEC_TFN), nested
+        "sum(2001Y1, 2005Y1, A + B) + mean(t - 2, t, ln(A + 1)) + d(A) + l(2, B)",
+        "sum(2001Y1, 2010Y1, mavg(2, B) + d(A[-1]))",
+        // multi-time functions (LEC_MTFN), nested in and containing time functions
+        "covar0(2000Y1, 2010Y1, A, B + 1)",
+        "corr(A, B) + sum(2005Y1, 2010Y1, covar(A, B)) + covar0(2000Y1, 2010Y1, d(A), l(1, B))",
+        "covar(2000Y1, 2020Y1, corr(A, B + 1) * A, B)"
+    };
+    for(const std::string& lec : lecs)
+    {
+        SCOPED_TRACE("LEC: " + lec);
+        check_binary_to_clec(CLEC(lec));
+    }
+
+    // equations
+    std::vector<std::pair<std::string, std::string>> eqs =
+    {
+        { "ln A := c1 + c2 * ln B + c3 * A[-1]", "A" },
+        { "d(A) := c1 * d(B) + c2 * (A[-1] - c3 * B[-1])", "A" },
+        // duplicated endogenous variable (LHS - RHS)
+        { "A + c1 := c2 * A + B", "A" }
+    };
+    for(const auto& [eq, endo] : eqs)
+    {
+        SCOPED_TRACE("Equation: " + eq);
+        CLEC clec(eq, endo);
+        check_binary_to_clec(clec);
+    }
+
+    // a CLEC already linked (the attribute ref of the variables is saved)
+    CLEC linked("A[-1] + B[2002Y1]");
+    ASSERT_EQ(linked.link(global_ws_var, global_ws_scl), 0);
+    check_binary_to_clec(linked);
+
+    // double constants are saved as float
+    std::vector<char> bytes = clec_to_bytes(CLEC("0.1 + A"));
+    std::shared_ptr<CLEC> rebuilt = binary_to_clec(bytes.data());
+    ASSERT_TRUE(std::holds_alternative<LEC_CONST_REAL>(rebuilt->v_expression[0]));
+    EXPECT_EQ(std::get<LEC_CONST_REAL>(rebuilt->v_expression[0]).get_value(), (double) 0.1f);
+
+    // errors
+    EXPECT_THROW(binary_to_clec(nullptr), std::invalid_argument);
+
+    // inconsistent total length
+    bytes = clec_to_bytes(CLEC("A + B"));
+    std::vector<char> wrong = bytes;
+    long tot_lg = (long) wrong.size() + 1;
+    memcpy(wrong.data() + offsetof(CLEC_6_68, tot_lg), &tot_lg, sizeof(long));
+    EXPECT_THROW(binary_to_clec(wrong.data()), std::runtime_error);
+
+    // unknown type of element
+    // NOTE: the executable expression is at the end: "A + B" -> [L_VAR A | L_VAR B | L_PLUS]
+    wrong = bytes;
+    wrong.back() = (char) 255;
+    EXPECT_THROW(binary_to_clec(wrong.data()), std::runtime_error);
+
+    // position of a name out of range
+    wrong = bytes;
+    long exec_lg;
+    memcpy(&exec_lg, wrong.data() + offsetof(CLEC_6_68, exec_lg), sizeof(long));
+    char* exec = wrong.data() + wrong.size() - exec_lg;
+    short name_pos = 2;
+    memcpy(exec + 1, &name_pos, sizeof(short));
+    EXPECT_THROW(binary_to_clec(wrong.data()), std::runtime_error);
+
+    // multi-time function without the length of each argument (format written by IODE 7.0.11)
+    bytes = clec_to_bytes(CLEC("corr(A, B)"));
+    memcpy(&exec_lg, bytes.data() + offsetof(CLEC_6_68, exec_lg), sizeof(long));
+    exec = bytes.data() + bytes.size() - exec_lg;
+    // [L_CORR | nb_args | nvargs | total length | length A | L_VAR A | length B | L_VAR B]
+    short len_A;
+    memcpy(&len_A, exec + 5, sizeof(short));
+    EXPECT_EQ(len_A, (short) (1 + sizeof(CVAR)));
+    std::vector<char> no_lengths(exec, exec + 5);
+    no_lengths.insert(no_lengths.end(), exec + 7, exec + 7 + len_A);
+    no_lengths.insert(no_lengths.end(), exec + 9 + len_A, exec + exec_lg);
+    long new_exec_lg = (long) no_lengths.size();
+    long new_tot_lg = (long) (bytes.size() - exec_lg + new_exec_lg);
+    wrong.assign(bytes.begin(), bytes.end() - exec_lg);
+    wrong.insert(wrong.end(), no_lengths.begin(), no_lengths.end());
+    memcpy(wrong.data() + offsetof(CLEC_6_68, tot_lg), &new_tot_lg, sizeof(long));
+    memcpy(wrong.data() + offsetof(CLEC_6_68, exec_lg), &new_exec_lg, sizeof(long));
+    EXPECT_THROW(binary_to_clec(wrong.data()), std::runtime_error);
+}
+
 TEST_F(LecTest, CLEC_EquationConstructorWithStringLiteral)
 {
     // a string literal as endogenous name must call CLEC(eq, endo),

@@ -217,6 +217,11 @@ private:
      */
     void set_names_positions();
 
+    // empty CLEC, filled by binary_to_clec()
+    CLEC() : AbstractCLEC() {}
+
+    friend std::shared_ptr<CLEC> binary_to_clec(char* pack);
+
 public:
     CLEC(const std::string& lec, const bool side_of_eq = false);
 
@@ -504,6 +509,33 @@ inline bool is_atomic_lec_executable(const ATOMIC_LEC& al)
 {
     return std::visit([](auto&& arg) -> bool { return arg.is_executable; }, al);
 }
+
+/**
+ * Rebuilds a CLEC object from its binary form written by CLEC::to_binary()
+ * (format of IODE 6.68, see the struct CLEC_6_68): opposite of CLEC::to_binary().
+ *
+ * The LEC expression is not recompiled: v_expression, v_names, v_var_names, v_coeff_names
+ * and duplicated_endo are read from the binary form.
+ *
+ * Differences with the CLEC that was serialized:
+ *   - lec is empty (the LEC text is not stored in the binary form)
+ *   - v_expression does not contain the parentheses (LEC_OTHER L_OPENP and L_CLOSEP),
+ *     which are not saved by to_binary(). The lengths of the sub-expressions of the time
+ *     functions (LEC_TFN::length_expr and LEC_MTFN::v_length_expr) are therefore counted
+ *     without them. The execution gives the same results
+ *   - the double constants are saved as float: their value is rounded to float precision
+ *   - smpl_ptr is null: the CLEC must be linked (link()) before being executed
+ *   - the attribute pos of the LEC_PERIOD elements is not restored (it is set by link())
+ *
+ * @param [in] pack     char*                   pointer to the binary form of the CLEC, i.e.
+ *                                              the pack element written by CLEC::to_binary()
+ *                                              (e.g. P_get_ptr(pack, 1) for an equation)
+ * @return              std::shared_ptr<CLEC>   rebuilt CLEC
+ * @throw  std::invalid_argument if pack is null
+ * @throw  std::runtime_error if the binary form is inconsistent (wrong lengths, unknown
+ *         type of element, name position out of range...)
+ */
+std::shared_ptr<CLEC> binary_to_clec(char* pack);
 
 /* l_exec.c */
 #ifdef _MSC_VER
