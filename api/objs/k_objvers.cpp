@@ -210,17 +210,22 @@ static char* K_repack_tbl(Table *tbl)
  *  @param [in]         opack   char*   packed IODE object in version 1 or 2
  *  @param [in]         vers    int     IODE objects version to convert to
  *  @return                     char*   packed IODE object in version 0 or 3 (current version)
+ *                                      opack itself if vers is 0 or 3, otherwise a new pack
+ *                                      (opack is not freed: the caller must free both)
  */
 char* KDB::convert_obj_version(const std::string& name, char* opack, const int vers)
 {
     // nothing to do
-    if(vers == 0 || vers == 3) 
+    if(vers == 0 || vers == 3)
         return opack;
 
     char* npack = Pack16To32(opack);
 
-    npack = sub_convert_obj_version(npack, name, vers);
-    return npack;
+    char* pack = sub_convert_obj_version(npack, name, vers);
+    // free the intermediate pack if sub_convert_obj_version() created a new one
+    if(pack != npack)
+        SW_nfree(npack);
+    return pack;
 }
 
 char* KDBComments::sub_convert_obj_version(char* npack, const std::string& name, const int vers)
@@ -228,24 +233,18 @@ char* KDBComments::sub_convert_obj_version(char* npack, const std::string& name,
     return npack;
 }
 
+// NOTE: the converted pack is only read by binary_to_obj(), which ignores the compiled
+//       CLEC (position 1) and recompiles the LEC text. Rebuilding the pack (with a new CLEC)
+//       would compile each equation twice (see issue #1380): the 32-bit pack is returned as is.
 char* KDBEquations::sub_convert_obj_version(char* npack, const std::string& name, const int vers)
 {
-    char *pack = NULL;
-
-    std::shared_ptr<Equation> eq_ptr = binary_to_eqs(npack, name);
-    eq_ptr->to_binary(&pack);
-
-    return pack;
+    return npack;
 }
 
+// NOTE: same as for the equations: binary_to_obj() only reads the LEC text (position 0)
 char* KDBIdentities::sub_convert_obj_version(char* npack, const std::string& name, const int vers)
 {
-    char *pack = NULL;
-
-    char* lec = (char*) P_get_ptr(npack, 0);
-    lec_repack(&pack, lec);
-
-    return pack;
+    return npack;
 }
 
 char* KDBLists::sub_convert_obj_version(char* npack, const std::string& name, const int vers)
