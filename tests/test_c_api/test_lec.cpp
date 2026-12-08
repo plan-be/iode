@@ -423,6 +423,18 @@ TEST_F(LecTest, CLEC_BinaryToClec)
     ASSERT_TRUE(saved != nullptr);
     EXPECT_EQ(saved->lec, lec);
     EXPECT_EQ(*saved, *binary_to_clec(bytes.data()));
+    // expressions without any name: shorter than sizeof(CLEC_6_68), which includes one LNAME
+    for(const std::string& lec_no_name : { "1", "1 + 2 * 3.5" })
+    {
+        SCOPED_TRACE("LEC: " + lec_no_name);
+        CLEC clec_no_name(lec_no_name);
+        std::vector<char> bytes_no_name = clec_to_bytes(clec_no_name);
+        EXPECT_LT(bytes_no_name.size(), sizeof(CLEC_6_68));
+        saved = read_saved_clec(bytes_no_name.data(), (long) bytes_no_name.size(), lec_no_name);
+        ASSERT_TRUE(saved != nullptr);
+        EXPECT_TRUE(saved->v_names.empty());
+        EXPECT_EQ(saved->v_expression.size(), clec_no_name.v_expression.size());
+    }
     // empty element (IODE 7.0.5 to 7.0.10)
     EXPECT_TRUE(read_saved_clec(nullptr, 0, lec) == nullptr);
     EXPECT_TRUE(read_saved_clec(bytes.data(), 0, lec) == nullptr);
