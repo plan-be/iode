@@ -163,32 +163,41 @@ public:
     virtual double execute_sub_expression(const int start, const int length, const int t) const = 0;
 };
 
+// Base class of the atomic LEC elements (alternatives of the std::variant ATOMIC_LEC, see lec.h).
+//
+// NOTE: no virtual method (no vtable pointer in each element) to reduce the memory used by
+//       the compiled LEC expressions (see issue #1381). The elements are always used through
+//       std::visit / std::get on ATOMIC_LEC, i.e. with their concrete type: each sub-class
+//       must define its own get_binary_length() and, if needed, append_to_buffer().
+//       Never delete or copy an element through a pointer or a reference to a base class.
 struct LEC_ABSTRACT
 {
-    int type;                       // type of the atomic lec (L_VAR, L_COEF, L_PERIOD, etc.)    
+    int type;                       // type of the atomic lec (L_VAR, L_COEF, L_PERIOD, etc.)
     bool is_executable;
 #if DEBUG
     std::string representation;     // string representation of the atomic lec (for debugging purposes)
 #endif
 
-    virtual ~LEC_ABSTRACT() = default;
-
 protected:
-    LEC_ABSTRACT(const int type, const bool is_executable) 
+    LEC_ABSTRACT(const int type, const bool is_executable)
         : type(type), is_executable(is_executable) {}
-    
+
     LEC_ABSTRACT(const LEC_ABSTRACT& other) = default;
     LEC_ABSTRACT(LEC_ABSTRACT&& other) noexcept = default;
     LEC_ABSTRACT& operator=(const LEC_ABSTRACT& other) = default;
     LEC_ABSTRACT& operator=(LEC_ABSTRACT&& other) noexcept = default;
 
-public:
-    // length in bytes of the executable representation of the atomic lec
-    virtual short get_binary_length() const = 0;
+    // non-virtual and protected: an element cannot be destroyed through a base class
+    ~LEC_ABSTRACT() = default;
 
-    // copies the executable representation of the atomic lec to the buffer 
+public:
+    // NOTE: each sub-class defines:
+    //       short get_binary_length() const
+    //       -> length in bytes of the executable representation of the atomic lec
+
+    // copies the executable representation of the atomic lec to the buffer
     // at the given position and updates the position in the buffer
-    virtual void append_to_buffer(unsigned char* buffer, int& pos_buffer) const 
+    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
         // save the type of the expression element (1 byte)
         buffer[pos_buffer] = type;
@@ -278,13 +287,13 @@ public:
         return is_same_type(other);
     }
 
-    short get_binary_length() const override
+    short get_binary_length() const
     {
         // we don't save open and close parentheses in the executable expression
         return (type == L_OPENP || type == L_CLOSEP) ? 0 : 1;
     }
 
-    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const override
+    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
         // we don't save open and close parentheses in the executable expression
         if(type != L_OPENP && type != L_CLOSEP)

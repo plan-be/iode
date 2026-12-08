@@ -119,14 +119,14 @@ public:
         return true;
     }
 
-    short get_binary_length() const override
+    short get_binary_length() const
     {
         // - 2 bytes for type and nb_args 
         // - sizeof(short) for binary_length_args (see append_to_buffer() below)
         return 2 + sizeof(short);
     }
 
-    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const override
+    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
         LEC_ABSTRACT::append_to_buffer(buffer, pos_buffer);
 
