@@ -591,19 +591,22 @@ std::shared_ptr<CLEC> binary_to_clec(char* pack, const long max_len)
     // names of the scalars and of the variables in order of appearance
     // NOTE: v_names contains the names in order of first appearance
     //       (see add_coef_or_var_name() and SLEC::merge_names())
-    std::set<std::string> coeff_names;
-    std::set<std::string> var_names;
+    //       The kind of each name is flagged at its position in v_names: the attribute pos
+    //       of the LEC_COEF and LEC_VAR elements (checked by binary_to_atomic_lecs())
+    std::vector<char> used_as_coeff(nb_names, 0);
+    std::vector<char> used_as_var(nb_names, 0);
     for(const ATOMIC_LEC& al : clec->v_expression)
     {
         if(std::holds_alternative<LEC_COEF>(al))
-            coeff_names.insert(std::get<LEC_COEF>(al).name);
+            used_as_coeff[std::get<LEC_COEF>(al).pos] = 1;
         else if(std::holds_alternative<LEC_VAR>(al))
-            var_names.insert(std::get<LEC_VAR>(al).name);
+            used_as_var[std::get<LEC_VAR>(al).pos] = 1;
     }
-    for(const std::string& name : clec->v_names)
+    for(int i = 0; i < nb_names; i++)
     {
-        bool is_coeff = coeff_names.contains(name);
-        bool is_var = var_names.contains(name);
+        const std::string& name = clec->v_names[i];
+        bool is_coeff = used_as_coeff[i] != 0;
+        bool is_var = used_as_var[i] != 0;
         // a name not used by the expression, e.g. the endogenous variable of an equation
         // which has been inverted ("ln A := B" -> "exp(B)"): same rule as the tokenizer
         if(!is_coeff && !is_var)
