@@ -114,11 +114,15 @@ ag:
         return true; 
     }
 
-    // cast to LEC_ABSTRACT_EXECUTABLE to get the number of arguments
-    const LEC_ABSTRACT_EXECUTABLE& al_exec = reinterpret_cast<const LEC_ABSTRACT_EXECUTABLE&>(al);
-
     func_index = type;
-    nb_args = al_exec.nb_args;
+    // number of arguments of the operator or function (al is executable)
+    nb_args = std::visit([](const auto& arg) -> int
+    {
+        if constexpr(std::is_base_of_v<LEC_ABSTRACT_EXECUTABLE, std::decay_t<decltype(arg)>>)
+            return arg.nb_args;
+        else
+            return 0;
+    }, al);
 
     // remove the last element of v_al (the operator/function) 
     // -> previously stored in func_index and nb_args

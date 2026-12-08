@@ -20,8 +20,15 @@ enum EQ_HAND_SIDE
     EQ_RHS = 1
 };
 
-using ATOMIC_LEC = std::variant<LEC_CONST_REAL, LEC_CONST_LONG, LEC_COEF, LEC_VAR, 
+using ATOMIC_LEC = std::variant<LEC_CONST_REAL, LEC_CONST_LONG, LEC_COEF, LEC_VAR,
     LEC_PERIOD, LEC_OTHER, LEC_OP, LEC_FN, LEC_TFN, LEC_VAL_FN, LEC_MTFN>;
+
+// The atomic LEC elements must not have a vtable pointer: it would add 8 bytes to each
+// element of each compiled LEC expression (see issue #1381 and LEC_ABSTRACT in l_common.h)
+template<typename... T>
+constexpr bool no_polymorphic_alternative(std::variant<T...>*) { return (!std::is_polymorphic_v<T> && ...); }
+static_assert(no_polymorphic_alternative(static_cast<ATOMIC_LEC*>(nullptr)),
+    "the alternatives of ATOMIC_LEC must not have virtual methods");
 
 inline int newton_debug = 0;
 

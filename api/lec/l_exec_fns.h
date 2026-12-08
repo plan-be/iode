@@ -213,13 +213,13 @@ public:
         return is_same_type(other);
     }
 
-    short get_binary_length() const override
+    short get_binary_length() const
     {
         // 1 byte for type and 1 byte for nb_args
         return 2;
     }
 
-    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const override
+    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
         LEC_ABSTRACT::append_to_buffer(buffer, pos_buffer);
         buffer[pos_buffer] = nb_args;

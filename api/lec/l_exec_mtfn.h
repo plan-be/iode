@@ -127,7 +127,7 @@ public:
         return true;
     }
 
-    short get_binary_length() const override
+    short get_binary_length() const
     {
         short len = 3;                      // 3 bytes for type, nb_args and nv_args
         len += sizeof(short);               // total size in bytes of arguments (see append_to_buffer() below)
@@ -135,7 +135,7 @@ public:
         return len;
     }
 
-    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const override
+    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
         LEC_ABSTRACT::append_to_buffer(buffer, pos_buffer);
 

@@ -98,7 +98,7 @@ public:
         return is_same_type(other);
     }
 
-    short get_binary_length() const override
+    short get_binary_length() const
     {
         // 1 byte for type
         return 1;

@@ -55,13 +55,13 @@ public:
         return value;
     }
 
-    short get_binary_length() const override
+    short get_binary_length() const
     {
         // 1 byte for type
         return 1 + sizeof(float);
     }
 
-    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const override
+    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
         // float for backward compatibility with IODE 6.68
         float f_value = (float) value;
@@ -94,13 +94,13 @@ public:
         return value;
     }
 
-    short get_binary_length() const override
+    short get_binary_length() const
     {
         // 1 byte for type
         return 1 + sizeof(long);
     }
 
-    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const override
+    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
         // long for backward compatibility with IODE 6.68
         long l_value = (long) value;
@@ -169,13 +169,13 @@ public:
         return scl_ptr->value;
     }
 
-    short get_binary_length() const override
+    short get_binary_length() const
     {
         // 1 byte for the type
         return 1 + CVAR::get_binary_length();
     }
 
-    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const override
+    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
         LEC_ABSTRACT::append_to_buffer(buffer, pos_buffer);
         CVAR::append_to_buffer(buffer, pos_buffer);
@@ -275,13 +275,13 @@ public:
         return value;
     }
 
-    short get_binary_length() const override
+    short get_binary_length() const
     {
         // 1 byte for type
         return 1 + CVAR::get_binary_length();
     }
 
-    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const override
+    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
         LEC_ABSTRACT::append_to_buffer(buffer, pos_buffer);
         CVAR::append_to_buffer(buffer, pos_buffer);
@@ -324,13 +324,13 @@ public:
         return value;
     }
 
-    short get_binary_length() const override
+    short get_binary_length() const
     {
         // 1 byte for type + sizeof(period) + sizeof(pos)
         return 1 + sizeof(Period) + sizeof(short);
     }
 
-    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const override
+    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
         LEC_ABSTRACT::append_to_buffer(buffer, pos_buffer);
         memcpy(buffer + pos_buffer, &period, sizeof(Period));
