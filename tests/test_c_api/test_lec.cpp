@@ -435,7 +435,7 @@ TEST_F(LecTest, CLEC_BinaryToClec)
         EXPECT_TRUE(saved->v_names.empty());
         EXPECT_EQ(saved->v_expression.size(), clec_no_name.v_expression.size());
     }
-    // empty element (IODE 7.0.5 to 7.0.10)
+    // empty element (IODE 7.0.6 to 7.0.10)
     EXPECT_TRUE(read_saved_clec(nullptr, 0, lec) == nullptr);
     EXPECT_TRUE(read_saved_clec(bytes.data(), 0, lec) == nullptr);
     // inconsistent

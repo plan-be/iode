@@ -624,7 +624,7 @@ std::shared_ptr<CLEC> binary_to_clec(char* pack, const long max_len)
 
 std::shared_ptr<CLEC> read_saved_clec(char* pack, const long len, const std::string& lec)
 {
-    // IODE 7.0.5 to 7.0.10 saved an empty element
+    // IODE 7.0.6 to 7.0.10 saved an empty element
     if(pack == nullptr || len <= 0)
         return nullptr;
 
