@@ -196,6 +196,7 @@ void CLEC::reorder_expression()
             }
             // NOTE: the arguments have been processed in reverse order
             std::reverse(al_mtfn.v_length_expr.begin(), al_mtfn.v_length_expr.end());
+            std::reverse(al_mtfn.v_binary_length_args.begin(), al_mtfn.v_binary_length_args.end());
 
             // insert current LEC_MTFN element before its arguments in the vector
             this->v_expression.pop_back();
@@ -218,15 +219,29 @@ bool CLEC::to_binary(char** pack) const
     unsigned char* buffer = NULL;   // buffer to save the "executable" expression (will be copied in the CLEC struct at the end)
     CLEC_6_68* fake_clec = nullptr; // CLEC struct (IODE version 6.68 -> for backward compatibility)
 
+    // In IODE 6.68, each argument of a multi-time function (LEC_MTFN) is preceded by its
+    // length in bytes (short): [type | nb_args | nvargs | total length (short) |
+    // length arg 1 (short) | arg 1 | length arg 2 (short) | arg 2 ...].
+    // args_lengths[i] = lengths to write before the element i of v_expression
+    std::map<int, std::vector<short>> args_lengths;
+
     for(const ATOMIC_LEC& al : this->v_expression)
     {
         // end of expression -> stop
         if(std::holds_alternative<LEC_OTHER>(al) && std::get<LEC_OTHER>(al).type == L_EOE)
             break;
 
-        // if the current size of the buffer is not sufficient to save the next element, 
+        // lengths of the arguments of a multi-time function starting at this element
+        std::vector<short> lengths_to_write;
+        auto it_lengths = args_lengths.find(pos_expr);
+        if(it_lengths != args_lengths.end())
+            lengths_to_write = it_lengths->second;
+
+        // if the current size of the buffer is not sufficient to save the next element,
         // reallocate it by chunks of 512 bytes
-        if(pos_buffer + 30 >= allocated_len)
+        int needed_len = (int) (lengths_to_write.size() * sizeof(short));
+        needed_len += std::visit([](auto& arg) { return (int) arg.get_binary_length(); }, al);
+        while(pos_buffer + needed_len + 30 >= allocated_len)
         {
             // NOTE: realloc(nullptr, size) behaves like malloc(size)
             unsigned char* new_buffer = (unsigned char*) realloc(buffer, allocated_len + 512);
@@ -244,9 +259,28 @@ bool CLEC::to_binary(char** pack) const
             allocated_len += 512;
         }
 
-        // for each variant type -> save the executable representation of the atomic lec in the buffer 
+        for(const short arg_len : lengths_to_write)
+        {
+            memcpy(buffer + pos_buffer, &arg_len, sizeof(short));
+            pos_buffer += sizeof(short);
+        }
+
+        // for each variant type -> save the executable representation of the atomic lec in the buffer
         // and update the position in the buffer
         std::visit([&buffer, &pos_buffer](auto& arg) { arg.append_to_buffer(buffer, pos_buffer); }, al);
+
+        // multi-time function: its arguments follow it in v_expression
+        // -> the length of each argument will be written before its first element
+        if(std::holds_alternative<LEC_MTFN>(al))
+        {
+            const LEC_MTFN& al_mtfn = std::get<LEC_MTFN>(al);
+            int arg_start = pos_expr + 1;
+            for(size_t j = 0; j < al_mtfn.v_length_expr.size(); j++)
+            {
+                args_lengths[arg_start].push_back(al_mtfn.v_binary_length_args[j]);
+                arg_start += al_mtfn.v_length_expr[j];
+            }
+        }
 
         pos_expr++;
     }
@@ -294,6 +328,277 @@ bool CLEC::to_binary(char** pack) const
 
     delete[] fake_clec_bytes;
     return true;
+}
+
+/**
+ * Reads the atomic LEC elements stored in the bytes [from, to) of the executable part
+ * of a serialized CLEC (see CLEC::to_binary()) and appends them to v_expression.
+ * The arguments of the time functions are read recursively.
+ *
+ * @param [in]      exec            const unsigned char*        executable part of the serialized CLEC
+ * @param [in]      from            int                         first byte to read
+ * @param [in]      to              int                         last byte to read + 1
+ * @param [in]      names           const vector<string>&       names of the scalars and variables
+ * @param [in, out] v_expression    vector<ATOMIC_LEC>&         vector receiving the elements
+ * @return                          int                         number of elements appended
+ * @throw  std::runtime_error if the bytes are inconsistent
+ */
+static int binary_to_atomic_lecs(const unsigned char* exec, const int from, const int to,
+    const std::vector<std::string>& names, std::vector<ATOMIC_LEC>& v_expression)
+{
+    auto throw_error = [](const std::string& msg)
+    {
+        throw std::runtime_error("binary_to_clec(): invalid compiled LEC expression: " + msg);
+    };
+
+    int pos = from;
+    // copies size bytes at the current position to dest and moves the current position
+    auto read_bytes = [&](void* dest, const int size)
+    {
+        if(pos + size > to)
+            throw_error("unexpected end of the expression at byte " + std::to_string(pos));
+        memcpy(dest, exec + pos, size);
+        pos += size;
+    };
+    auto read_byte = [&]() -> int
+    {
+        unsigned char c;
+        read_bytes(&c, 1);
+        return (int) c;
+    };
+    auto read_short = [&]() -> short
+    {
+        short s;
+        read_bytes(&s, sizeof(short));
+        return s;
+    };
+
+    int nb_elements = 0;
+    while(pos < to)
+    {
+        int type = read_byte();
+        nb_elements++;
+
+        // scalars and variables
+        if(type == L_COEF || type == L_VAR || type == L_VART)
+        {
+            CVAR cvar;
+            cvar.pos = read_short();
+            cvar.lag = read_short();
+            cvar.ref = read_short();
+            cvar.pad = read_short();
+            read_bytes(&cvar.per, sizeof(Period));
+            if(cvar.pos < 0 || cvar.pos >= (short) names.size())
+                throw_error("position " + std::to_string(cvar.pos) + " of a scalar or variable " +
+                            "name out of range (" + std::to_string(names.size()) + " names)");
+            const std::string& name = names[cvar.pos];
+
+            if(type == L_COEF)
+            {
+                LEC_COEF al_coef(name);
+                static_cast<CVAR&>(al_coef) = cvar;
+                v_expression.push_back(std::move(al_coef));
+            }
+            else
+            {
+                LEC_VAR al_var(type, name, cvar.lag, cvar.per);
+                static_cast<CVAR&>(al_var) = cvar;
+                v_expression.push_back(std::move(al_var));
+            }
+            continue;
+        }
+
+        switch(type)
+        {
+            case L_PERIOD:
+            {
+                Period period;
+                read_bytes(&period, sizeof(Period));
+                // pos of the period: set by link()
+                read_short();
+                v_expression.push_back(LEC_PERIOD(period));
+                continue;
+            }
+            case L_DCONST:
+            {
+                float f_value;
+                read_bytes(&f_value, sizeof(float));
+                v_expression.push_back(LEC_CONST_REAL((double) f_value));
+                continue;
+            }
+            case L_LCONST:
+            {
+                long l_value;
+                read_bytes(&l_value, sizeof(long));
+                v_expression.push_back(LEC_CONST_LONG(l_value));
+                continue;
+            }
+            // other elements saved in the binary form (the parentheses L_OPENP
+            // and L_CLOSEP and the end of expression L_EOE are not saved)
+            case L_OPENB:
+            case L_CLOSEB:
+            case L_COMMA:
+            case L_OCPAR:
+            case L_COLON:
+                v_expression.push_back(LEC_OTHER(type));
+                continue;
+            default:
+                break;
+        }
+
+        if(is_op(type))
+        {
+            v_expression.push_back(LEC_OP(type));
+            continue;
+        }
+
+        if(is_val(type))
+        {
+            v_expression.push_back(LEC_VAL_FN(type));
+            continue;
+        }
+
+        if(is_fn(type))
+        {
+            int nb_args = read_byte();
+            v_expression.push_back(LEC_FN(type, nb_args));
+            continue;
+        }
+
+        // time function: [type | nb_args | length of the argument (short) | argument]
+        if(is_tfn(type))
+        {
+            int nb_args = read_byte();
+            short binary_length_args = read_short();
+            if(binary_length_args <= 0 || pos + binary_length_args > to)
+                throw_error("invalid length " + std::to_string(binary_length_args) +
+                            " of the argument of the function '" + L_TFN_NAMES[type - L_TFN] + "'");
+
+            // the argument follows the function in v_expression
+            size_t index = v_expression.size();
+            v_expression.push_back(LEC_TFN(type, nb_args));
+            int length_expr = binary_to_atomic_lecs(exec, pos, pos + binary_length_args, names, v_expression);
+            pos += binary_length_args;
+            nb_elements += length_expr;
+
+            LEC_TFN& al_tfn = std::get<LEC_TFN>(v_expression[index]);
+            al_tfn.length_expr = length_expr;
+            al_tfn.binary_length_args = binary_length_args;
+            continue;
+        }
+
+        // multi-time function: [type | nb_args | nvargs | total length (short) |
+        //                       length arg 1 (short) | arg 1 | length arg 2 (short) | arg 2 ...]
+        // NOTE: is_mtfn() has no upper bound
+        if(is_mtfn(type) && type - L_MTFN < (int) L_MTFN_NAMES.size())
+        {
+            const std::string& fn_name = L_MTFN_NAMES[type - L_MTFN];
+            int nb_args = read_byte();
+            int nv_args = read_byte();
+            short tot_len_args = read_short();
+            if(nv_args != L_MIN_MTARGS[type - L_MTFN])
+                throw_error("invalid number of arguments " + std::to_string(nv_args) +
+                            " of the function '" + fn_name + "'");
+            if(tot_len_args <= 0 || pos + tot_len_args > to)
+                throw_error("invalid length " + std::to_string(tot_len_args) +
+                            " of the arguments of the function '" + fn_name + "'");
+            int end_args = pos + tot_len_args;
+
+            // the arguments follow the function in v_expression
+            size_t index = v_expression.size();
+            v_expression.push_back(LEC_MTFN(type, nb_args, nv_args));
+            std::vector<int> v_length_expr;
+            std::vector<short> v_binary_length_args;
+            for(int j = 0; j < nv_args; j++)
+            {
+                short arg_len = read_short();
+                if(arg_len <= 0 || pos + arg_len > end_args)
+                    throw_error("invalid length " + std::to_string(arg_len) + " of the argument " +
+                                std::to_string(j + 1) + " of the function '" + fn_name + "'");
+                int length_expr = binary_to_atomic_lecs(exec, pos, pos + arg_len, names, v_expression);
+                pos += arg_len;
+                nb_elements += length_expr;
+                v_length_expr.push_back(length_expr);
+                v_binary_length_args.push_back(arg_len);
+            }
+            if(pos != end_args)
+                throw_error("the lengths of the arguments of the function '" + fn_name +
+                            "' do not match their total length");
+
+            LEC_MTFN& al_mtfn = std::get<LEC_MTFN>(v_expression[index]);
+            al_mtfn.v_length_expr = v_length_expr;
+            al_mtfn.v_binary_length_args = v_binary_length_args;
+            continue;
+        }
+
+        throw_error("unknown type " + std::to_string(type) + " of element at byte " + std::to_string(pos - 1));
+    }
+
+    return nb_elements;
+}
+
+std::shared_ptr<CLEC> binary_to_clec(char* pack)
+{
+    if(pack == nullptr)
+        throw std::invalid_argument("binary_to_clec(): the compiled LEC expression is null");
+
+    // NOTE: the header is read with memcpy because pack may not be aligned for CLEC_6_68
+    //       [ tot_lg | exec_lg | nb_names | dupendo | pad | lnames[0] ... lnames[nb_names-1] | exec bytecode (exec_lg bytes) ]
+    long tot_lg;
+    long exec_lg;
+    short nb_names;
+    char dupendo;
+    memcpy(&tot_lg, pack + offsetof(CLEC_6_68, tot_lg), sizeof(long));
+    memcpy(&exec_lg, pack + offsetof(CLEC_6_68, exec_lg), sizeof(long));
+    memcpy(&nb_names, pack + offsetof(CLEC_6_68, nb_names), sizeof(short));
+    memcpy(&dupendo, pack + offsetof(CLEC_6_68, dupendo), sizeof(char));
+
+    // same formula as in CLEC::to_binary()
+    long expected_tot_lg = (long) sizeof(CLEC_6_68) + (nb_names - 1) * (long) sizeof(LNAME) + exec_lg;
+    if(nb_names < 0 || exec_lg <= 0 || tot_lg != expected_tot_lg)
+    {
+        std::string error_msg = "binary_to_clec(): invalid compiled LEC expression: total length ";
+        error_msg += std::to_string(tot_lg) + ", length of the executable expression " + std::to_string(exec_lg);
+        error_msg += ", number of names " + std::to_string(nb_names);
+        throw std::runtime_error(error_msg);
+    }
+
+    std::shared_ptr<CLEC> clec(new CLEC());
+    clec->duplicated_endo = dupendo != 0;
+
+    // names of the scalars and variables
+    clec->v_names.reserve(nb_names);
+    for(int i = 0; i < nb_names; i++)
+    {
+        const char* name = pack + offsetof(CLEC_6_68, lnames) + i * sizeof(LNAME) + offsetof(LNAME, name);
+        clec->v_names.push_back(std::string(name, strnlen(name, sizeof(LNAME::name))));
+    }
+
+    // executable expression
+    const unsigned char* exec = (const unsigned char*) pack + tot_lg - exec_lg;
+    binary_to_atomic_lecs(exec, 0, (int) exec_lg, clec->v_names, clec->v_expression);
+
+    // names of the scalars and of the variables in order of appearance
+    // NOTE: v_names contains the names in order of first appearance
+    //       (see add_coef_or_var_name() and SLEC::merge_names())
+    std::set<std::string> coeff_names;
+    std::set<std::string> var_names;
+    for(const ATOMIC_LEC& al : clec->v_expression)
+    {
+        if(std::holds_alternative<LEC_COEF>(al))
+            coeff_names.insert(std::get<LEC_COEF>(al).name);
+        else if(std::holds_alternative<LEC_VAR>(al))
+            var_names.insert(std::get<LEC_VAR>(al).name);
+    }
+    for(const std::string& name : clec->v_names)
+    {
+        if(coeff_names.contains(name))
+            clec->v_coeff_names.push_back(name);
+        if(var_names.contains(name))
+            clec->v_var_names.push_back(name);
+    }
+
+    return clec;
 }
 
 

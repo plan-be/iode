@@ -98,6 +98,12 @@ Fixed Bugs
   IODE (objects versions 1 and 2) also leaked 2 blocks per object, and each equation and
   identity was compiled twice when loading them. See :issue:`1380`.
 
+- IODE REPORT + PYTHON: fixed the backward compatibility with IODE 6.68 of the binary files
+  of *Equations* and *Identities* containing a multi-time function (``corr``, ``covar``,
+  ``covar0``, ``var``, ``stddev``, ``index``, ``acf``, ``interpol``, ``app``, ``hp``, ``dapp``,
+  ``hpstd``): the length of each argument of the function was not saved in the compiled
+  form of the LEC expression, as IODE 6.68 expects.
+
 
 Miscellaneous 
 -------------
