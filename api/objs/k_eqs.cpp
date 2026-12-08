@@ -298,14 +298,9 @@ bool Equation::to_binary(char** pack) const
 
 std::shared_ptr<Equation> binary_to_eqs(char* pack, const std::string& name)
 {
-    size_t len;
-
     std::string endo(name);
 
-    len = (size_t) P_get_len(pack, 0);
-    char* c_lec = new char[len];
-    strncpy(c_lec, (char*) P_get_ptr(pack, 0), len);
-    std::string lec(c_lec);
+    std::string lec = P_get_string(pack, 0);
 
     char char_method = *(char*)(P_get_ptr(pack, 3));
     int i_method = (int) char_method;
@@ -313,20 +308,9 @@ std::shared_ptr<Equation> binary_to_eqs(char* pack, const std::string& name)
     if(i_method >= 0 && i_method < IODE_NB_EQ_METHODS)
         method = (IodeEquationMethod) i_method;
 
-    len = P_get_len(pack, 5);
-    char* c_cmt = new char[len];
-    strncpy(c_cmt, (char*) P_get_ptr(pack, 5), len);
-    std::string comment(c_cmt);
-
-    len = P_get_len(pack, 6);
-    char* c_block = new char[len];
-    strncpy(c_block, (char*) P_get_ptr(pack, 6), len);
-    std::string block(c_block);
-
-    len = P_get_len(pack, 7);
-    char* c_instr = new char[len];
-    strncpy(c_instr, (char*) P_get_ptr(pack, 7), len);
-    std::string instruments(c_instr);
+    std::string comment = P_get_string(pack, 5);
+    std::string block = P_get_string(pack, 6);
+    std::string instruments = P_get_string(pack, 7);
 
     Sample* smpl = nullptr;
     char* c_smpl = (char*) P_get_ptr(pack, 4);
