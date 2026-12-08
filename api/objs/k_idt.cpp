@@ -150,7 +150,7 @@ bool KDBIdentities::binary_to_obj(const std::string& name, char* pack)
 {
     std::string lec = P_get_string(pack, 0);
     // compiled form of the identity saved in the file: read instead of recompiling lec
-    // (null if it cannot be used, e.g. files written by IODE 7.0.5 to 7.0.10: lec is then compiled)
+    // (null if it cannot be used, e.g. files written by IODE 7.0.6 to 7.0.10: lec is then compiled)
     std::shared_ptr<CLEC> clec = read_saved_clec((char*) P_get_ptr(pack, 1),
                                                  (long) P_get_len(pack, 1), lec);
     std::shared_ptr<Identity> idt_ptr = std::make_shared<Identity>(lec, clec);

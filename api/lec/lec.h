@@ -555,7 +555,7 @@ inline std::shared_ptr<CLEC> binary_to_clec(char* pack)
  *
  * Returns nullptr when the saved compiled form cannot be used. The caller must then
  * compile the LEC text. That is the case when it is:
- *   - empty: files written by IODE 7.0.5 to 7.0.10
+ *   - empty: files written by IODE 7.0.6 to 7.0.10
  *   - inconsistent (see binary_to_clec()), e.g. written on a platform where long has
  *     another size (Windows <-> Linux)
  *   - an expression containing a multi-time function (corr, covar, var, hp...): IODE 7.0.11
