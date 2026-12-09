@@ -22,6 +22,11 @@ Improvements
   Eigen3 (600 files, ~10 MB, installed in `<env>/include/eigen3`). The source distribution
   no longer contains old wheels and debug files. Closes :issue:`1355`.
 
+- C++ API: compiling LEC expressions is faster: the keywords of the LEC language are sorted
+  once and shared, instead of being copied and sorted again for each compiled expression.
+  This speeds up the loading of binary files of equations (.eqs) and identities (.idt) when
+  their LEC texts must be compiled. See :issue:`1380`.
+
 - IODE REPORT + PYTHON: loading binary files of equations (.eqs) and identities (.idt) is
   faster: as in IODE 7.0.4, the compiled form of the LEC expressions saved in the file is
   read instead of compiling each LEC text again. The LEC texts are still compiled for the
