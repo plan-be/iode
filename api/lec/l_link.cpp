@@ -203,7 +203,7 @@ void CLEC::link_sample(KDBVariablesPtr dbv, const int start, const int length)
         {
             LEC_MTFN& al_mtfn = std::get<LEC_MTFN>(al);
             // recursive call to link_sample()
-            for(const int& mtfn_length : al_mtfn.v_length_expr)
+            for(const int mtfn_length : al_mtfn.lengths_expr())
             {
                 this->link_sample(dbv, expr_pos, mtfn_length);
                 expr_pos += mtfn_length;
