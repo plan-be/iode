@@ -424,7 +424,8 @@ int CLEC::time_expr(TOKEN& token)
             continue;
         
         // applies time expression
-        lvar.per = token.period;
+        // NOTE: throws std::out_of_range if the year or the step does not fit in a short (see CompactPeriod)
+        lvar.per = CompactPeriod(token.period);
     }
 
     return 0;
