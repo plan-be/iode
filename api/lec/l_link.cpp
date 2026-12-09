@@ -80,19 +80,49 @@ int CLEC::link_names(KDBVariablesPtr dbv, KDBScalarsPtr dbs)
         map_coeffs[name] = scl_ptr;
     }
 
+    // the name of a coefficient or variable is v_names[pos_in_clec_names] (not stored in the element)
+    // -> returns an empty string (and sets L_errno) if the position is out of range
+    auto name_of = [this](const short pos) -> std::string
+    {
+        if(pos < 0 || pos >= (short) this->v_names.size())
+        {
+            std::string msg = "linking LEC failed: position " + std::to_string(pos) + " of a scalar ";
+            msg += "or variable name out of range (" + std::to_string(this->v_names.size()) + " names)";
+            error_manager.append_error(msg);
+            L_errno = L_LINK_ERR;
+            return "";
+        }
+        return this->v_names[pos];
+    };
+
+    auto warn_missing = [](const std::string& kind, const std::string& name)
+    {
+        std::string msg = "Missing value for the " + kind + " '" + name + "'\n";
+        msg += "Missing or failed linkage of LEC expression";
+        kwarning(msg);
+    };
+
     for(ATOMIC_LEC& al : this->v_expression)
     {
         if(std::holds_alternative<LEC_COEF>(al))
         {
             LEC_COEF& al_coef = std::get<LEC_COEF>(al);
-            name = al_coef.name;
+            name = name_of(al_coef.pos_in_clec_names);
+            if(name.empty())
+                return L_errno;
             al_coef.link(map_coeffs[name]);
+            if(!al_coef.is_linked())
+                warn_missing("coefficient", name);
         }
         else if(std::holds_alternative<LEC_VAR>(al))
         {
             LEC_VAR& al_var = std::get<LEC_VAR>(al);
-            name = al_var.name;
+            name = name_of(al_var.pos_in_clec_names);
+            if(name.empty())
+                return L_errno;
             al_var.link(map_vars[name]);
+            if(!al_var.is_linked())
+                warn_missing("Variable", name);
         }
     }
 

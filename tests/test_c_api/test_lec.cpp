@@ -5,7 +5,7 @@
 
 // Serializes clec in the binary format of IODE 6.68 and checks that:
 //  - the table of names contains expected_names
-//  - the attribute pos of each coefficient and variable in the executable bytecode
+//  - the attribute pos_in_clec_names of each coefficient and variable in the executable bytecode
 //    is the position of its name in that table
 static void check_clec_names_positions(const CLEC& clec, const std::vector<std::string>& expected_names)
 {
@@ -28,18 +28,24 @@ static void check_clec_names_positions(const CLEC& clec, const std::vector<std::
         if(std::holds_alternative<LEC_OTHER>(al) && std::get<LEC_OTHER>(al).type == L_EOE)
             break;
 
-        std::string name;
+        // the name of a coefficient or variable is not stored in the element:
+        // it is clec.v_names[pos_in_clec_names]
+        short al_pos = -1;
         if(std::holds_alternative<LEC_COEF>(al))
-            name = std::get<LEC_COEF>(al).name;
+            al_pos = std::get<LEC_COEF>(al).pos_in_clec_names;
         else if(std::holds_alternative<LEC_VAR>(al))
-            name = std::get<LEC_VAR>(al).name;
+            al_pos = std::get<LEC_VAR>(al).pos_in_clec_names;
 
-        if(!name.empty())
+        if(al_pos >= 0)
         {
-            // 1 byte for the type, then CVAR (pos is the first member)
+            ASSERT_LT(al_pos, (short) clec.v_names.size());
+            std::string name = clec.v_names[al_pos];
+
+            // 1 byte for the type, then CVAR (pos_in_clec_names is the first member)
             EXPECT_EQ((int) exec[offset], atomic_lec_type(al));
             short pos;
             memcpy(&pos, exec + offset + 1, sizeof(short));
+            EXPECT_EQ(pos, al_pos);
             EXPECT_GE(pos, 0);
             EXPECT_LT(pos, bin->nb_names);
             if(pos >= 0 && pos < bin->nb_names)

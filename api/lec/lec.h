@@ -55,17 +55,23 @@ struct CLEC: public AbstractCLEC
     // when editing a computed table cell (only the first variable is updated).
     std::vector<std::string> v_coeff_names;
     std::vector<std::string> v_var_names;
-    // for backward compatibility with IODE version < 7
+    // Names of the scalars and variables in order of first appearance (same table as in the
+    // binary format of IODE 6.68). The name of a coefficient (LEC_COEF) or of a variable (LEC_VAR)
+    // of v_expression is v_names[pos_in_clec_names]: the names are not stored in the elements 
+    // (see issue #1381)
     std::vector<std::string> v_names;
-    
+
 private:
     /**
-     * Adds a series or scalar name to its corresponding vector (if not already present).
-     * 
+     * Adds a series or scalar name to its corresponding vector v_coeff_names or v_var_names
+     * and to v_names (if not already present).
+     *
      * @param [in]     name     std::string   VAR or Scalar name
      * @param [in]     is_coef  bool          true if name is a scalar name, false if it is a variable name
+     * @return                  short         position of name in v_names (attribute pos_in_clec_names of
+     *                                        the LEC_COEF or LEC_VAR element)
      */
-    void add_coef_or_var_name(const std::string& name, const bool is_coef);
+    short add_coef_or_var_name(const std::string& name, const bool is_coef);
 
     /**
      * First step of linking CLEC to KDBs: each variable and scalar name is searched in the KDB's
@@ -215,15 +221,6 @@ private:
     // WARNING: to be run AFTER parse() in order to fill v_expression and the name vectors first
     void reorder_expression();
 
-    /**
-     * Sets the attribute pos of each coefficient (LEC_COEF) and variable (LEC_VAR) of v_expression
-     * to the position of its name in v_names (needed to save a CLEC in the binary format of IODE 6.68).
-     * A name missing from v_names is appended to it.
-     *
-     * WARNING: to be run AFTER the vectors v_expression and v_names have been filled.
-     */
-    void set_names_positions();
-
     // empty CLEC, filled by binary_to_clec()
     CLEC() : AbstractCLEC() {}
 
@@ -274,6 +271,11 @@ public:
             return false;
 
         if(this->v_expression.size() != other.v_expression.size())
+            return false;
+
+        // the coefficients and variables of v_expression only contain the position of their
+        // name in v_names -> the tables of names must be the same to compare the elements
+        if(this->v_names != other.v_names)
             return false;
 
         for(size_t i = 0; i < this->v_expression.size(); ++i)
@@ -417,6 +419,21 @@ struct SLEC
 
 private:
     /**
+     * Gives left_clec and right_clec the same table of names v_names: the names of the LHS,
+     * then the names of the RHS not already present (as IODE 6.68, which compiled both sides
+     * with a single table of names). The attribute pos_in_clec_names of the coefficients and variables of
+     * right_clec is translated to that table.
+     *
+     * NOTE: the elements of v_expression only contain the position of their name in v_names
+     *       (see CVAR::pos_in_clec_names). split_expr(), append_member() and prepend_member() move elements
+     *       between left_clec, right_clec and the CLEC of the equation: their positions remain
+     *       valid because all these CLECs use the same table of names.
+     *
+     * WARNING: to be run once, after both sides have been compiled.
+     */
+    void share_names_between_sides();
+
+    /**
      * Splits an equation side expression if it contains the endogenous variable in a non-trivial way.
      * 
      * @return                  bool    false if nothing to split, true if split or error occurred
@@ -496,10 +513,14 @@ public:
     int invert_equation(bool& duplicated_endo, CLEC& clec);
 
     /**
-     * @brief Moves the objects' names (variables and scalars) to the clec attribute of 
+     * @brief Moves the objects' names (variables and scalars) to the clec attribute of
      *        an equation.
-     * 
-     * @param clec 
+     *
+     * NOTE: clec.v_names is the table of names shared by both sides (see
+     *       share_names_between_sides()): the attribute pos_in_clec_names of the coefficients and
+     *       variables copied from the sides to clec.v_expression remains valid.
+     *
+     * @param clec
      */
     void merge_names(CLEC& clec);
 };
@@ -536,7 +557,7 @@ inline bool is_atomic_lec_executable(const ATOMIC_LEC& al)
  *     inverted equation) is added to v_coeff_names if it is a valid scalar name, to
  *     v_var_names otherwise (same rule as the LEC tokenizer)
  *   - smpl_ptr is null: the CLEC must be linked (link()) before being executed
- *   - the attribute pos of the LEC_PERIOD elements is not restored (it is set by link())
+ *   - the attribute pos_in_sample of the LEC_PERIOD elements is not restored (it is set by link())
  *
  * @param [in] pack     char*                   pointer to the binary form of the CLEC, i.e.
  *                                              the pack element written by CLEC::to_binary()

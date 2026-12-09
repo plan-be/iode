@@ -219,14 +219,14 @@ protected:
 struct LEC_ABSTRACT_EXECUTABLE: public LEC_ABSTRACT
 {
     int nb_args;            // number of arguments of the function
-    int pos;                // position of the function in the corresponding table (L_FN, L_TFN or L_MTFN)
+    int funct_pos;          // position of the function in the corresponding table (L_FN, L_TFN or L_MTFN)
 #if DEBUG
     std::string fn_name;    // name of the function (for debugging purposes)
 #endif
 
 protected:
     LEC_ABSTRACT_EXECUTABLE(const int type, const int nb_args) 
-        : LEC_ABSTRACT(type, true), nb_args(nb_args), pos(-1) {}
+        : LEC_ABSTRACT(type, true), nb_args(nb_args), funct_pos(-1) {}
 };
 
 struct LEC_OTHER: public LEC_ABSTRACT

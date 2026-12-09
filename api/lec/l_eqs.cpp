@@ -47,11 +47,61 @@ int SLEC::count_endo(const EQ_HAND_SIDE mbr)
         if(al_var.type != L_VAR || al_var.per.step != 0 || al_var.lag != 0)
             continue;
 
-        if(al_var.name == endo)
+        // invalid position in v_names
+        if(al_var.pos_in_clec_names < 0 || al_var.pos_in_clec_names >= (short) clec_ptr->v_names.size())
+            continue;
+
+        // NOTE: both sides share the same table of names (see share_names_between_sides())
+        const std::string& name = clec_ptr->v_names[al_var.pos_in_clec_names];
+        if(name == endo)
             count++;
     }
 
     return count;
+}
+
+void SLEC::share_names_between_sides()
+{
+    if(!left_clec || !right_clec)
+        return;
+
+    // table of names: names of the LHS, then the names of the RHS not already present
+    // (same order as merge_names() and as IODE 6.68)
+    std::vector<std::string> v_names = left_clec->v_names;
+    // new position of each name of the RHS in the shared table
+    std::vector<short> right_to_shared(right_clec->v_names.size());
+    for(size_t i = 0; i < right_clec->v_names.size(); i++)
+    {
+        const std::string& name = right_clec->v_names[i];
+        auto it = std::find(v_names.begin(), v_names.end(), name);
+        if(it == v_names.end())
+        {
+            v_names.push_back(name);
+            it = v_names.end() - 1;
+        }
+        right_to_shared[i] = (short) (it - v_names.begin());
+    }
+
+    // the positions of the names of the LHS do not change (they come first)
+    // -> only the positions in the RHS must be translated
+    auto translate = [&right_to_shared](short& pos)
+    {
+        if(pos < 0 || pos >= (short) right_to_shared.size())
+            throw std::runtime_error("SLEC: position " + std::to_string(pos) + " of a scalar or " +
+                "variable name out of range in the right member of the equation");
+        pos = right_to_shared[pos];
+    };
+    
+    for(ATOMIC_LEC& al : right_clec->v_expression)
+    {
+        if(std::holds_alternative<LEC_COEF>(al))
+            translate(std::get<LEC_COEF>(al).pos_in_clec_names);
+        else if(std::holds_alternative<LEC_VAR>(al))
+            translate(std::get<LEC_VAR>(al).pos_in_clec_names);
+    }
+
+    left_clec->v_names = v_names;
+    right_clec->v_names = std::move(v_names);
 }
 
 /**
@@ -195,10 +245,14 @@ SLEC::SLEC(const std::string& lec, const std::string& endo)
     
     // Compiles the right member
     right_clec = std::make_shared<CLEC>(rhs_lec, true);
-    if(!right_clec) 
+    if(!right_clec)
         return;
     // drop the last element (L_EOE)
     right_clec->v_expression.pop_back();
+
+    // the elements of both members will be mixed (split_expr(), append_member()...)
+    // -> they must refer to the same table of names
+    share_names_between_sides();
 }
 
 

@@ -13,25 +13,18 @@ public:
 std::vector<LSTACK> L_OPS;      // Stack of operators and functions
 
 
-void CLEC::add_coef_or_var_name(const std::string& name, const bool is_coef)
+short CLEC::add_coef_or_var_name(const std::string& name, const bool is_coef)
 {
-    if(is_coef)
-    {
-        for(const auto& coeff_name : v_coeff_names)
-            if(coeff_name == name)
-                return;
-        v_coeff_names.push_back(name);
-    }
-    else
-    {
-        for(const auto& var_name : v_var_names)
-            if(var_name == name)
-                return;
-        v_var_names.push_back(name);
-    }
+    std::vector<std::string>& v_type_names = is_coef ? v_coeff_names : v_var_names;
+    if(std::find(v_type_names.begin(), v_type_names.end(), name) == v_type_names.end())
+        v_type_names.push_back(name);
 
-    // for compatibility with IODE version < 7
+    // position of name in v_names (table of names of IODE 6.68)
+    auto it = std::find(v_names.begin(), v_names.end(), name);
+    if(it != v_names.end())
+        return (short) (it - v_names.begin());
     v_names.push_back(name);
+    return (short) (v_names.size() - 1);
 }
 
 int CLEC::save_var(TOKEN& token)
@@ -59,10 +52,9 @@ int CLEC::save_var(TOKEN& token)
         }
         case L_COEF:         // coefficient
         {
-            // NOTE: the name string is only built for coefficients and variables
-            std::string name(token.name);
-            add_coef_or_var_name(name, true);
-            this->v_expression.emplace_back(std::in_place_type<LEC_COEF>, std::move(name));
+            // NOTE: the name is stored in v_names, the element only keeps its position
+            short pos = add_coef_or_var_name(std::string(token.name), true);
+            this->v_expression.emplace_back(std::in_place_type<LEC_COEF>, pos);
             break;
         }
         default :
@@ -77,9 +69,9 @@ int CLEC::save_var(TOKEN& token)
             // IODE Variable
             if(type == L_VAR || type == L_VART)
             {
-                std::string name(token.name);
-                add_coef_or_var_name(name, false);
-                this->v_expression.emplace_back(std::in_place_type<LEC_VAR>, type, std::move(name), 0, Period());
+                // NOTE: the name is stored in v_names, the element only keeps its position
+                short pos = add_coef_or_var_name(std::string(token.name), false);
+                this->v_expression.emplace_back(std::in_place_type<LEC_VAR>, type, pos, (short) 0, Period());
                 break;
             }
 

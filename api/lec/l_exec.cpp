@@ -90,6 +90,17 @@ double CLEC::execute_sub_expression(const int start, const int length, const int
         return (double) IODE_NAN;
     }
     
+    // warning for a coefficient or variable not linked (error case only): the name of
+    // the element is v_names[pos] (the names are not stored in the elements)
+    auto warn_not_linked = [this](const std::string& kind, const short pos)
+    {
+        std::string name = (pos >= 0 && pos < (short) this->v_names.size()) ?
+                           this->v_names[pos] : "#" + std::to_string(pos);
+        std::string msg = "Missing value for the " + kind + " '" + name + "'\n";
+        msg += "Missing or failed linkage of LEC expression";
+        kwarning(msg);
+    };
+
     double value;
     LECStack stack;
     bool handled;
@@ -122,7 +133,13 @@ double CLEC::execute_sub_expression(const int start, const int length, const int
             else if(std::holds_alternative<LEC_COEF>(al))
             {
                 const LEC_COEF& al_coef = std::get<LEC_COEF>(al);
-                value = al_coef.get_value(); 
+                if(al_coef.is_linked())
+                    value = al_coef.get_value();
+                else
+                {
+                    warn_not_linked("coefficient", al_coef.pos_in_clec_names);
+                    value = IODE_NAN;
+                }
             }
             else if(std::holds_alternative<LEC_PERIOD>(al))
             {
@@ -137,7 +154,13 @@ double CLEC::execute_sub_expression(const int start, const int length, const int
                     kwarning("LEC: No attached sample");
                     return IODE_NAN;
                 }
-                value = al_var.get_value(t);
+                if(al_var.is_linked())
+                    value = al_var.get_value(t);
+                else
+                {
+                    warn_not_linked("Variable", al_var.pos_in_clec_names);
+                    value = IODE_NAN;
+                }
             }
             else
                 handled = false;
