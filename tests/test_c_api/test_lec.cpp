@@ -271,7 +271,7 @@ static void check_binary_to_clec(const CLEC& clec)
             EXPECT_EQ(mtfn.type, mtfn_expected.type);
             EXPECT_EQ(mtfn.nb_args, mtfn_expected.nb_args);
             EXPECT_EQ(mtfn.nv_args, mtfn_expected.nv_args);
-            EXPECT_EQ(mtfn.v_binary_length_args, mtfn_expected.v_binary_length_args);
+            EXPECT_TRUE(std::ranges::equal(mtfn.binary_lengths_args(), mtfn_expected.binary_lengths_args()));
         }
         else if(std::holds_alternative<LEC_FN>(al))
         {

@@ -164,11 +164,9 @@ void CLEC::reorder_expression()
             LEC_MTFN& al_mtfn = std::get<LEC_MTFN>(al);
 
             int nv_args = L_MIN_MTARGS[al_mtfn.funct_pos()];
-            al_mtfn.nv_args = nv_args;
-            al_mtfn.v_length_expr.clear();
-            al_mtfn.v_length_expr.reserve(nv_args);
-            al_mtfn.v_binary_length_args.clear();
-            al_mtfn.v_binary_length_args.reserve(nv_args);
+            al_mtfn.nv_args = (short) nv_args;
+            al_mtfn.v_length_expr.fill(0);
+            al_mtfn.v_binary_length_args.fill(-1);
 
             short arg_binary_length;
 
@@ -177,9 +175,10 @@ void CLEC::reorder_expression()
             // NOTE: - 2 because the last element of v_expression is always (should be) 
             //       of type L_EOE (End Of Expression)
             int args_end = (int) this->v_expression.size() - 2;
-            for(int j = 0; j < nv_args; j++) 
+            // NOTE: the arguments are processed in reverse order (from the last one)
+            for(int j = nv_args - 1; j >= 0; j--)
             {
-                // compute the start and end positions of the nth sub-expression of the function 
+                // compute the start and end positions of the nth sub-expression of the function  
                 args_start = find_sub_expr_start(this->v_expression, args_end);
                 if(args_start < 0 || args_end < args_start) 
                 {
@@ -188,15 +187,12 @@ void CLEC::reorder_expression()
                     throw std::runtime_error(error_msg);
                 }
                 int length_expr = args_end - args_start + 1;
-                al_mtfn.v_length_expr.push_back(length_expr);
+                al_mtfn.v_length_expr[j] = length_expr;
                 arg_binary_length = this->calculate_binary_length(expr, args_start, args_end + 1);
-                al_mtfn.v_binary_length_args.push_back(arg_binary_length);
+                al_mtfn.v_binary_length_args[j] = arg_binary_length;
 
                 args_end = args_start - 1;
             }
-            // NOTE: the arguments have been processed in reverse order
-            std::reverse(al_mtfn.v_length_expr.begin(), al_mtfn.v_length_expr.end());
-            std::reverse(al_mtfn.v_binary_length_args.begin(), al_mtfn.v_binary_length_args.end());
 
             // insert current LEC_MTFN element before its arguments in the vector
             this->v_expression.pop_back();
@@ -275,7 +271,7 @@ bool CLEC::to_binary(char** pack) const
         {
             const LEC_MTFN& al_mtfn = std::get<LEC_MTFN>(al);
             int arg_start = pos_expr + 1;
-            for(size_t j = 0; j < al_mtfn.v_length_expr.size(); j++)
+            for(int j = 0; j < al_mtfn.nv_args; j++)
             {
                 args_lengths[arg_start].push_back(al_mtfn.v_binary_length_args[j]);
                 arg_start += al_mtfn.v_length_expr[j];
@@ -508,8 +504,10 @@ static int binary_to_atomic_lecs(const unsigned char* exec, const int from, cons
             // the arguments follow the function in v_expression
             size_t index = v_expression.size();
             v_expression.push_back(LEC_MTFN(type, nb_args, nv_args));
-            std::vector<int> v_length_expr;
-            std::vector<short> v_binary_length_args;
+            // NOTE: v_expression may be reallocated by the recursive calls below: the lengths
+            //       are stored in the element after reading the arguments
+            std::array<int, LEC_MTFN_MAX_NV_ARGS> v_length_expr;
+            std::array<short, LEC_MTFN_MAX_NV_ARGS> v_binary_length_args;
             for(int j = 0; j < nv_args; j++)
             {
                 short arg_len = read_short();
@@ -519,16 +517,19 @@ static int binary_to_atomic_lecs(const unsigned char* exec, const int from, cons
                 int length_expr = binary_to_atomic_lecs(exec, pos, pos + arg_len, names, v_expression);
                 pos += arg_len;
                 nb_elements += length_expr;
-                v_length_expr.push_back(length_expr);
-                v_binary_length_args.push_back(arg_len);
+                v_length_expr[j] = length_expr;
+                v_binary_length_args[j] = arg_len;
             }
             if(pos != end_args)
                 throw_error("the lengths of the arguments of the function '" + fn_name +
                             "' do not match their total length");
 
             LEC_MTFN& al_mtfn = std::get<LEC_MTFN>(v_expression[index]);
-            al_mtfn.v_length_expr = v_length_expr;
-            al_mtfn.v_binary_length_args = v_binary_length_args;
+            for(int j = 0; j < nv_args; j++)
+            {
+                al_mtfn.v_length_expr[j] = v_length_expr[j];
+                al_mtfn.v_binary_length_args[j] = v_binary_length_args[j];
+            }
             continue;
         }
 
