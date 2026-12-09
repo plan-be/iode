@@ -2,6 +2,7 @@
 #include "api/iode_scr4.h"
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include "api/utils/tokenizer.h"
@@ -170,17 +171,19 @@ public:
 //       std::visit / std::get on ATOMIC_LEC, i.e. with their concrete type: each sub-class
 //       must define its own get_binary_length() and, if needed, append_to_buffer().
 //       Never delete or copy an element through a pointer or a reference to a base class.
+//
+//       Each sub-class (LEC_ABSTRACT_VALUE, LEC_ABSTRACT_EXECUTABLE and LEC_OTHER) defines
+//       a static constexpr bool is_executable: it depends only on the class, not on the instance.
 struct LEC_ABSTRACT
 {
-    int type;                       // type of the atomic lec (L_VAR, L_COEF, L_PERIOD, etc.)
-    bool is_executable;
+    uint8_t type;                   // type of the atomic lec (L_VAR, L_COEF, L_PERIOD, etc.)
+                                    // NOTE: saved on 1 byte in the binary form (all types < 256)
 #if DEBUG
     std::string representation;     // string representation of the atomic lec (for debugging purposes)
 #endif
 
 protected:
-    LEC_ABSTRACT(const int type, const bool is_executable)
-        : type(type), is_executable(is_executable) {}
+    LEC_ABSTRACT(const int type) : type((uint8_t) type) {}
 
     LEC_ABSTRACT(const LEC_ABSTRACT& other) = default;
     LEC_ABSTRACT(LEC_ABSTRACT&& other) noexcept = default;
@@ -212,12 +215,16 @@ public:
 
 struct LEC_ABSTRACT_VALUE: public LEC_ABSTRACT
 {
+    static constexpr bool is_executable = false;
+
 protected:
-    LEC_ABSTRACT_VALUE(const int type) : LEC_ABSTRACT(type, false) {}
+    LEC_ABSTRACT_VALUE(const int type) : LEC_ABSTRACT(type) {}
 };
 
 struct LEC_ABSTRACT_EXECUTABLE: public LEC_ABSTRACT
 {
+    static constexpr bool is_executable = true;
+
     int nb_args;            // number of arguments of the function
     int funct_pos;          // position of the function in the corresponding table (L_FN, L_TFN or L_MTFN)
 #if DEBUG
@@ -226,13 +233,15 @@ struct LEC_ABSTRACT_EXECUTABLE: public LEC_ABSTRACT
 
 protected:
     LEC_ABSTRACT_EXECUTABLE(const int type, const int nb_args) 
-        : LEC_ABSTRACT(type, true), nb_args(nb_args), funct_pos(-1) {}
+        : LEC_ABSTRACT(type), nb_args(nb_args), funct_pos(-1) {}
 };
 
 struct LEC_OTHER: public LEC_ABSTRACT
 {
+    static constexpr bool is_executable = false;
+
 public:
-    LEC_OTHER(const int type) : LEC_ABSTRACT(type, false)
+    LEC_OTHER(const int type) : LEC_ABSTRACT(type)
     {
         switch(type)
         {
