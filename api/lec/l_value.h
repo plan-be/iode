@@ -17,18 +17,22 @@ struct CVAR
     
 	short ref = 0;
 
-	short pad = 0;
+    // NOTE: the binary form (IODE 6.68) contains a 4th short (pad) before the period.
+    //       It is never used: it is not stored here and 0 is written in its place
 
     // period of the variable (if any)
     Period per;
 
-    short get_binary_length() const
-    {
-        return sizeof(CVAR);
-    }
+    // length in bytes of a CVAR in the binary form: pos_in_clec_names, lag, ref, pad (4 short)
+    // and per (Period). Equal to sizeof(CVAR) in IODE 6.68 (and in the IODE versions before
+    // the removal of pad)
+    static constexpr short BINARY_LENGTH = (short) (4 * sizeof(short) + sizeof(Period));
 
-    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
+    // writes an element (scalar or variable) in the binary format of a CVAR
+    static void append_to_buffer(unsigned char* buffer, int& pos_buffer, const short pos_in_clec_names,
+                                 const short lag, const short ref, const Period& per)
     {
+        const short pad = 0;
         memcpy(buffer + pos_buffer, &pos_in_clec_names, sizeof(short));
         pos_buffer += sizeof(short);
         memcpy(buffer + pos_buffer, &lag, sizeof(short));
@@ -39,6 +43,16 @@ struct CVAR
         pos_buffer += sizeof(short);
         memcpy(buffer + pos_buffer, &per, sizeof(Period));
         pos_buffer += sizeof(Period);
+    }
+
+    short get_binary_length() const
+    {
+        return BINARY_LENGTH;
+    }
+
+    void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
+    {
+        append_to_buffer(buffer, pos_buffer, pos_in_clec_names, lag, ref, per);
     }
 };
 
@@ -120,16 +134,25 @@ public:
 };
 
 // Coefficient (IODE Scalar). Its name is CLEC::v_names[pos_in_clec_names] (see CVAR::pos_in_clec_names).
-class LEC_COEF: public LEC_ABSTRACT_VALUE, public CVAR
+//
+// NOTE: does not inherit from CVAR to save memory (see issue #1381): the lag, the ref and the
+//       period of a CVAR are meaningless for a scalar. The binary form is still a full CVAR,
+//       with lag = 0, ref = 0 and a default Period
+class LEC_COEF: public LEC_ABSTRACT_VALUE
 {
+public:
+    // position of the name of the coefficient in CLEC::v_names
+    // NOTE: declared before scl_ptr so that it fits in the padding after the type (24 bytes)
+    short pos_in_clec_names = 0;
+
+private:
     std::shared_ptr<Scalar> scl_ptr;
 
 public:
     // pos_in_clec_names: position of the name of the coefficient in CLEC::v_names
     LEC_COEF(const short pos_in_clec_names)
-        : LEC_ABSTRACT_VALUE(L_COEF)
+        : LEC_ABSTRACT_VALUE(L_COEF), pos_in_clec_names(pos_in_clec_names)
     {
-        this->pos_in_clec_names = pos_in_clec_names;
 #if DEBUG
         representation = "coef #" + std::to_string(pos_in_clec_names);
 #endif
@@ -176,13 +199,13 @@ public:
     short get_binary_length() const
     {
         // 1 byte for the type
-        return 1 + CVAR::get_binary_length();
+        return 1 + CVAR::BINARY_LENGTH;
     }
 
     void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
         LEC_ABSTRACT::append_to_buffer(buffer, pos_buffer);
-        CVAR::append_to_buffer(buffer, pos_buffer);
+        CVAR::append_to_buffer(buffer, pos_buffer, pos_in_clec_names, 0, 0, Period());
     }
 };
 

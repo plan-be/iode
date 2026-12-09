@@ -410,7 +410,7 @@ TEST_F(LecTest, CLEC_BinaryToClec)
     // [L_CORR | nb_args | nvargs | total length | length A | L_VAR A | length B | L_VAR B]
     short len_A;
     memcpy(&len_A, exec + 5, sizeof(short));
-    EXPECT_EQ(len_A, (short) (1 + sizeof(CVAR)));
+    EXPECT_EQ(len_A, (short) (1 + CVAR::BINARY_LENGTH));
     std::vector<char> no_lengths(exec, exec + 5);
     no_lengths.insert(no_lengths.end(), exec + 7, exec + 7 + len_A);
     no_lengths.insert(no_lengths.end(), exec + 9 + len_A, exec + exec_lg);

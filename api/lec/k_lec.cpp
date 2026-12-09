@@ -386,7 +386,7 @@ static int binary_to_atomic_lecs(const unsigned char* exec, const int from, cons
             cvar.pos_in_clec_names = read_short();
             cvar.lag = read_short();
             cvar.ref = read_short();
-            cvar.pad = read_short();
+            read_short();       // pad: unused (see CVAR)
             read_bytes(&cvar.per, sizeof(Period));
             // NOTE: the element only keeps the position of its name in names (CLEC::v_names)
             if(cvar.pos_in_clec_names < 0 || cvar.pos_in_clec_names >= (short) names.size())
@@ -395,9 +395,8 @@ static int binary_to_atomic_lecs(const unsigned char* exec, const int from, cons
 
             if(type == L_COEF)
             {
-                LEC_COEF al_coef(cvar.pos_in_clec_names);
-                static_cast<CVAR&>(al_coef) = cvar;
-                v_expression.push_back(std::move(al_coef));
+                // NOTE: lag, ref and per are meaningless for a scalar (see LEC_COEF)
+                v_expression.push_back(LEC_COEF(cvar.pos_in_clec_names));
             }
             else
             {
