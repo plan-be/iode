@@ -383,7 +383,17 @@ static int binary_to_atomic_lecs(const unsigned char* exec, const int from, cons
             cvar.lag = read_short();
             cvar.ref = read_short();
             read_short();       // pad: unused (see CVAR)
-            read_bytes(&cvar.per, sizeof(Period));
+            Period per;
+            read_bytes(&per, sizeof(Period));
+            // NOTE: the period of a variable is stored in compact form in the element (see CompactPeriod).
+            //       The period of a scalar is ignored (see LEC_COEF)
+            if(type != L_COEF)
+            {
+                if(!CompactPeriod::fits(per))
+                    throw_error("year " + std::to_string(per.year) + " or step " + std::to_string(per.step) +
+                                " of the period of a variable out of range");
+                cvar.per = CompactPeriod(per);
+            }
             // NOTE: the element only keeps the position of its name in names (CLEC::v_names)
             if(cvar.pos_in_clec_names < 0 || cvar.pos_in_clec_names >= (short) names.size())
                 throw_error("position " + std::to_string(cvar.pos_in_clec_names) + " of a scalar or variable " +
@@ -396,7 +406,7 @@ static int binary_to_atomic_lecs(const unsigned char* exec, const int from, cons
             }
             else
             {
-                LEC_VAR al_var(type, cvar.pos_in_clec_names, cvar.lag, cvar.per);
+                LEC_VAR al_var(type, cvar.pos_in_clec_names, cvar.lag, per);
                 static_cast<CVAR&>(al_var) = cvar;
                 v_expression.push_back(std::move(al_var));
             }

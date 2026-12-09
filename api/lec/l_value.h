@@ -1,9 +1,56 @@
 #pragma once
+#include <climits>
 #include "api/lec/l_common.h"
 
 
+// Compact form of a Period (year and step as short): 6 bytes instead of sizeof(Period)
+// (12 bytes on Windows, 24 bytes on Linux where long takes 8 bytes). Stored in the LEC_VAR
+// elements to reduce the memory used by the compiled LEC expressions (see issue #1381).
+// The binary form of a compiled LEC expression still contains a full Period (see CVAR).
+struct CompactPeriod
+{
+    short year = 0;             // 0 if no period (variable not fixed in time)
+    short step = 0;             // position in the year (according to the periodicity)
+    char  periodicity = 0;      // periodicity (Y S Q M W D)
+
+    CompactPeriod() = default;
+
+    // returns true if the year and the step of period fit in a short
+    static bool fits(const Period& period)
+    {
+        return period.year >= SHRT_MIN && period.year <= SHRT_MAX &&
+               period.step >= SHRT_MIN && period.step <= SHRT_MAX;
+    }
+
+    // throws std::out_of_range if the year or the step of period does not fit in a short
+    explicit CompactPeriod(const Period& period)
+    {
+        if(!fits(period))
+            throw std::out_of_range("Period with year " + std::to_string(period.year) + " and step " +
+                                    std::to_string(period.step) + ": out of the range [" +
+                                    std::to_string(SHRT_MIN) + ", " + std::to_string(SHRT_MAX) +
+                                    "] allowed in a LEC expression");
+        year = (short) period.year;
+        step = (short) period.step;
+        periodicity = period.periodicity;
+    }
+
+    Period to_period() const
+    {
+        Period period;
+        period.year = year;
+        period.step = step;
+        period.periodicity = periodicity;
+        return period;
+    }
+
+    bool operator==(const CompactPeriod& other) const = default;
+};
+static_assert(sizeof(CompactPeriod) == 6, "unexpected size of CompactPeriod");
+
+
 // for backward compatibility with IODE 6.68
-struct CVAR 
+struct CVAR
 {
     // position of the name of the scalar or variable in the vector
     // CLEC::v_names of the CLEC containing the element (not in the KDB)
@@ -20,8 +67,9 @@ struct CVAR
     // NOTE: the binary form (IODE 6.68) contains a 4th short (pad) before the period.
     //       It is never used: it is not stored here and 0 is written in its place
 
-    // period of the variable (if any)
-    Period per;
+    // period of the variable (if any), in compact form (see CompactPeriod).
+    // NOTE: written as a full Period in the binary form
+    CompactPeriod per;
 
     // length in bytes of a CVAR in the binary form: pos_in_clec_names, lag, ref, pad (4 short)
     // and per (Period). Equal to sizeof(CVAR) in IODE 6.68 (and in the IODE versions before
@@ -52,7 +100,7 @@ struct CVAR
 
     void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
-        append_to_buffer(buffer, pos_buffer, pos_in_clec_names, lag, ref, per);
+        append_to_buffer(buffer, pos_buffer, pos_in_clec_names, lag, ref, per.to_period());
     }
 };
 
@@ -217,6 +265,7 @@ class LEC_VAR: public LEC_ABSTRACT_VALUE, public CVAR
 public:
     // type = L_VAR or L_VART (variable with time)
     // pos_in_clec_names = position of the name of the variable in CLEC::v_names
+    // throws std::out_of_range if the year or the step of per does not fit in a short (see CompactPeriod)
     LEC_VAR(const int type, const short pos_in_clec_names, const short lag, const Period& per)
         : LEC_ABSTRACT_VALUE(type)
     {
@@ -224,7 +273,7 @@ public:
             throw std::invalid_argument("Invalid type for LEC_VAR: " + std::to_string(type));
         this->pos_in_clec_names = pos_in_clec_names;
         this->lag = lag;
-        this->per = per;
+        this->per = CompactPeriod(per);
 #if DEBUG
         representation = "var #" + std::to_string(pos_in_clec_names);
 #endif
@@ -277,7 +326,7 @@ public:
     {
         ref = lag;
         if(per.step != 0)
-            ref += per.difference(sample.start_period);
+            ref += per.to_period().difference(sample.start_period);
     }
 
     // WARNING: the element must be linked (see is_linked()). CLEC::execute_sub_expression()
