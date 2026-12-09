@@ -148,7 +148,7 @@ void CLEC::reorder_expression()
             if(args_start < 0 || args_end < args_start) 
             {
                 std::string error_msg = "CLEC constructor: Could not determine the start and end ";
-                error_msg += "positions of the arguments of function '" + L_TFN_NAMES[al_tfn.funct_pos] + "'.";
+                error_msg += "positions of the arguments of function '" + L_TFN_NAMES[al_tfn.funct_pos()] + "'.";
                 throw std::runtime_error(error_msg);
             }
             al_tfn.length_expr = args_end - args_start + 1;
@@ -163,7 +163,7 @@ void CLEC::reorder_expression()
         {
             LEC_MTFN& al_mtfn = std::get<LEC_MTFN>(al);
 
-            int nv_args = L_MIN_MTARGS[al_mtfn.funct_pos];
+            int nv_args = L_MIN_MTARGS[al_mtfn.funct_pos()];
             al_mtfn.nv_args = nv_args;
             al_mtfn.v_length_expr.clear();
             al_mtfn.v_length_expr.reserve(nv_args);
@@ -184,7 +184,7 @@ void CLEC::reorder_expression()
                 if(args_start < 0 || args_end < args_start) 
                 {
                     std::string error_msg = "CLEC constructor: Could not determine the start and end ";
-                    error_msg += "positions of the arguments of function '" + L_MTFN_NAMES[al_mtfn.funct_pos] + "'.";
+                    error_msg += "positions of the arguments of function '" + L_MTFN_NAMES[al_mtfn.funct_pos()] + "'.";
                     throw std::runtime_error(error_msg);
                 }
                 int length_expr = args_end - args_start + 1;

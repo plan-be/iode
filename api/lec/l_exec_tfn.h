@@ -96,14 +96,20 @@ struct LEC_TFN: public LEC_ABSTRACT_EXECUTABLE
     short binary_length_args = -1;
 
 public:
+    // position of the function in the tables L_TFN_NAMES / L_TFN_FN
+    // (computed from the type: not stored in the element, see issue #1381)
+    int funct_pos() const
+    {
+        return type - L_TFN;
+    }
+
     LEC_TFN(const int type, const int nb_args) 
         : LEC_ABSTRACT_EXECUTABLE(type, nb_args)
     {
         if(!is_tfn(type))
             throw std::invalid_argument("Invalid time function type for LEC TIME FUNC: " + std::to_string(type));
-        funct_pos = type - L_TFN;
 #if DEBUG
-        fn_name = L_TFN_NAMES[funct_pos];
+        fn_name = L_TFN_NAMES[funct_pos()];
         representation = fn_name;
 #endif
     }
@@ -157,7 +163,7 @@ public:
            type == L_STDERR || type == L_LASTOBS)
             L_extract_time_range(t, stack, nb_args, from, to);
 
-        double result = (L_TFN_FN[funct_pos])(clec, expr_pos, length_expr, from, to, t, stack, nb_args);
+        double result = (L_TFN_FN[funct_pos()])(clec, expr_pos, length_expr, from, to, t, stack, nb_args);
 
         // update the position of the expression to the next atomic lec 
         // at the end of the function's argument
