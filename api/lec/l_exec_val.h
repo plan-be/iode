@@ -60,9 +60,9 @@ public:
     {
         if(!is_val(type))
             throw std::invalid_argument("Invalid operator type for LEC VALUE FUNCTION: " + std::to_string(type));
-        pos = type - L_VAL;
+        funct_pos = type - L_VAL;
 #if DEBUG
-        fn_name = L_VAL_FN_NAMES[pos];
+        fn_name = L_VAL_FN_NAMES[funct_pos];
         representation = fn_name;
 #endif
     }
@@ -81,7 +81,7 @@ public:
     // executes the function with the given arguments on the stack
     double execute(int t, int exec_t) const
     {
-        double value = (L_VAL_FN[pos])(t, exec_t);
+        double value = (L_VAL_FN[funct_pos])(t, exec_t);
         return value;
     }
 };

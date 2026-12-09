@@ -148,7 +148,7 @@ void CLEC::reorder_expression()
             if(args_start < 0 || args_end < args_start) 
             {
                 std::string error_msg = "CLEC constructor: Could not determine the start and end ";
-                error_msg += "positions of the arguments of function '" + L_TFN_NAMES[al_tfn.pos] + "'.";
+                error_msg += "positions of the arguments of function '" + L_TFN_NAMES[al_tfn.funct_pos] + "'.";
                 throw std::runtime_error(error_msg);
             }
             al_tfn.length_expr = args_end - args_start + 1;
@@ -163,7 +163,7 @@ void CLEC::reorder_expression()
         {
             LEC_MTFN& al_mtfn = std::get<LEC_MTFN>(al);
 
-            int nv_args = L_MIN_MTARGS[al_mtfn.pos];
+            int nv_args = L_MIN_MTARGS[al_mtfn.funct_pos];
             al_mtfn.nv_args = nv_args;
             al_mtfn.v_length_expr.clear();
             al_mtfn.v_length_expr.reserve(nv_args);
@@ -184,7 +184,7 @@ void CLEC::reorder_expression()
                 if(args_start < 0 || args_end < args_start) 
                 {
                     std::string error_msg = "CLEC constructor: Could not determine the start and end ";
-                    error_msg += "positions of the arguments of function '" + L_MTFN_NAMES[al_mtfn.pos] + "'.";
+                    error_msg += "positions of the arguments of function '" + L_MTFN_NAMES[al_mtfn.funct_pos] + "'.";
                     throw std::runtime_error(error_msg);
                 }
                 int length_expr = args_end - args_start + 1;
@@ -383,25 +383,25 @@ static int binary_to_atomic_lecs(const unsigned char* exec, const int from, cons
         if(type == L_COEF || type == L_VAR || type == L_VART)
         {
             CVAR cvar;
-            cvar.pos = read_short();
+            cvar.pos_in_clec_names = read_short();
             cvar.lag = read_short();
             cvar.ref = read_short();
             cvar.pad = read_short();
             read_bytes(&cvar.per, sizeof(Period));
-            if(cvar.pos < 0 || cvar.pos >= (short) names.size())
-                throw_error("position " + std::to_string(cvar.pos) + " of a scalar or variable " +
+            // NOTE: the element only keeps the position of its name in names (CLEC::v_names)
+            if(cvar.pos_in_clec_names < 0 || cvar.pos_in_clec_names >= (short) names.size())
+                throw_error("position " + std::to_string(cvar.pos_in_clec_names) + " of a scalar or variable " +
                             "name out of range (" + std::to_string(names.size()) + " names)");
-            const std::string& name = names[cvar.pos];
 
             if(type == L_COEF)
             {
-                LEC_COEF al_coef(name);
+                LEC_COEF al_coef(cvar.pos_in_clec_names);
                 static_cast<CVAR&>(al_coef) = cvar;
                 v_expression.push_back(std::move(al_coef));
             }
             else
             {
-                LEC_VAR al_var(type, name, cvar.lag, cvar.per);
+                LEC_VAR al_var(type, cvar.pos_in_clec_names, cvar.lag, cvar.per);
                 static_cast<CVAR&>(al_var) = cvar;
                 v_expression.push_back(std::move(al_var));
             }
@@ -414,7 +414,7 @@ static int binary_to_atomic_lecs(const unsigned char* exec, const int from, cons
             {
                 Period period;
                 read_bytes(&period, sizeof(Period));
-                // pos of the period: set by link()
+                // position of the period in the sample (pos_in_sample): set by link()
                 read_short();
                 v_expression.push_back(LEC_PERIOD(period));
                 continue;
@@ -591,16 +591,16 @@ std::shared_ptr<CLEC> binary_to_clec(char* pack, const long max_len)
     // names of the scalars and of the variables in order of appearance
     // NOTE: v_names contains the names in order of first appearance
     //       (see add_coef_or_var_name() and SLEC::merge_names())
-    //       The kind of each name is flagged at its position in v_names: the attribute pos
+    //       The kind of each name is flagged at its position in v_names: the attribute pos_in_clec_names
     //       of the LEC_COEF and LEC_VAR elements (checked by binary_to_atomic_lecs())
     std::vector<char> used_as_coeff(nb_names, 0);
     std::vector<char> used_as_var(nb_names, 0);
     for(const ATOMIC_LEC& al : clec->v_expression)
     {
         if(std::holds_alternative<LEC_COEF>(al))
-            used_as_coeff[std::get<LEC_COEF>(al).pos] = 1;
+            used_as_coeff[std::get<LEC_COEF>(al).pos_in_clec_names] = 1;
         else if(std::holds_alternative<LEC_VAR>(al))
-            used_as_var[std::get<LEC_VAR>(al).pos] = 1;
+            used_as_var[std::get<LEC_VAR>(al).pos_in_clec_names] = 1;
     }
     for(int i = 0; i < nb_names; i++)
     {
@@ -651,33 +651,6 @@ std::shared_ptr<CLEC> read_saved_clec(char* pack, const long len, const std::str
 }
 
 
-void CLEC::set_names_positions()
-{
-    // returns the position of name in v_names (appends name to v_names if not present)
-    auto position_of = [this](const std::string& name) -> short
-    {
-        auto it = std::find(v_names.begin(), v_names.end(), name);
-        if(it != v_names.end())
-            return (short) (it - v_names.begin());
-        v_names.push_back(name);
-        return (short) (v_names.size() - 1);
-    };
-
-    for(ATOMIC_LEC& al : v_expression)
-    {
-        if(std::holds_alternative<LEC_COEF>(al))
-        {
-            LEC_COEF& al_coef = std::get<LEC_COEF>(al);
-            al_coef.pos = position_of(al_coef.name);
-        }
-        else if(std::holds_alternative<LEC_VAR>(al))
-        {
-            LEC_VAR& al_var = std::get<LEC_VAR>(al);
-            al_var.pos = position_of(al_var.name);
-        }
-    }
-}
-
 /**
  * @brief Construct a new CLEC object
  *
@@ -698,10 +671,10 @@ CLEC::CLEC(const std::string& lec, const bool side_of_eq) : AbstractCLEC()
         if(parse(side_of_eq) != 0)
             throw std::runtime_error("Error computing LEC expression " + lec);
 
+        // NOTE: the attribute pos_in_clec_names of the coefficients and variables (position of their
+        //       name in v_names) has been set by parse() (see add_coef_or_var_name())
         if(!side_of_eq)
             reorder_expression();
-
-        set_names_positions();
     }
     catch(...)
     {
@@ -734,8 +707,8 @@ CLEC::CLEC(const std::string& eq, const std::string& endo) : AbstractCLEC()
         throw std::runtime_error(error_msg);
     }
 
+    // NOTE: the attribute pos_in_clec_names of the coefficients and variables refers to the table of
+    //       names shared by both sides of the equation (see SLEC::share_names_between_sides()),
+    //       which merge_names() has copied to this->v_names
     reorder_expression();
-    // NOTE: the positions set when compiling the LHS and RHS refer to the names
-    //       of each side -> they must be recomputed from the merged names
-    set_names_positions();
 }

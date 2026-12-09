@@ -86,9 +86,9 @@ public:
     {
         if(!is_op(type))
             throw std::invalid_argument("Invalid operator type for LEC OPERATOR: " + std::to_string(type));
-        pos = type - L_OP;
+        funct_pos = type - L_OP;
 #if DEBUG
-        fn_name = L_OPS_NAMES[pos];
+        fn_name = L_OPS_NAMES[funct_pos];
         representation = fn_name;
 #endif
     }
@@ -116,7 +116,7 @@ public:
         if(!IODE_IS_A_NUMBER(a) || !IODE_IS_A_NUMBER(b))
             result = IODE_NAN;
         else
-            result = (L_OPS_FN[pos])(a, b);
+            result = (L_OPS_FN[funct_pos])(a, b);
         return result;
     }
 };

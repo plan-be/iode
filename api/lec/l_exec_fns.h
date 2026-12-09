@@ -200,9 +200,9 @@ public:
     {
         if(!is_fn(type))
             throw std::invalid_argument("Invalid function type for LEC FUNC: " + std::to_string(type));
-        pos = type - L_FN;
+        funct_pos = type - L_FN;
 #if DEBUG
-        fn_name = L_FN_NAMES[pos];
+        fn_name = L_FN_NAMES[funct_pos];
         representation = fn_name;
 #endif
     }
@@ -258,7 +258,7 @@ public:
             result = IODE_NAN;
         }
         else
-            result = (L_FNS_FN[pos])(stack, nb_args);
+            result = (L_FNS_FN[funct_pos])(stack, nb_args);
         
         return result;
      }

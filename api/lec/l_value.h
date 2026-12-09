@@ -5,13 +5,22 @@
 // for backward compatibility with IODE 6.68
 struct CVAR 
 {
-    short pos = 0;      // position in the v_names vector but not in the KDB
-                        // ('v_names' is the equivalent of L_EXEC_NAMES in IODE 6)
-                        // -> set by CLEC::set_names_positions()
-	short lag = 0;      // lag of the variable (0 if current value, 1 if t-1...)
+    // position of the name of the scalar or variable in the vector
+    // CLEC::v_names of the CLEC containing the element (not in the KDB)
+    // ('v_names' is the equivalent of L_EXEC_NAMES in IODE 6).
+    // The name itself is not stored in the element (see issue #1381):
+    // it is CLEC::v_names[pos_in_clec_names]
+    short pos_in_clec_names = 0;
+
+    // lag of the variable (0 if current value, 1 if t-1...)
+	short lag = 0;
+    
 	short ref = 0;
+
 	short pad = 0;
-    Period per;         // period of the variable (if any)
+
+    // period of the variable (if any)
+    Period per;
 
     short get_binary_length() const
     {
@@ -20,7 +29,7 @@ struct CVAR
 
     void append_to_buffer(unsigned char* buffer, int& pos_buffer) const
     {
-        memcpy(buffer + pos_buffer, &pos, sizeof(short));
+        memcpy(buffer + pos_buffer, &pos_in_clec_names, sizeof(short));
         pos_buffer += sizeof(short);
         memcpy(buffer + pos_buffer, &lag, sizeof(short));
         pos_buffer += sizeof(short);
@@ -110,28 +119,30 @@ public:
     }
 };
 
+// Coefficient (IODE Scalar). Its name is CLEC::v_names[pos_in_clec_names] (see CVAR::pos_in_clec_names).
 class LEC_COEF: public LEC_ABSTRACT_VALUE, public CVAR
 {
     std::shared_ptr<Scalar> scl_ptr;
 
 public:
-    std::string name;   // name of the coefficient (IODE Scalar)
-
-public:
-    LEC_COEF(std::string name) 
-        : LEC_ABSTRACT_VALUE(L_COEF), name(std::move(name))
+    // pos_in_clec_names: position of the name of the coefficient in CLEC::v_names
+    LEC_COEF(const short pos_in_clec_names)
+        : LEC_ABSTRACT_VALUE(L_COEF)
     {
+        this->pos_in_clec_names = pos_in_clec_names;
 #if DEBUG
-        representation = this->name;
+        representation = "coef #" + std::to_string(pos_in_clec_names);
 #endif
     }
 
+    // NOTE: two elements are equal only if they belong to CLECs with the same
+    //       vector v_names (see CLEC::operator==)
     bool operator==(const LEC_COEF& other) const
     {
         if(!is_same_type(other))
             return false;
-        
-        if(this->name != other.name)
+
+        if(this->pos_in_clec_names != other.pos_in_clec_names)
             return false;
 
         bool this_null = this->scl_ptr.get() == nullptr;
@@ -143,29 +154,22 @@ public:
         return this->scl_ptr->value == other.scl_ptr->value;
     }
 
+    // NOTE: the warning about a null scl_ptr is given by the caller (CLEC::link()),
+    //       which knows the name of the coefficient
     void link(std::shared_ptr<Scalar> scl_ptr)
     {
-        if(!scl_ptr)
-        {
-            this->scl_ptr.reset();
-            std::string msg = "Missing value for the coefficient '" + name + "'\n";
-            msg += "Missing or failed linkage of LEC expression";
-            kwarning((char*) msg.c_str());
-        }
-
         this->scl_ptr = scl_ptr;
     }
 
+    bool is_linked() const
+    {
+        return scl_ptr != nullptr;
+    }
+
+    // WARNING: the element must be linked (see is_linked()). CLEC::execute_sub_expression()
+    //          checks it and gives a warning with the name of the coefficient otherwise
     double get_value() const
     {
-        if(!scl_ptr)
-        {
-            std::string msg = "Missing value for the coefficient '" + name + "'\n";
-            msg += "Missing or failed linkage of LEC expression";
-            kwarning((char*) msg.c_str());
-            return IODE_NAN;
-        }
-
         return scl_ptr->value;
     }
 
@@ -182,33 +186,35 @@ public:
     }
 };
 
+// Variable (IODE Variable). Its name is CLEC::v_names[pos_in_clec_names] (see CVAR::pos_in_clec_names).
 class LEC_VAR: public LEC_ABSTRACT_VALUE, public CVAR
 {
     std::shared_ptr<Variable> var_ptr;
 
 public:
-    std::string name;   // name of the variable (IODE Variable)      
-
-public:
-    // type = L_VAR or L_VART (variable with time) 
-    LEC_VAR(const int type, std::string name, const short lag, const Period& per)
-        : LEC_ABSTRACT_VALUE(type), name(std::move(name))
+    // type = L_VAR or L_VART (variable with time)
+    // pos_in_clec_names = position of the name of the variable in CLEC::v_names
+    LEC_VAR(const int type, const short pos_in_clec_names, const short lag, const Period& per)
+        : LEC_ABSTRACT_VALUE(type)
     {
         if(type != L_VAR && type != L_VART)
             throw std::invalid_argument("Invalid type for LEC_VAR: " + std::to_string(type));
-        this->lag = lag; 
+        this->pos_in_clec_names = pos_in_clec_names;
+        this->lag = lag;
         this->per = per;
 #if DEBUG
-        representation = this->name;
+        representation = "var #" + std::to_string(pos_in_clec_names);
 #endif
     }
 
+    // NOTE: two elements are equal only if they belong to CLECs with the same
+    //       vector v_names (see CLEC::operator==)
     bool operator==(const LEC_VAR& other) const
     {
         if(!is_same_type(other))
             return false;
-        
-        if(this->name != other.name)
+
+        if(this->pos_in_clec_names != other.pos_in_clec_names)
             return false;
         
         if(this->lag != other.lag)
@@ -220,17 +226,16 @@ public:
         return this->per == other.per;
     }
 
+    // NOTE: the warning about a null var_ptr is given by the caller (CLEC::link()),
+    //       which knows the name of the variable
     void link(std::shared_ptr<Variable>& var_ptr)
     {
-        if(!var_ptr)
-        {
-            this->var_ptr.reset();
-            std::string msg = "Missing value for the Variable '" + name + "'\n";
-            msg += "Missing or failed linkage of LEC expression";
-            kwarning((char*) msg.c_str());
-        }
-
         this->var_ptr = var_ptr;
+    }
+
+    bool is_linked() const
+    {
+        return var_ptr != nullptr;
     }
 
     void check_nb_periods(const int nb_periods)
@@ -252,16 +257,10 @@ public:
             ref += per.difference(sample.start_period);
     }
 
+    // WARNING: the element must be linked (see is_linked()). CLEC::execute_sub_expression()
+    //          checks it and gives a warning with the name of the variable otherwise
     double get_value(const int t) const
     {
-        if(!var_ptr)
-        {
-            std::string msg = "Missing value for the Variable '" + name + "'\n";
-            msg += "Missing or failed linkage of LEC expression";
-            kwarning((char*) msg.c_str());
-            return IODE_NAN;
-        }
-
         const Variable& var = *var_ptr;
 
         int len = (int) ref;
@@ -292,7 +291,7 @@ class LEC_PERIOD: public LEC_ABSTRACT_VALUE
 {
     Period period;
     double value = IODE_NAN;
-    short pos = 0;
+    short pos_in_sample = 0;    // position of the period in the sample of the linked Variables (set by link())
 
 public:
     LEC_PERIOD(const Period& period) : LEC_ABSTRACT_VALUE(L_PERIOD), period(period)
@@ -315,8 +314,8 @@ public:
 
     void link(const Sample& sample)
     {
-        pos = period.difference(sample.start_period);
-        value = (double) pos;
+        pos_in_sample = period.difference(sample.start_period);
+        value = (double) pos_in_sample;
     }
 
     double get_value() const
@@ -326,7 +325,7 @@ public:
 
     short get_binary_length() const
     {
-        // 1 byte for type + sizeof(period) + sizeof(pos)
+        // 1 byte for type + sizeof(period) + sizeof(pos_in_sample)
         return 1 + sizeof(Period) + sizeof(short);
     }
 
@@ -335,7 +334,7 @@ public:
         LEC_ABSTRACT::append_to_buffer(buffer, pos_buffer);
         memcpy(buffer + pos_buffer, &period, sizeof(Period));
         pos_buffer += sizeof(Period);
-        memcpy(buffer + pos_buffer, &pos, sizeof(short));
+        memcpy(buffer + pos_buffer, &pos_in_sample, sizeof(short));
         pos_buffer += sizeof(short);
     }
 };

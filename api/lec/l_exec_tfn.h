@@ -101,9 +101,9 @@ public:
     {
         if(!is_tfn(type))
             throw std::invalid_argument("Invalid time function type for LEC TIME FUNC: " + std::to_string(type));
-        pos = type - L_TFN;
+        funct_pos = type - L_TFN;
 #if DEBUG
-        fn_name = L_TFN_NAMES[pos];
+        fn_name = L_TFN_NAMES[funct_pos];
         representation = fn_name;
 #endif
     }
@@ -157,7 +157,7 @@ public:
            type == L_STDERR || type == L_LASTOBS)
             L_extract_time_range(t, stack, nb_args, from, to);
 
-        double result = (L_TFN_FN[pos])(clec, expr_pos, length_expr, from, to, t, stack, nb_args);
+        double result = (L_TFN_FN[funct_pos])(clec, expr_pos, length_expr, from, to, t, stack, nb_args);
 
         // update the position of the expression to the next atomic lec 
         // at the end of the function's argument
