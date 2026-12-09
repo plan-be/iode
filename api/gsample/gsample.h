@@ -150,7 +150,9 @@ inline void debug_calc_table(const COL* cl, const std::string& lec, const std::s
     std::cout << "  clec  -> ";
     if(clec)
     {
+#if DEBUG
         std::cout << "lec: " << clec->lec << std::endl;
+#endif
         std::cout << "  nb_vars: " << clec->v_var_names.size() << ", v_vars: ";
         for(const auto& var_name : clec->v_var_names)
             std::cout << var_name << ", ";
@@ -167,7 +169,9 @@ inline void debug_calc_table(const COL* cl, const std::string& lec, const std::s
     std::cout << "  dclec -> ";
     if(dclec)
     {
+#if DEBUG
         std::cout << "lec: " << dclec->lec << std::endl;
+#endif
         std::cout << "  nb_vars: " << dclec->v_var_names.size() << ", v_vars: ";
         for(const auto& var_name : dclec->v_var_names)
             std::cout << var_name << ", ";

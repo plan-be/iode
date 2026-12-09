@@ -12,8 +12,9 @@ from pyiode.time.sample cimport CSample
 
 
 cdef extern from "api/all.h":
+    # NOTE: the attribute lec of CLEC only exists in DEBUG builds of the C++ API
     cdef struct CLEC:
-        string lec
+        pass
 
     int B_EqsStepWise(char* arg)    
     double estimate_step_wise(CSample* smpl, char* eqname, char* cond, char* test);    

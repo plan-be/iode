@@ -236,7 +236,9 @@ static void check_binary_to_clec(const CLEC& clec)
     EXPECT_EQ(rebuilt->v_names, clec.v_names);
     EXPECT_EQ(rebuilt->v_var_names, clec.v_var_names);
     EXPECT_EQ(rebuilt->v_coeff_names, clec.v_coeff_names);
+#if DEBUG
     EXPECT_TRUE(rebuilt->lec.empty());
+#endif
     EXPECT_TRUE(rebuilt->smpl_ptr == nullptr);
 
     // same elements, except the parentheses and the lengths of the sub-expressions
@@ -427,7 +429,9 @@ TEST_F(LecTest, CLEC_BinaryToClec)
     bytes = clec_to_bytes(CLEC(lec));
     std::shared_ptr<CLEC> saved = read_saved_clec(bytes.data(), (long) bytes.size(), lec);
     ASSERT_TRUE(saved != nullptr);
+#if DEBUG
     EXPECT_EQ(saved->lec, lec);
+#endif
     EXPECT_EQ(*saved, *binary_to_clec(bytes.data()));
     // expressions without any name: shorter than sizeof(CLEC_6_68), which includes one LNAME
     for(const std::string& lec_no_name : { "1", "1 + 2 * 3.5" })
