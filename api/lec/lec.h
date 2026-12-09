@@ -39,8 +39,12 @@ struct CLEC: public AbstractCLEC
     // duplicate endogenous variable in the LEC expression
     bool duplicated_endo = false;
 
-    // original LEC expression as a string (for debugging purposes)
+#if DEBUG
+    // original LEC expression as a string (for debugging purposes only).
+    // NOTE: not stored in release builds to save memory (see issue #1381): the LEC text of
+    //       an equation or an identity is stored in Equation::lec / Identity::lec
     std::string lec;
+#endif
 
     // parser for the LEC expression
     LecParser parser;
@@ -235,9 +239,22 @@ public:
     //       because the conversion const char* -> bool is preferred to const char* -> std::string
     CLEC(const std::string& eq, const char* endo) : CLEC(eq, std::string(endo ? endo : "")) {}
 
-    CLEC(const CLEC& other) 
+    // LEC text to add to an error message: " '<lec>'" in DEBUG builds, empty otherwise
+    // (the attribute lec only exists in DEBUG builds)
+    std::string lec_in_message() const
     {
+#if DEBUG
+        return " '" + lec + "'";
+#else
+        return "";
+#endif
+    }
+
+    CLEC(const CLEC& other)
+    {
+#if DEBUG
         this->lec = other.lec;
+#endif
         this->duplicated_endo = other.duplicated_endo;
         this->v_expression = other.v_expression;
         this->smpl_ptr = other.smpl_ptr;
@@ -251,8 +268,10 @@ public:
     {
         if(this == &other)
             return *this;
-        
+
+#if DEBUG
         this->lec = other.lec;
+#endif
         this->duplicated_endo = other.duplicated_endo;
         this->v_expression = other.v_expression;
         this->smpl_ptr = other.smpl_ptr;
@@ -263,7 +282,7 @@ public:
         return *this;
     }
 
-    // NOTE: we don't compare the lec attributes as they can be different but lead to the  
+    // NOTE: we don't compare the lec attributes (DEBUG only) as they can be different but lead to the  
     // same executable expression (e.g. "D*2+ACAF" and "D * 2 + ACAF" are the same) 
     bool operator==(const CLEC& other) const
     {
@@ -546,7 +565,7 @@ inline bool is_atomic_lec_executable(const ATOMIC_LEC& al)
  * and duplicated_endo are read from the binary form.
  *
  * Differences with the CLEC that was serialized:
- *   - lec is empty (the LEC text is not stored in the binary form)
+ *   - lec (DEBUG builds only) is empty (the LEC text is not stored in the binary form)
  *   - v_expression does not contain the parentheses (LEC_OTHER L_OPENP and L_CLOSEP),
  *     which are not saved by to_binary(). The lengths of the sub-expressions of the time
  *     functions (LEC_TFN::length_expr and LEC_MTFN::v_length_expr) are therefore counted
@@ -593,7 +612,8 @@ inline std::shared_ptr<CLEC> binary_to_clec(char* pack)
  * @param [in] pack     char*                   pointer to the saved compiled form (may be null)
  * @param [in] len      long                    its length in bytes
  * @param [in] lec      std::string&            LEC text of the expression (copied to the
- *                                              attribute lec of the returned CLEC)
+ *                                              attribute lec of the returned CLEC in DEBUG
+ *                                              builds only, unused otherwise)
  * @return              std::shared_ptr<CLEC>   the CLEC or nullptr
  */
 std::shared_ptr<CLEC> read_saved_clec(char* pack, const long len, const std::string& lec);

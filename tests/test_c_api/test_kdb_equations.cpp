@@ -52,7 +52,9 @@ static int check_loaded_equations(KDBEquationsPtr kdb_loaded)
             ADD_FAILURE() << "no compiled form";
             continue;
         }
+#if DEBUG
         EXPECT_EQ(loaded->clec->lec, loaded->lec);
+#endif
         EXPECT_EQ(loaded->clec->duplicated_endo, expected->clec->duplicated_endo);
         EXPECT_EQ(loaded->clec->get_variables(), expected->clec->get_variables());
         EXPECT_EQ(loaded->clec->get_scalars(), expected->clec->get_scalars());

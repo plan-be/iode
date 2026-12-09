@@ -249,7 +249,7 @@ bool CLEC::to_binary(char** pack) const
             {
                 free(buffer);
                 std::string error_msg = "CLEC::to_binary(): could not allocate memory to serialize ";
-                error_msg += "the LEC expression '" + lec + "'.";
+                error_msg += "the LEC expression" + lec_in_message() + ".";
                 kwarning((char*) error_msg.c_str());
                 return false;
             }
@@ -289,8 +289,8 @@ bool CLEC::to_binary(char** pack) const
     if(exec_lg == 0)
     {
         free(buffer);
-        std::string error_msg = "CLEC constructor: Could not compile the LEC expression: ";
-        error_msg += "'" + lec + "'.";
+        std::string error_msg = "CLEC constructor: Could not compile the LEC expression";
+        error_msg += lec_in_message() + ".";
         kwarning((char*) error_msg.c_str());
         return false;
     }
@@ -645,7 +645,11 @@ std::shared_ptr<CLEC> read_saved_clec(char* pack, const long len, const std::str
         if(std::holds_alternative<LEC_MTFN>(al))
             return nullptr;
 
+#if DEBUG
     clec->lec = lec;
+#else
+    (void) lec;
+#endif
     return clec;
 }
 
@@ -658,7 +662,14 @@ std::shared_ptr<CLEC> read_saved_clec(char* pack, const long len, const std::str
  */
 CLEC::CLEC(const std::string& lec, const bool side_of_eq) : AbstractCLEC()
 {
+#if DEBUG
     this->lec = lec;
+#endif
+
+    // rough upper estimate of the number of atomic elements to limit reallocations
+    // (without over-allocating: the CLEC objects are kept in memory).
+    // NOTE: parse() clears v_expression, which keeps its capacity
+    this->v_expression.reserve(lec.size() / 3 + 4);
 
     if(parser.open_string((char*) lec.c_str()) != 0) 
         throw std::runtime_error("Error opening LEC string");
@@ -692,7 +703,9 @@ CLEC::CLEC(const std::string& lec, const bool side_of_eq) : AbstractCLEC()
 */
 CLEC::CLEC(const std::string& eq, const std::string& endo) : AbstractCLEC()
 {
+#if DEBUG
     this->lec = eq;
+#endif
     this->duplicated_endo = false;
     
     SLEC slec(eq, endo);

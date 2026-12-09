@@ -524,10 +524,8 @@ int CLEC::parse(const bool side_of_eq)
     //       failed -> its operators must not be added to this expression
     L_errno = 0;
     L_OPS.clear();
+    // NOTE: clear() keeps the capacity reserved by the constructor CLEC(lec, side_of_eq)
     this->v_expression.clear();
-    // rough upper estimate of the number of atomic elements to limit reallocations 
-    // (without over-allocating: the CLEC objects are kept in memory)
-    this->v_expression.reserve(this->lec.size() / 3 + 4);
 
     // NOTE: if the LEC expression is the left or right side of an equation, 
     //       we don't reset the name vectors
