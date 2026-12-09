@@ -29,6 +29,12 @@ Improvements
   formats (objects versions 1 and 2) and for the expressions containing a multi-time
   function (``corr``, ``covar``, ``var``, ``hp``...). See :issue:`1380`.
 
+- IODE REPORT + PYTHON: the *Equations* and *Identities* workspaces use less memory: the
+  compiled form of each LEC expression is about 45% smaller (about -35% of memory to load
+  the equations or the identities of the ``fun`` model). The speed of the simulations, of the
+  estimations and of the computation of the LEC expressions is unchanged, and so are the 
+  binary files of equations (.eqs) and identities (.idt). See :issue:`1381`.
+
 
 Fixed Bugs
 ----------
