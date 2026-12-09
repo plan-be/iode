@@ -1,7 +1,7 @@
 Version 7.0.12
 ==============
 
-In development
+Released on 09/12/2026
 
 New Features
 ------------
