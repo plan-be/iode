@@ -225,15 +225,16 @@ struct LEC_ABSTRACT_EXECUTABLE: public LEC_ABSTRACT
 {
     static constexpr bool is_executable = true;
 
-    int nb_args;            // number of arguments of the function
-    int funct_pos;          // position of the function in the corresponding table (L_FN, L_TFN or L_MTFN)
+    uint8_t nb_args;        // number of arguments of the function (saved on 1 byte in the binary form)
+    // NOTE: each sub-class defines int funct_pos() const, the position of the function in
+    //       the corresponding table (L_OP, L_FN, L_TFN, L_MTFN or L_VAL), computed from type
 #if DEBUG
     std::string fn_name;    // name of the function (for debugging purposes)
 #endif
 
 protected:
     LEC_ABSTRACT_EXECUTABLE(const int type, const int nb_args) 
-        : LEC_ABSTRACT(type), nb_args(nb_args), funct_pos(-1) {}
+        : LEC_ABSTRACT(type), nb_args((uint8_t) nb_args) {}
 };
 
 struct LEC_OTHER: public LEC_ABSTRACT

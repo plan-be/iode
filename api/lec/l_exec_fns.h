@@ -196,13 +196,19 @@ inline std::vector<std::string> L_FN_NAMES =
 struct LEC_FN: public LEC_ABSTRACT_EXECUTABLE
 {
 public:
+    // position of the function in the tables L_FN_NAMES / L_FNS_FN
+    // (computed from the type: not stored in the element, see issue #1381)
+    int funct_pos() const
+    {
+        return type - L_FN;
+    }
+
     LEC_FN(const int type, const int nb_args) : LEC_ABSTRACT_EXECUTABLE(type, nb_args)
     {
         if(!is_fn(type))
             throw std::invalid_argument("Invalid function type for LEC FUNC: " + std::to_string(type));
-        funct_pos = type - L_FN;
 #if DEBUG
-        fn_name = L_FN_NAMES[funct_pos];
+        fn_name = L_FN_NAMES[funct_pos()];
         representation = fn_name;
 #endif
     }
@@ -258,7 +264,7 @@ public:
             result = IODE_NAN;
         }
         else
-            result = (L_FNS_FN[funct_pos])(stack, nb_args);
+            result = (L_FNS_FN[funct_pos()])(stack, nb_args);
         
         return result;
      }

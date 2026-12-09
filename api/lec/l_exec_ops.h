@@ -82,13 +82,19 @@ inline std::vector<std::string> L_OPS_NAMES =
 struct LEC_OP: public LEC_ABSTRACT_EXECUTABLE
 {
 public:
+    // position of the function in the tables L_OPS_NAMES / L_OPS_FN
+    // (computed from the type: not stored in the element, see issue #1381)
+    int funct_pos() const
+    {
+        return type - L_OP;
+    }
+
     LEC_OP(const int type) : LEC_ABSTRACT_EXECUTABLE(type, 2)
     {
         if(!is_op(type))
             throw std::invalid_argument("Invalid operator type for LEC OPERATOR: " + std::to_string(type));
-        funct_pos = type - L_OP;
 #if DEBUG
-        fn_name = L_OPS_NAMES[funct_pos];
+        fn_name = L_OPS_NAMES[funct_pos()];
         representation = fn_name;
 #endif
     }
@@ -116,7 +122,7 @@ public:
         if(!IODE_IS_A_NUMBER(a) || !IODE_IS_A_NUMBER(b))
             result = IODE_NAN;
         else
-            result = (L_OPS_FN[funct_pos])(a, b);
+            result = (L_OPS_FN[funct_pos()])(a, b);
         return result;
     }
 };

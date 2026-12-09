@@ -99,15 +99,21 @@ struct LEC_MTFN: public LEC_ABSTRACT_EXECUTABLE
 
 
 public:
+    // position of the function in the tables L_MTFN_NAMES / L_MTFN_FN / L_MIN_MTARGS
+    // (computed from the type: not stored in the element, see issue #1381)
+    int funct_pos() const
+    {
+        return type - L_MTFN;
+    }
+
     LEC_MTFN(const int type, const int nb_args, const int nv_args) 
         : LEC_ABSTRACT_EXECUTABLE(type, nb_args), nv_args(nv_args)
     {
         if(!is_mtfn(type))
             throw std::invalid_argument("Invalid multi-time function type for LEC MULTI-TIME FUNC: " + std::to_string(type));
         
-        funct_pos = type - L_MTFN;
 #if DEBUG
-        fn_name = L_MTFN_NAMES[funct_pos];
+        fn_name = L_MTFN_NAMES[funct_pos()];
         representation = fn_name;
 #endif
         v_length_expr.resize(nv_args, 0);
@@ -131,7 +137,7 @@ public:
     {
         short len = 3;                      // 3 bytes for type, nb_args and nv_args
         len += sizeof(short);               // total size in bytes of arguments (see append_to_buffer() below)
-        len += (short) (sizeof(short) * L_MIN_MTARGS[funct_pos]);     // size in bytes of each argument (see append_to_buffer() below)
+        len += (short) (sizeof(short) * L_MIN_MTARGS[funct_pos()]);     // size in bytes of each argument (see append_to_buffer() below)
         return len;
     }
 
@@ -149,7 +155,7 @@ public:
         buffer[pos_buffer] = nb_args;
         pos_buffer++;
 
-        int nvargs = L_MIN_MTARGS[funct_pos];
+        int nvargs = L_MIN_MTARGS[funct_pos()];
         buffer[pos_buffer] = nvargs;
         pos_buffer++;
 
@@ -173,7 +179,7 @@ public:
         if(type != L_INTERPOL && type != L_APP)
             L_extract_time_range(t, stack, nb_args - 1, from, to);
 
-        double result = (L_MTFN_FN[funct_pos])(clec, expr_pos, v_length_expr, from, to, t, stack, nb_args);
+        double result = (L_MTFN_FN[funct_pos()])(clec, expr_pos, v_length_expr, from, to, t, stack, nb_args);
 
         // update the position of the expression to the next atomic lec 
         // at the end of the function's arguments

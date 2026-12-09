@@ -56,13 +56,19 @@ inline std::vector<std::string> L_VAL_FN_NAMES =
 struct LEC_VAL_FN: public LEC_ABSTRACT_EXECUTABLE
 {
 public:
+    // position of the function in the tables L_VAL_FN_NAMES / L_VAL_FN
+    // (computed from the type: not stored in the element, see issue #1381)
+    int funct_pos() const
+    {
+        return type - L_VAL;
+    }
+
     LEC_VAL_FN(const int type) : LEC_ABSTRACT_EXECUTABLE(type, 1)
     {
         if(!is_val(type))
             throw std::invalid_argument("Invalid operator type for LEC VALUE FUNCTION: " + std::to_string(type));
-        funct_pos = type - L_VAL;
 #if DEBUG
-        fn_name = L_VAL_FN_NAMES[funct_pos];
+        fn_name = L_VAL_FN_NAMES[funct_pos()];
         representation = fn_name;
 #endif
     }
@@ -81,7 +87,7 @@ public:
     // executes the function with the given arguments on the stack
     double execute(int t, int exec_t) const
     {
-        double value = (L_VAL_FN[funct_pos])(t, exec_t);
+        double value = (L_VAL_FN[funct_pos()])(t, exec_t);
         return value;
     }
 };
