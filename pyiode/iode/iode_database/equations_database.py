@@ -2070,7 +2070,9 @@ class Equations(IodeDatabase):
         Printing ACAF ...
         Printing ACAG ...
         Print done
-        >>> with open(output_dir / "equations_lec_only.csv") as f:                     # doctest: +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "equations_lec_only.csv", "r", encoding="cp1252") as f:                     # doctest: +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         " - (ACAF/VAF[-1 ]) := acaf1 + acaf2*GOSF[-1 ] + acaf4*(TIME= 1995)"
@@ -2083,7 +2085,9 @@ class Equations(IodeDatabase):
         Printing ACAF ...
         Printing ACAG ...
         Print done
-        >>> with open(output_dir / "equations_coeffs_as_values.csv") as f:                     # doctest: +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "equations_coeffs_as_values.csv", "r", encoding="cp1252") as f:                     # doctest: +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         " - (ACAF/VAF[-1 ]) := 0.0158 + -0.0000*GOSF[-1 ] + -0.0085*(TIME= 1995)"
@@ -2097,7 +2101,9 @@ class Equations(IodeDatabase):
         Printing ACAF ...
         Printing ACAG ...
         Print done
-        >>> with open(output_dir / "equations_coeffs_ttest.csv") as f:                     # doctest: +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "equations_coeffs_ttest.csv", "r", encoding="cp1252") as f:                     # doctest: +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         " - (ACAF/VAF[-1 ]) := 0.0158(11.5206)  + -0.0000(-5.3691) *GOSF[-1 ] + -0.0085(-4.0825) *(TIME= 1995)"
@@ -2111,7 +2117,9 @@ class Equations(IodeDatabase):
         Printing ACAF ...
         Printing ACAG ...
         Print done
-        >>> with open(output_dir / "equations_lec_cmt.csv") as f:                     # doctest: +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "equations_lec_cmt.csv", "r", encoding="cp1252") as f:                     # doctest: +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         " - (ACAF/VAF[-1 ]) := acaf1 + acaf2*GOSF[-1 ] + acaf4*(TIME= 1995)"
@@ -2124,7 +2132,9 @@ class Equations(IodeDatabase):
         Printing ACAF ...
         Printing ACAG ...
         Print done
-        >>> with open(output_dir / "equations_lec_cmt_estim.csv") as f:                     # doctest: +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "equations_lec_cmt_estim.csv", "r", encoding="cp1252") as f:                     # doctest: +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         " - (ACAF/VAF[-1 ]) := acaf1 + acaf2*GOSF[-1 ] + acaf4*(TIME= 1995)"

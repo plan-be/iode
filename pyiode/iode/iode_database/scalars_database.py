@@ -899,7 +899,9 @@ class Scalars(IodeDatabase):
         Printing acaf3 ...
         Printing acaf4 ...
         Print done
-        >>> with open(output_dir / "scalars.csv") as f:                     # doctest: +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "scalars.csv", "r", encoding="cp1252") as f:                     # doctest: +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         " - acaf1 : 0.0158 (1, 0.0014, 11.5206)"

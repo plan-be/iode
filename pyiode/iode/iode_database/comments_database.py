@@ -688,7 +688,8 @@ class Comments(IodeDatabase):
         *U   UU_++++++++++++++++
         >>> # get list of comments with a name starting with 'AC' 
         >>> # and ending with 'U' from the input file
-        >>> with open(input_file, "r") as f:         # doctest: +NORMALIZE_WHITESPACE
+        >>> # ASCII files (*.ac, *.ae, ...) are encoded in CP850
+        >>> with open(input_file, "r", encoding="cp850") as f:    # doctest: +NORMALIZE_WHITESPACE
         ...     for line in f:
         ...         name = line.split(" ")[0]
         ...         if name.startswith("AC") or name.endswith("U"):
@@ -840,7 +841,9 @@ class Comments(IodeDatabase):
         Printing ACAF ...
         Printing ACAG ...
         Print done
-        >>> with open(output_dir / "comments.csv") as f:                     # doctest: +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "comments.csv", "r", encoding="cp1252") as f:                     # doctest: +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         " - ACAF : Ondernemingen : ontvangen kapitaaloverdrachten."

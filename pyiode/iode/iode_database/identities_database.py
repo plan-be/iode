@@ -953,7 +953,9 @@ class Identities(IodeDatabase):
         Printing GAP_ ...
         Printing GOSFR ...
         Print done
-        >>> with open(output_dir / "identities.csv") as f:                     # doctest: +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "identities.csv", "r", encoding="cp1252") as f:                     # doctest: +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         " - GAP2 : 100*(QAFF_/(Q_F + Q_I) )"

@@ -1187,7 +1187,9 @@ class Tables(IodeDatabase):
         Printing ANAKNFF ...
         Printing ANAPRIX ...
         Print done
-        >>> with open(output_dir / "tables_titles.csv") as f:                # doctest: +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "tables_titles.csv", "r", encoding="cp1252") as f:                # doctest: +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         "ANAKNFF : Déterminants de la croissance de K"
@@ -1199,7 +1201,9 @@ class Tables(IodeDatabase):
         Printing ANAKNFF ...
         Printing ANAPRIX ...
         Print done
-        >>> with open(output_dir / "tables_full.csv") as f:                  # doctest: +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "tables_full.csv", "r", encoding="cp1252") as f:                  # doctest: +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         "ANAKNFF : definition",
@@ -1302,7 +1306,9 @@ class Tables(IodeDatabase):
         >>> names = ["C8_1", "C8_2", "C8_3", "C8_4"]
         >>> tables.print_to_file(output_dir / "tables_2_periods.csv", names, 
         ...                      generalized_sample="(2010;2010/2009):5", nb_decimals=4)
-        >>> with open(output_dir / "tables_2_periods.csv", "r") as f:    # doctest: +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "tables_2_periods.csv", "r", encoding="cp1252") as f:    # doctest: +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         "Déterminants de l'output potentiel"
@@ -1340,7 +1346,9 @@ class Tables(IodeDatabase):
         >>> extra_files[0].name
         'ref.av'
         >>> tables.print_to_file(output_dir / "tables_2_files.csv", names, generalized_sample="2010[1-2]:5", nb_decimals=4)    
-        >>> with open(output_dir / "tables_2_files.csv", "r") as f:
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "tables_2_files.csv", "r", encoding="cp1252") as f:
         ...     print(f.read())
         ...
         "Déterminants de l'output potentiel"
