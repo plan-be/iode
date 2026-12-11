@@ -49,7 +49,7 @@ __version__
 
 Output:
 ```text
-'7.0.11'
+'<x.x.x>'
 ```
 
 To print the documentation of an object, method or function in a Python interactive console, use the `help()` function:
@@ -712,7 +712,7 @@ eq_ACAF.date
 
 Output:
 ```text
-'19-11-2026'
+'09-12-2026'
 ```
 
 ### Identity
