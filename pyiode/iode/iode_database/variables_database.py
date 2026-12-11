@@ -8284,7 +8284,9 @@ class Variables(IodeDatabase):
         Printing ACAF ...
         Printing ACAG ...
         Print done
-        >>> with open(output_dir / "variables.csv") as f:                     # doctest: +ELLIPSIS, +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "variables.csv", "r", encoding="cp1252") as f:                     # doctest: +ELLIPSIS, +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         <BLANKLINE>

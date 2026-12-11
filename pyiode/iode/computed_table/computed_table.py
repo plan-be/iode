@@ -1008,7 +1008,9 @@ class ComputedTable:
         Productivité totale des facteurs |     1.10 |  1.00 |     1.11 |  1.00 | ... |     1.14 |  1.00
         <BLANKLINE>
         >>> computed_table.print_to_file(output_dir / "computed_table_2_periods.csv")
-        >>> with open(output_dir / "computed_table_2_periods.csv", "r") as f:    # doctest: +NORMALIZE_WHITESPACE, +ELLIPSIS
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "computed_table_2_periods.csv", "r", encoding="cp1252") as f:    # doctest: +NORMALIZE_WHITESPACE, +ELLIPSIS
         ...     print(f.read())
         "Déterminants de l'output potentiel"
         <BLANKLINE>
@@ -1031,7 +1033,9 @@ class ComputedTable:
         Productivité totale des facteurs |    0.02 |    0.02 |    0.02 |    0.02 |    0.02
         <BLANKLINE>
         >>> computed_table.print_to_file(output_dir / "computed_table_2_files.csv")    
-        >>> with open(output_dir / "computed_table_2_files.csv", "r") as f:
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "computed_table_2_files.csv", "r", encoding="cp1252") as f:
         ...     print(f.read())
         "Déterminants de l'output potentiel"
         <BLANKLINE>

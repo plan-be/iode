@@ -709,7 +709,9 @@ class Lists(IodeDatabase):
         Printing IDT ...
         Printing MAINEQ ...
         Print done
-        >>> with open(output_dir / "lists.csv") as f:                     # doctest: +NORMALIZE_WHITESPACE
+        >>> # print_to_file() writes the file using ANSI characters ('cp1252' on Windows in
+        >>> # Western Europe) -> specify the encoding when reading the file
+        >>> with open(output_dir / "lists.csv", "r", encoding="cp1252") as f:                     # doctest: +NORMALIZE_WHITESPACE
         ...     print(f.read())
         ...
         " - ENVI : EX;PWMAB;PWMS;PWXAB;PWXS;QWXAB;QWXS;POIL;NATY;TFPFHP_"
