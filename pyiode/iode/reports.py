@@ -173,7 +173,10 @@ def execute_report(filepath: Union[str, Path], parameters: Union[str, List[str]]
     In that case, a temporary copy of the report file will be created in 'oem-850' encoding 
     and used for execution. The temporary file will be deleted after execution.
 
-    By default, Python uses 'utf-8' encoding to read text files.
+    When a report file is written from Python, always pass the encoding to open() 
+    and the same encoding to execute_report(). Without the 'encoding' argument, open() 
+    uses the default encoding of the system (e.g. 'cp1252' on Windows in Western Europe), 
+    except in the Python UTF-8 mode (the default from Python 3.15).
         
     Notes
     -----
@@ -224,19 +227,12 @@ def execute_report(filepath: Union[str, Path], parameters: Union[str, List[str]]
     >>> # Warning: A2M are written using 'oem-850' encoding (cp850) 
     >>> #          -> need to specify the encoding when reading the file
     >>> result_file = output_dir / "oem850.a2m"
-    >>> # without specifying the encoding, the special characters 
-    >>> # are not read correctly
-    >>> with open(result_file, "r") as f:                   # doctest: +NORMALIZE_WHITESPACE
+    >>> # with the wrong encoding (e.g. 'utf-8'), the special characters cannot be read
+    >>> with open(result_file, "r", encoding="utf-8") as f:     # doctest: +ELLIPSIS
     ...     print(f.read())
-    …ƒ„‚Šˆ‰Œ‹”“—‡
-    <BLANKLINE>
-    <BLANKLINE>
-    Deflator privaat verbruik (v¢¢r statistische aanpassing).
-    <BLANKLINE>
-    D‚terminants de l'output potentiel
-    <BLANKLINE>
-    <BLANKLINE>
-    <BLANKLINE>
+    Traceback (most recent call last):
+    ...
+    UnicodeDecodeError: 'utf-8' codec can't decode byte 0x85 in position 0: invalid start byte
 
     >>> # with the correct encoding, the special characters 
     >>> # are read correctly
@@ -254,12 +250,13 @@ def execute_report(filepath: Union[str, Path], parameters: Union[str, List[str]]
     
     New IODE report file (utf-8 encoding)
 
-    >>> # create a dump report.
-    >>> # Note: By default, Python uses 'utf-8' encoding 
-    >>> #       to write text files.
+    >>> # create a dummy report.
+    >>> # Note: Without the 'encoding' argument, open() uses the default encoding of
+    >>> #       the system (e.g. 'cp1252' on Windows in Western Europe), except in the
+    >>> #       Python UTF-8 mode (the default from Python 3.15) -> specify it explicitly.
     >>> create_var_rep = str(output_dir / "create_var.rep")
     >>> result_var_file = str(output_dir / "test_var.av")
-    >>> with open(create_var_rep, "w") as f:                # doctest: +ELLIPSIS
+    >>> with open(create_var_rep, "w", encoding="utf-8") as f:    # doctest: +ELLIPSIS
     ...     f.write("$WsClearVar\n")
     ...     f.write("$WsSample 2000Y1 2005Y1\n")
     ...     f.write("$DataCalcVar %1% t+1 \n")
@@ -278,6 +275,7 @@ def execute_report(filepath: Union[str, Path], parameters: Union[str, List[str]]
     >>> # execute the report.
     >>> # Warning: IODE report files are interpreted as files written 
     >>> #          using the old 'oem-850' encoding (cp850).
+    >>> #          -> pass encoding='utf-8' to execute a cp850 copy of the report.
     >>> execute_report(create_var_rep, ["A", "B", "C", "D"], encoding='utf-8')  # doctest: +ELLIPSIS
     iode> $WsClearVar
     iode> $WsSample 2000Y1 2005Y1
@@ -289,7 +287,8 @@ def execute_report(filepath: Union[str, Path], parameters: Union[str, List[str]]
     Saving ...test_var.av
 
     >>> # check content of file test_var.av
-    >>> with open(result_var_file, "r") as f:                   # doctest: +NORMALIZE_WHITESPACE
+    >>> # (IODE ASCII files are written using the 'oem-850' encoding (cp850))
+    >>> with open(result_var_file, "r", encoding="cp850") as f:   # doctest: +NORMALIZE_WHITESPACE
     ...     print(f.read())
     sample 2000Y1 2005Y1
     A 1 2 3 4 5 6
