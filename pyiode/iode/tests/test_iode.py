@@ -495,7 +495,7 @@ def test_computed_table(tmp_path):
         computed_tbl = tbl.compute(generalized_sample, nb_decimals=nb_dec)
         computed_tbl.print_to_file(filepath)
         assert filepath.exists()
-        python_file_content = filepath.read_text()
+        python_file_content = filepath.read_text(encoding="cp850")
         assert python_file_content != ""
 
     # ---- test table with titles with special characters ----
@@ -1499,7 +1499,7 @@ def test_execute_command(tmp_path):
         computed_tbl = tbl.compute(generalized_sample, nb_decimals=nb_dec)
         computed_tbl.print_to_file(filepath, format="CSV")
         assert filepath.exists()
-        python_file_content = filepath.read_text()
+        python_file_content = filepath.read_text(encoding="cp850")
 
         # ---- IODE report syntax ----
         filename = "report_" + filename
@@ -1514,7 +1514,7 @@ def test_execute_command(tmp_path):
         # check that file was created
         assert filepath.exists()
         # get content
-        iode_report_file_content = filepath.read_text()
+        iode_report_file_content = filepath.read_text(encoding="cp850")
 
         # compare content
         assert python_file_content == iode_report_file_content
@@ -1529,17 +1529,24 @@ def test_execute_command(tmp_path):
     # reset number of decimals to default value
     execute_command("$PrintNbdec -1")
 
-def test_execute_report(tmp_path):
-    project_dir = (Path(__file__).parent.parent.parent.parent).absolute()
-    data_dir = project_dir / "tests" / "data"
+def test_execute_report(tmp_path, request):
+    # use the copy of the test data stored in the iode package (SAMPLE_DATA_DIR) and not 
+    # the directory tests/data of the source tree, which does not exist when the tests 
+    # are run from an installed iode package (e.g. when building the conda package)
+    data_dir = Path(SAMPLE_DATA_DIR)
     report_dir = data_dir / "reports"
-    output_dir: Path = data_dir / "output"
+    expected_output_dir: Path = data_dir / "output"
+    output_dir: Path = tmp_path
 
-    logging.info(f"project dir: {project_dir}")
     logging.info(f"data dir: {data_dir}")
     logging.info(f"report dir: {report_dir}")
-    logging.info(f"expected output dir: {output_dir}")
+    logging.info(f"expected output dir: {expected_output_dir}")
+    logging.info(f"output dir: {output_dir}")
     logging.info("")
+
+    # the report rep_expand.rep sets the debug mode ($debug 1)
+    # -> reset it at the end of the test to not change the output of the next tests
+    request.addfinalizer(lambda: execute_command("$debug 0"))
 
     parameters = [str(data_dir), str(output_dir)]
 
@@ -1547,42 +1554,42 @@ def test_execute_report(tmp_path):
     stem = "rep_expand"
     report_file: Path = report_dir / f"{stem}.rep"
     output_file: Path = output_dir / f"{stem}.a2m"
-    expected_output_file: Path = output_dir / f"{stem}.ref.a2m"
+    expected_output_file: Path = expected_output_dir / f"{stem}.ref.a2m"
     assert report_file.exists()
     assert expected_output_file.exists()
     print(f"execute report '{str(report_file)}'")
     execute_report(report_file, parameters)
     assert output_file.exists()
-    output_content = output_file.read_text()
-    expected_content = expected_output_file.read_text()
+    output_content = output_file.read_text(encoding="cp850")
+    expected_content = expected_output_file.read_text(encoding="cp850")
     assert output_content == expected_content
 
     # test IODE functions in report 
     stem = "rep_fns"
     report_file: Path = report_dir / f"{stem}.rep"
     output_file: Path = output_dir / f"{stem}.a2m"
-    expected_output_file: Path = output_dir / f"{stem}.ref.a2m"
+    expected_output_file: Path = expected_output_dir / f"{stem}.ref.a2m"
     assert report_file.exists()
     assert expected_output_file.exists()
     print(f"execute report '{str(report_file)}'")
     execute_report(report_file, parameters)
     assert output_file.exists()
-    output_content = output_file.read_text()
-    expected_content = expected_output_file.read_text()
+    output_content = output_file.read_text(encoding="cp850")
+    expected_content = expected_output_file.read_text(encoding="cp850")
     assert output_content == expected_content
 
     # test creation IODE procedures in report
     stem = "rep_proc"
     report_file: Path = report_dir / f"{stem}.rep"
     output_file: Path = output_dir / f"{stem}.a2m"
-    expected_output_file: Path = output_dir / f"{stem}.ref.a2m"
+    expected_output_file: Path = expected_output_dir / f"{stem}.ref.a2m"
     assert report_file.exists()
     assert expected_output_file.exists()
     print(f"execute report '{str(report_file)}'")
     execute_report(report_file, parameters)
     assert output_file.exists()
-    output_content = output_file.read_text()
-    expected_content = expected_output_file.read_text()
+    output_content = output_file.read_text(encoding="cp850")
+    expected_content = expected_output_file.read_text(encoding="cp850")
     assert output_content == expected_content
 
     # check that the error stack is emptyied after executing a report command
@@ -1737,7 +1744,7 @@ def test_to_frame_timeit():
 # MISC 
 # ----
 
-def test_super(capsys, monkeypatch):
+def test_super(capsys, monkeypatch, request):
     from iode.super import register_super_function, backup_super_functions, restore_super_functions
 
     # the default 'information' super function calls input() to wait for the user.
@@ -1752,6 +1759,9 @@ def test_super(capsys, monkeypatch):
     variables.load(f"{SAMPLE_DATA_DIR}/fun.var")
 
     backup_super_funcs = backup_super_functions()
+    # restore the super functions even if the test fails (otherwise, the next tests
+    # would still use the super functions defined below)
+    request.addfinalizer(lambda: restore_super_functions(backup_super_funcs))
 
     # ==== Error ====
     @register_super_function('error')
@@ -1773,6 +1783,11 @@ def test_super(capsys, monkeypatch):
     @register_super_function('message')
     def msg_super_test(msg: str):
         print(f"MESSAGE: {msg}")
+
+    # debug mode: each executed report line is displayed as '[<line number>] - <line>'.
+    # Set it explicitly (do not depend on the reports executed by the previous tests)
+    execute_command("$debug 1")
+    request.addfinalizer(lambda: execute_command("$debug 0"))
 
     # empty captured output before executing the command
     captured = capsys.readouterr()
@@ -1855,8 +1870,6 @@ def test_super(capsys, monkeypatch):
     msg += "AOUC\n"
     msg += "ACAF+ACAG+AOUC\n"
     assert captured.out == msg
-
-    restore_super_functions(backup_super_funcs)
 
 def test_deprecated_not_in_dir():
     """Test that deprecated functions and objects are not visible in dir(iode)."""
