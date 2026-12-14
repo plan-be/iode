@@ -15,21 +15,5 @@
 #define W_DUMMY     A2M_DESTDUMMY
 #define W_DISP      A2M_DESTTCHRT
 
-void B_A2mGetGnlParms();
-void B_A2mSaveGnlParms();
 void B_A2mSetRtfTitle(U_ch* title);
 void B_A2mSetRtfCopy(U_ch* title);
-void B_A2mGetRtfParms();
-void B_A2mSaveRtfParms();
-void B_A2mGetHtmlParms();
-void B_A2mSaveHtmlParms();
-void B_A2mGetGIFParms();
-void B_A2mSaveGIFParms();
-void B_A2mGetCsvParms();
-void B_A2mSaveCsvParms();
-void B_A2mGetMifParms();
-void B_A2mSaveMifParms();
-void B_A2mGetGdiParms();
-void B_A2mSaveGdiParms();
-void B_A2mGetAllParms();
-void B_A2mSaveAllParms();

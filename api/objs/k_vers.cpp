@@ -32,31 +32,16 @@ Retourne un string alloué contenant le contenu du fichier
  */
 char *K_LastVersion()
 {
-    //char *vers;
-
-    /* Annulé car le retour http ne fonctionne plus comme avant.
-    vers = SCR_HttpGetFile("iode.plan.be", 80, "version.txt");
-
-    //Debug("iode version => '%s'\n", vers);
-    if(vers) {
-    	if(strlen(vers) > 9) vers[9] = 0;
-    	return(vers);
-    }
-    return(K_CurrentVersion());
-    */
-
-    return(K_CurrentVersion());
+    return K_CurrentVersion();
 }
 
 
 /**
- *  Returns in an allocated string the IODE version of the current executable in the form 
- *      "IODE <major>.<minor>" where minor and major come from iode.ini. 
+ *  Returns in an allocated string the IODE version of the current executable 
+ *  in the form "IODE <major>.<minor>" 
  *  
  *  @return     char* current version of IODE
- *   
  */
-
 char *K_CurrentVersion()
 {
     char buf[30];
