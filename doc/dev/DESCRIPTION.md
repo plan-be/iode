@@ -16,7 +16,6 @@
       - [Conversion functions](#T10)
       - [Miscellaneous functions](#T11)
     - [yy.c](#T12)
-    - [b\_iodeini.c](#T13)
   - [Group "Pseudo\-virtual functions"](#T14)
     - [k\_super.c](#T15)
       - [List of functions that can be superseeded](#T16)
@@ -143,7 +142,6 @@ The web page http://www.xon.be/scr4/libs1/libs1.htm contains a list of all avail
 |pack.c|packs (serialize) and unpacks (deserialize) objects.|
 |per.c|functions for manipulating Period and Sample in IODE.|
 |yy.c|helper functions for reading and writing IODE ascii files.|
-|b\_iodeini.c|reading and writing parameters in the iode.ini file|
 
 ### buf.c {#T6}
 
@@ -156,10 +154,6 @@ Packing (serialize) and unpacking (deserialize) objects.
 ### yy.c {#T12}
 
 Helper functions for reading and writing IODE ascii files.
-
-### b\_iodeini.c {#T13}
-
-Functions to read and write parameters in iode.ini.
 
 ## Group "Pseudo\-virtual functions" {#T14}
 
