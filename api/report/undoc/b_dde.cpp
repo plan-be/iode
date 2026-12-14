@@ -27,6 +27,9 @@
  *  
  *      char *B_ExcelGetItem(char *arg)
  *      int B_ExcelSetItem(char *ddeitem, char *ptr, int nc, int nl)
+ *      int B_ExcelCmd(const std::string& cmd, const std::string& arg)
+ *
+ *  Report commands no longer supported (DDE is no longer maintained): they only print a warning
  *      int B_ExcelDecimal(const std::string& arg, int unused)
  *      int B_ExcelThousand(const std::string& arg, int unused)
  *      int B_ExcelCurrency(const std::string& arg, int unused)
@@ -34,15 +37,6 @@
  *      int B_ExcelGet(const std::string& arg, int type)
  *      int B_ExcelSet(const std::string& arg, int type)
  *      int B_ExcelExecute(const std::string& arg, int unused)
- *      int B_ExcelCmd(const std::string& cmd, const std::string& arg)
- *      int B_DDEGet(const std::string& arg, int unused)
- *      int B_ExcelWrite(const std::string& arg, int unused)
- *      int B_DDEGet(const std::string& arg, int unused)
- *      char *B_ExcelGetItem(char *arg)
- *      int B_ExcelGet(const std::string& arg, int type)
- *      int B_ExcelSet(const std::string& arg, int type)
- *      int B_ExcelExecute(const std::string& arg, int unused)
- *      int B_ExcelCmd(const std::string& cmd, const std::string& arg)
  *      int B_ExcelWrite(const std::string& arg, int unused)
  *      int B_ExcelOpen(const std::string& arg, int unused)
  *      int B_ExcelClose(const std::string& arg, int unused)
@@ -50,6 +44,8 @@
  *      int B_ExcelSave(const std::string& arg, int unused)
  *      int B_ExcelSaveAs(const std::string& arg, int unused)
  *      int B_ExcelNew(const std::string& arg, int unused)
+ *      int B_DDEGet(const std::string& arg, int unused)
+ *
  *      int IodeFmtVal(char *buf, double val)
  */
 #include "api/iode_scr4.h"
@@ -718,320 +714,6 @@ int B_ExcelSetItem(char *ddeitem, char *ptr, int nc, int nl)
     return rc;
 }
 
-int B_ExcelDecimal(const std::string& arg, int unused)
-{
-    int     nb_args, rc= 0;
-
-    std::vector<std::string> args = split_skip_empty(std::string(arg), " ,\n\t");
-    nb_args = (int) args.size();
-
-    if(nb_args == 1) {
-        switch(args[0][0]) {
-            case 'c': /* comma */
-            case 'C':
-                SCR_sDECIMAL = ',';
-                break;
-            default:
-                SCR_sDECIMAL = '.';
-                break;
-        }
-    }
-    else SCR_sDECIMAL = '.';
-
-    return rc;
-}
-
-/**
-Tells IODE which thousand sep Excel uses (for $ExcelGetVar).
-$ExcelSetThousand => no sep
-$ExcelSetThousand Comma => skip commas when reading from excel sheet
-$ExcelSetThousand Period => skip periods when reading from excel sheet (! decimals !)
-  - comma or Comma : ,
-  - p, P, d, D : dot (period)
-  - n, N : no separator
-  - no arg => no sep
-*/
-
-int B_ExcelThousand(const std::string& arg, int unused)
-{
-    int     nb_args, rc = 0;
-
-    std::vector<std::string> args = split_skip_empty(std::string(arg), " ,\n\t");
-    nb_args = (int) args.size();
-
-    if(nb_args == 1) {
-        switch(args[0][0]) {
-            case 'c': /* comma */
-            case 'C':
-                SCR_sTHOUSAND = ',';
-                break;
-
-            case 'p': /* period */
-            case 'P':
-            case 'd' :
-            case 'D' :
-                SCR_sTHOUSAND = '.';
-                break;
-
-            case 's': /* space */
-            case 'S':
-                SCR_sTHOUSAND = ' ';
-                break;
-
-            case 'n': /* none */
-            case 'N':
-                SCR_sTHOUSAND = 0;
-                break;
-
-            default:
-                SCR_sTHOUSAND = args[0][0];
-                break;
-        }
-    }
-    else SCR_sTHOUSAND = 0;
-    return rc;
-}
-
-
-/**
-Tells IODE to skip the currency sign when readinf Excel data (for $ExcelGetVar).
-$ExcelSetCurrency => no sep
-$ExcelSetCurrency Dollar => skip $
-$ExcelSetCurrency Pound => skip £
-$ExcelSetCurrency Euro => skip €
-$ExcelSetCurrency c => skip c (any c)
-$ExcelSetCurrency [no arg] => no sep
-*/
-
-int B_ExcelCurrency(const std::string& arg, int unused)
-{
-    int     nb_args, rc = 0;
-
-    std::vector<std::string> args = split_skip_empty(std::string(arg), " ,\n\t");
-    nb_args = (int) args.size();
-
-    if(nb_args == 1) {
-        switch(args[0][0]) {
-            case 'd': /* dollar */
-            case 'D':
-                SCR_sCURRENCY = '$';
-                break;
-
-            case 'e': /* EUR */
-            case 'E':
-                SCR_sCURRENCY = (char) '€';
-                break;
-
-            case 'p': /* Pound */
-            case 'P':
-                SCR_sCURRENCY = (char) '£';
-                break;
-
-            default:
-                SCR_sCURRENCY = args[0][0];
-                break;
-        }
-    }
-    else SCR_sCURRENCY = 0;
-
-    return rc;
-}
-
-
-int B_ExcelLang(const std::string& arg, int unused)
-{
-    int     nb_args, rc = 0;
-
-    std::vector<std::string> args = split_skip_empty(std::string(arg), " ,\n\t");
-    nb_args = (int) args.size();
-
-    if(nb_args == 1) {
-        switch(args[0][0]) {
-            case 'f':
-            case 'F':
-                ExcelCellRef = ExcelCellFr;
-                ExcelSheetRef = ExcelSheetFr;
-                break;
-            case 'n':
-            case 'N':
-                ExcelCellRef = ExcelCellNl;
-                ExcelSheetRef = ExcelSheetNl;
-                break;
-            default:
-                ExcelCellRef = ExcelCellEn;
-                ExcelSheetRef = ExcelSheetEn;
-        }
-    }
-    else {
-        ExcelCellRef = ExcelCellEn;
-        ExcelSheetRef = ExcelSheetEn;
-    }
-    return rc;
-}
-
-int B_ExcelGet(const std::string& arg, int type)
-{
-    std::vector<std::string> args = split_skip_empty(std::string(arg), " ,\n\t");
-    if(args.empty())
-        return -1;
-
-    // the last argument is the Excel item (Sheet!R1C1...)
-    char* ddeptr = B_ExcelGetItem(args.back().data());
-    if(ddeptr == NULL)
-        return -1;
-
-    // B_DataUpdate() arguments: all the arguments but the last one followed by the Excel values
-    std::vector<std::string> values(args.begin(), args.end() - 1);
-    values.push_back(std::string(ddeptr));
-    SCR_free(ddeptr);
-
-    std::string update_args = join(values, " ");
-    return B_DataUpdate(update_args, type);
-}
-
-int B_ExcelSet(const std::string& arg, int type)
-{
-    int         shift, rc = -1, 
-                nb_args, nbr = 1, nc = 1, nl = 1;
-    Period      *per = NULL;
-    double      d;
-    char        *ptr = NULL,
-                *item;
-    bool        found = false;
-    std::string name;
-    std::string lec;
-
-    std::vector<std::string> args = split_skip_empty(std::string(arg), " ,\n\t");
-    nb_args = (int) args.size();
-
-    if(nb_args > 0)
-        name = args[0];
-    if(name.empty())
-        goto the_end;
-
-    item = args[nb_args - 1].data();
-    switch(type) 
-    {
-        case COMMENTS :
-        {
-            name = global_ws_cmt->to_key(name);
-            found = global_ws_cmt->contains(name);
-            if(!found)
-                goto the_end;
-
-            std::shared_ptr<Comment> cmt = global_ws_cmt->get_obj_ptr(name);
-            ptr = (char*) SCR_stracpy((unsigned char*) cmt->c_str());
-            break;
-        }
-        case IDENTITIES :
-        {
-            name = global_ws_idt->to_key(name);
-            found = global_ws_idt->contains(name);
-            if(!found)
-                goto the_end;
-
-            std::string lec = global_ws_idt->get_obj_ptr(name)->get_lec();
-            ptr = (char*) SCR_stracpy((unsigned char*) lec.c_str());
-            break;
-        }
-        case LISTS :
-        {
-            name = global_ws_lst->to_key(name);
-            found = global_ws_lst->contains(name);
-            if(!found)
-                goto the_end;
-
-            std::shared_ptr<List> lst = global_ws_lst->get_obj_ptr(name);
-            ptr = (char*) SCR_stracpy((unsigned char*) lst->c_str());
-            break;
-        }
-        case EQUATIONS :
-        {
-            name = global_ws_eqs->to_key(name);
-            found = global_ws_eqs->contains(name);
-            if(!found)
-                goto the_end;
-
-            lec = global_ws_eqs->get_obj_ptr(name)->lec;
-            ptr = (char*) SCR_stracpy((unsigned char*) lec.c_str());
-            break;
-        }
-        case SCALARS :
-        {
-            name = global_ws_scl->to_key(name);
-            found = global_ws_scl->contains(name);
-            if(!found)
-                goto the_end;
-
-            std::shared_ptr<Scalar> scl_ptr = global_ws_scl->get_obj_ptr(name);
-            d = scl_ptr->value;        
-            ptr = SCR_malloc(80);  
-            IodeFmtVal(ptr, d);    
-            break;                 
-        }
-        case TABLES :
-        {
-            name = global_ws_tbl->to_key(name);
-            found = global_ws_tbl->contains(name);
-            if(!found)
-                goto the_end;
-
-            // GSample: args[1] if given, otherwise the whole sample of the Variables workspace
-            std::string gsample = (nb_args == 3) ? args[1] : "";
-            std::string table = global_ws_tbl->dde_create_table(name, gsample, &nc, &nl, -1);
-            ptr = (char*) SCR_stracpy((unsigned char*) table.c_str());
-            break;
-        }
-
-        case VARIABLES : 
-        {
-            name = global_ws_var->to_key(name);
-            found = global_ws_var->contains(name);
-            if(!found)
-                goto the_end;
-
-            /* Name Period nVal */
-            per = new Period(args[1]);
-            shift = per->difference(global_ws_var->get_sample()->start_period);
-            if(per == NULL || shift< 0)
-                shift = 0;
-            else
-                item = args[2].data();
-    
-            ptr = IodeDdeCreateSeries(name, shift);
-            nc = 1 + global_ws_var->get_sample()->nb_periods - shift;
-            break;
-        } 
-    }
-
-    SCR_OemToAnsi((unsigned char*) ptr, (unsigned char*) ptr);
-    IodeDdeLocale(ptr);
-    rc = B_ExcelSetItem(item, ptr, nc, nl);
-
-the_end:
-    if(!found)
-        error_manager.append_error(name + " : not found");
-
-    delete per;
-    per = nullptr;
-    SCR_free(ptr);
-
-    if(rc >= 0) 
-        rc = 0;
-
-    return rc;
-}
-
-int B_ExcelExecute(const std::string& arg, int unused)
-{
-    // removes the trailing chars <= ' ' (as SCR_strip())
-    std::string s_arg = arg;
-    SCR_strip((unsigned char*) s_arg.data());
-
-    std::string cmd = "[" + std::string(s_arg.c_str()) + "]";
-    return WscrDdeExecute("Excel", "System", (unsigned char*) cmd.data());
-}
-
 int B_ExcelCmd(const std::string& cmd, const std::string& arg)
 {
     // removes the trailing chars <= ' ' (as SCR_strip())
@@ -1056,130 +738,111 @@ int B_ExcelCmd(const std::string& cmd, const std::string& arg)
     return WscrDdeExecute("Excel", "System", (unsigned char*) xlscmd.data());
 }
 
-int B_DDEGet(const std::string& arg, int unused)
-{
-    U_ch    *ddeptr;
-
-    std::vector<std::string> tbl = split_skip_empty(std::string(arg), " ");
-    if(tbl.size() < 3) return -1;
-    ddeptr = WscrDdeGet(tbl[0].data(), tbl[1].data(), tbl[2].data());
-
-    SCR_free(ddeptr);
-    return 0;
-}
-
-/* JMP 03-08-2004 */
-int B_ExcelWrite(const std::string& arg, int unused)
-{
-    char    *topic, *item, *val;
-    int     i, nb_args, rc = -1, pos, nl = 1, nc = 1, nc1;
-
-    // modifiable copy of arg
-    std::string buf = arg;
-    char*   ptr = buf.data();
-
-    U_ljust_text((unsigned char*) ptr);
-    pos = U_pos(' ', (unsigned char*) ptr);
-    if(pos < 0)
-        val = "";
-    else {
-        ptr[pos] = 0;
-        val = ptr + pos + 1;
-        U_ljust_text((unsigned char*) val);
-        SCR_replace((unsigned char*) val, (unsigned char*) "\\t", (unsigned char*) "\t");
-        SCR_replace((unsigned char*) val, (unsigned char*) "\\n", (unsigned char*) "\n");
-        // nl = nb of lines, nc = max nb of columns (tab-separated) in a line
-        std::vector<std::string> lines = split_skip_empty(std::string(val), "\n");
-        nl = (int) lines.size();
-        for(i = 0 ; i < nl ; i++) {
-            nc1 = (int) split_skip_empty(lines[i], "\t").size();
-            if(nc1 > nc) nc = nc1;
-        }
-    }
-
-    std::vector<std::string> args = split_skip_empty(std::string(ptr), "!");
-    nb_args = (int) args.size();
-
-    if(nb_args == 2) {
-        topic = args[0].data();
-        item = args[1].data();
-    }
-    else {
-        topic = "Sheet1";
-        if(nb_args == 1) item = args[0].data();
-        else item = "R1C1";
-    }
-
-    rc = WscrDdeSet("Excel", topic,
-                    IodeDdeXlsCell(item, 0, 0, nc, nl), (unsigned char*) val);
-    return rc;
-}
-
 #else
-int B_DDEGet(const std::string& arg, int unused)
-{
-    return -1;
-}
-
 char    *B_ExcelGetItem(char *arg)
 {
     return 0;
 }
+int B_ExcelCmd(const std::string& cmd, const std::string& arg)
+{
+    return -1;
+}
+#endif
+
+/*
+ * The report commands $Excel* and $DDEGet are no longer supported: they relied on DDE
+ * (Dynamic Data Exchange), which is no longer maintained.
+ * They only print a warning and return -1.
+ */
+
+int B_ExcelDecimal(const std::string& arg, int unused)
+{
+    kwarning("$ExcelDecimal: " + EXCEL_NOT_SUPPORTED_MSG);
+    return -1;
+}
+
+int B_ExcelThousand(const std::string& arg, int unused)
+{
+    kwarning("$ExcelThousand: " + EXCEL_NOT_SUPPORTED_MSG);
+    return -1;
+}
+
+int B_ExcelCurrency(const std::string& arg, int unused)
+{
+    kwarning("$ExcelCurrency: " + EXCEL_NOT_SUPPORTED_MSG);
+    return -1;
+}
+
+int B_ExcelLang(const std::string& arg, int unused)
+{
+    kwarning("$ExcelLang: " + EXCEL_NOT_SUPPORTED_MSG);
+    return -1;
+}
+
 int B_ExcelGet(const std::string& arg, int type)
 {
+    kwarning("$ExcelGet: " + EXCEL_NOT_SUPPORTED_MSG);
     return -1;
 }
 
 int B_ExcelSet(const std::string& arg, int type)
 {
+    kwarning("$ExcelSet: " + EXCEL_NOT_SUPPORTED_MSG);
     return -1;
 }
 
 int B_ExcelExecute(const std::string& arg, int unused)
 {
-    return -1;
-}
-
-int B_ExcelCmd(const std::string& cmd, const std::string& arg)
-{
+    kwarning("$ExcelExecute: " + EXCEL_NOT_SUPPORTED_MSG);
     return -1;
 }
 
 int B_ExcelWrite(const std::string& arg, int unused)
 {
+    kwarning("$ExcelWrite: " + EXCEL_NOT_SUPPORTED_MSG);
     return -1;
 }
 
-#endif
-
 int B_ExcelOpen(const std::string& arg, int unused)
 {
-    return(B_ExcelCmd("OPEN", arg));
+    kwarning("$ExcelOpen: " + EXCEL_NOT_SUPPORTED_MSG);
+    return -1;
 }
 
 int B_ExcelClose(const std::string& arg, int unused)
 {
-    return(B_ExcelCmd("CLOSE", ""));
+    kwarning("$ExcelClose: " + EXCEL_NOT_SUPPORTED_MSG);
+    return -1;
 }
 
 int B_ExcelPrint(const std::string& arg, int unused)
 {
-    return(B_ExcelCmd("PRINT", ""));
+    kwarning("$ExcelPrint: " + EXCEL_NOT_SUPPORTED_MSG);
+    return -1;
 }
 
 int B_ExcelSave(const std::string& arg, int unused)
 {
-    return(B_ExcelCmd("SAVE", ""));
+    kwarning("$ExcelSave: " + EXCEL_NOT_SUPPORTED_MSG);
+    return -1;
 }
 
 int B_ExcelSaveAs(const std::string& arg, int unused)
 {
-    return(B_ExcelCmd("SAVE.AS", arg));
+    kwarning("$ExcelSaveAs: " + EXCEL_NOT_SUPPORTED_MSG);
+    return -1;
 }
 
 int B_ExcelNew(const std::string& arg, int unused)
 {
-    return(B_ExcelCmd("NEW(5)", ""));
+    kwarning("$ExcelNew: " + EXCEL_NOT_SUPPORTED_MSG);
+    return -1;
+}
+
+int B_DDEGet(const std::string& arg, int unused)
+{
+    kwarning("$DDEGet: " + DDE_NOT_SUPPORTED_MSG);
+    return -1;
 }
 
 /*

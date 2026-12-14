@@ -261,19 +261,10 @@ int B_DSImportDb_1(char *arg, Sample *smpl)
 #endif
 }
 
+// The report command $DSImportDb is no longer supported: it relied on the DDE server
+// of Datastream (DSDDE) and DDE is no longer maintained. It only prints a warning.
 int B_DSImportDb(const std::string& arg, int unused)
 {
-#ifdef WIN32
-    if(global_ws_var->get_sample()->nb_periods == 0) 
-        return -1;
-
-    WscrDdeSetTimeOut(10000, 3);
-    std::shared_ptr<Sample> smpl = global_ws_var->get_sample();
-    return(B_ainit_loop(arg, [&smpl](const std::string& arg_1) {
-        std::string name = arg_1;
-        return B_DSImportDb_1(name.data(), smpl.get());
-    }));
-#else
+    kwarning("$DSImportDb: " + DDE_NOT_SUPPORTED_MSG);
     return -1;
-#endif
 }

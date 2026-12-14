@@ -24,6 +24,15 @@ int IodeEnd();
 void kmsg_null(const std::string& msg);
 
 /* b_dde.c */
+
+// Warning messages of the report commands $DDEGet, $DSImportDb and $Excel* which
+// relied on DDE (Dynamic Data Exchange) and are no longer supported
+inline const std::string DDE_NOT_SUPPORTED_MSG =
+    "the DDE server is no longer maintained and this command no longer works inside an IODE report";
+inline const std::string EXCEL_NOT_SUPPORTED_MSG = DDE_NOT_SUPPORTED_MSG + ".\n"
+    "Please use the Python functions instead: xlwings to interact with Excel "
+    "or pandas (read_excel() / to_excel()) to read and write Excel files";
+
 int IodeDdeLocale(char *buf);
 int IodeDdeUnLocale(char *buf);
 int IodeDdeType(char *szTopic);
