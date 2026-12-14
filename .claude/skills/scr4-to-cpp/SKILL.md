@@ -44,7 +44,7 @@ migrated.
 8. **Folders marked `scr4_only`**: a file `scr4/<sub>/scr4_only` means that no function of
    that sub-folder is used outside `scr4/` any more (in `api/`, `tests/`, `pyiode/` or `gui/`).
    **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
-   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`. If a new call is really unavoidable, ask the
+   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`. If a new call is really unavoidable, ask the
    user first, then remove the marker and update the section of that sub-folder.
 
 ## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
@@ -398,26 +398,34 @@ below.
 
 ## `scr4/ini/`: `.ini` files
 
-Still used outside `scr4/` (the folder cannot be marked `scr4_only`): `IniReadTxtParm`,
-`IniReadNumParm`, `IniReadYNParm` and `IniWriteParm`, only in `api/b_iodeini.cpp`. They are
+**No function defined in `scr4/ini/*.c` is used outside the `scr4/` folder** (in `api/`,
+`tests/`, `pyiode/` or `gui/`), nor the type `INIFILE`. The folder is marked by the file
+`scr4/ini/scr4_only` (see the general rule 8). Inside `scr4/`, `s_ini.h` is included by
+`scr4/scr4.h` and by the a2m writers (`scr4/a2m/`).
+
+The last calls (`IniReadTxtParm`, `IniReadNumParm`, `IniReadYNParm`, `IniWriteParm`) were in
+`api/b_iodeini.cpp`. They were replaced by the C++ functions `ini_read_text_parm()`,
+`ini_read_num_parm()`, `ini_read_yn_parm()` and `ini_write_parm()` of `api/b_iodeini.cpp`
+(declared in `api/b_iodeini.h`), which reproduce the rules below, quirks included (checked by
+a comparison test running both versions on the same files, removed once the migration was
+done; the rules are tested in `UtilsTest.iniReadParm` and `UtilsTest.iniWriteParm`). They are
 wrapped by `B_IniReadText/Char/Num/YN()` and `B_IniWriteText/Char/Num/YN()`, which read and
 write the file `iode.ini` next to the executable (`B_IodeIniFile()`); `api/b_a2mini.cpp` reads
-the print settings with them (sections `A2MGNL`...).
-
-There is no `.ini` parser in the C++ standard library: a replacement must reproduce the rules
-below (a small C++ reader/writer, or a library). The GUI does not use these files: it uses
+the print settings with them (sections `A2MGNL`...). The GUI does not use these files: it uses
 `QSettings`.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `IniReadTxtParm(file, section, parm, val, lg)` | no direct equivalent (see the rules below) | Returns 0 and copies the value into `val` (at most `lg` chars), -1 if the file, the section or the parameter is not found (then `val` = `""`, except if the file cannot be opened: `val` unchanged). |
-| `IniReadNumParm(file, section, parm, &num)` | `IniReadTxtParm` + `atoi` | Value read in a 30-char buffer, converted by `atoi()` (0 if not a number, no error). -1 if not found. |
-| `IniReadYNParm(file, section, parm)` | `IniReadTxtParm` + first char | 1 if the value, lowercased and without spaces, starts with `'y'`, `'j'`, `'1'` or `'o'` (yes, ja, 1, oui), 0 otherwise, -1 if not found. |
-| `IniWriteParm(file, section, parm, val)` | no direct equivalent (see the rules below) | Returns 0, or -1 if the file cannot be renamed, read or created. |
+| `IniReadTxtParm(file, section, parm, val, lg)` | `ini_read_text_parm(file, section, parm, value, lg)` (`std::string& value`) | Returns 0 and copies the value into `val` (at most `lg` chars), -1 if not found: `val` = `""` if the section is found but not the parameter, **`val` unchanged** if the file cannot be opened or the section is not found. |
+| `IniReadNumParm(file, section, parm, &num)` | `ini_read_num_parm(file, section, parm, num)` (`int& num`) | Value read in a 30-char buffer, converted by `atoi()` (0 if not a number, no error). -1 if not found (`num` unchanged). |
+| `IniReadYNParm(file, section, parm)` | `ini_read_yn_parm(file, section, parm)` | 1 if the value (max 255 chars), without its `' '` chars, starts with `'y'`, `'j'`, `'1'` or `'o'` (upper or lower case: yes, ja, 1, oui), 0 otherwise, -1 if not found. |
+| `IniWriteParm(file, section, parm, val)` | `ini_write_parm(file, section, parm, value)` | Returns 0, or -1 if the file cannot be renamed, read or created. |
+| `IniOpen`, `IniOpenSection`, `IniRead`, `IniUnRead`, `IniClose`, `IniReadSection`, `IniReadCurSection`, `IniReadAllSections`, `IniReadRealParm`, `IniError` | none (never used outside scr4) | Write a C++ function in `api/b_iodeini.cpp` following the rules below if needed. |
 
 Rules for reading (`IniReadTxtParm`, via `IniOpenSection(file, section, 1, 0)` and `IniRead()`):
-- each line is read (max 4095 chars), its leading and trailing spaces removed; empty lines and
-  lines starting with `';'` are skipped;
+- each line is read (at most 4094 chars kept, `SCR_read_line(fd, buf, 4095)`), its leading
+  spaces (`SCR_is_space`) and trailing chars `<= ' '` removed; empty lines and lines starting
+  with `';'` are skipped;
 - a line `[name]` starts a section; its name is **uppercased** and compared with `section` on
   the length of `section` only (`memcmp`): `section` must be given in uppercase, and `"A2M"`
   also matches a section `[A2MGNL]` (the first matching section is used);
@@ -431,10 +439,17 @@ Rules for writing (`IniWriteParm`):
   does not exist, the rename fails and the function returns -1 (it cannot create a new file);
 - the section and the parameter names are compared **case-insensitively** (`SCR_cstrcmp`,
   CP850 included), unlike for reading;
+- the parameter name of a line is the text before `'='` (line trimmed), **its trailing spaces
+  kept**: `"ESC =x"` is not the parameter `ESC` when writing (but it is when reading);
 - the first line of the parameter in the section is replaced by `parm=val` (as given); if the
   parameter is not in the section, `parm=val` is added at the end of the section; if the
   section does not exist, `"\n[section]\nparm=val"` is added at the end of the file;
-- lines are read with `ISC_read_line(fd, buf, 510)` (max 510 chars).
+- a repeated section: when `parm=val` was added at the end of the first one, the next section
+  line is copied **without being checked** (the scr4 `sprintf` overwrote the line buffer); when
+  the parameter was replaced in the first one, the next one is checked again and `parm=val` is
+  written a second time (replaced, or added at the end of that section);
+- lines are read with `ISC_read_line(fd, buf, 510)`: lines longer than 509 chars are
+  **truncated** in the rewritten file.
 
 ## `scr4/gzip/`: zlib compression
 
@@ -606,8 +621,6 @@ them, and then read their source first:
 - `scr4/a2m/`: the A2M printing and conversion functions `A2mMem*`, `A2mTo*`, and
   `WscrGetDefaultPrinter` / `WscrSetDefaultPrinter` (Windows GDI and spooler, see
   [`scr4/a2m/`](#scr4a2m-a2m-documents-printing-rtf-html-mif-csv) above).
-- `scr4/ini/`: `IniReadTxtParm`, `IniReadNumParm`, `IniReadYNParm`, `IniWriteParm` (see
-  [`scr4/ini/`](#scr4ini-ini-files) above for their rules).
 - `SCR_HttpGetFile` is only declared in `scr4/scr4.h` (not defined in scr4).
 
 ## Workflow
