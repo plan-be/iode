@@ -209,8 +209,6 @@ protected:
     virtual bool grep_obj(const std::string& name, const std::string& pattern, 
         const bool ecase, const bool forms, const bool texts, const char all) const = 0;
 
-    virtual char* dde_create_obj_by_name(const std::string& name, int* nc, int* nl) = 0;
-
     virtual void update_reference_db() = 0;
 
     char* convert_obj_version(const std::string& name, char* opack, const int vers);
@@ -362,7 +360,6 @@ public:
         const bool names, const bool forms, const bool texts, const char all) const;
     std::string expand(const std::string& pattern, const char all='*') const;
     virtual bool print_obj_def(const std::string& name) = 0;
-    char* dde_create_obj(const std::string& name, int* nc, int* nl);
 
     virtual bool copy_from_file(const std::string& file, const std::string& objs_names, 
         std::set<std::string>& v_found) = 0;

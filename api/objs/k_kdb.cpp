@@ -79,36 +79,6 @@ KDB& get_global_db(const int iode_type)
     return *kdb;
 }
 
-char* KDB::dde_create_obj(const std::string& name, int *nc, int *nl)
-{   
-    if(!this->contains(name))
-        return NULL;
-
-    char *res;
-    if(this->k_type != TABLES) 
-    {
-        *nc = 2;
-        *nl = 1;
-
-        char* obj = dde_create_obj_by_name(name, nc, nl);
-        if(obj == NULL) 
-            obj = (char*) " ";
-        res = SCR_malloc((int)sizeof(ONAME) + 10 + (int)strlen(obj));
-        strcpy(res, name.c_str());
-        strcat(res, "\t");
-        strcat(res, obj);
-    }
-    else
-    {
-        KDBTables* tbl_db = (KDBTables*) this;
-        std::string table = tbl_db->dde_create_table(name, "", nc, nl, -1);
-        res = (char*) SCR_stracpy((unsigned char*) table.c_str());
-    }
-
-    SCR_OemToAnsi((unsigned char*) res, (unsigned char*) res);
-    return res;
-}
-
 bool KDB::copy_from(const std::vector<std::string>& input_files, const std::string& objects_names)
 {
     if(input_files.size() == 0)

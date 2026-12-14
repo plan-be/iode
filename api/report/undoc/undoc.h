@@ -33,21 +33,6 @@ inline const std::string EXCEL_NOT_SUPPORTED_MSG = DDE_NOT_SUPPORTED_MSG + ".\n"
     "Please use the Python functions instead: xlwings to interact with Excel "
     "or pandas (read_excel() / to_excel()) to read and write Excel files";
 
-int IodeDdeLocale(char *buf);
-int IodeDdeUnLocale(char *buf);
-int IodeDdeType(char *szTopic);
-char *IodeDdeGetWS(char *szItem);
-char *IodeDdeCreateSeries(const std::string& var_name, int bt);
-char *IodeDdeCreatePer(int bt);
-char *ToBase26(int num);
-char *IodeDdeXlsCell(char *offset, int i, int j, int lg, int hg);
-char *IodeTblCell(TableCell *cell, COL *cl, int nbdec);
-char *IodeDdeGetReportRC(char *szItem);
-char *IodeDdeGetItem(char *szTopic, char *szItem);
-int IodeDdeSetWS(char *szItem, char *szBuffer);
-int IodeDdePlay(char *szItem, char *szBuffer);
-int DdeTsfKey(char *key);
-int IodeDdeSetItem(char *szTopic, char *szItem, char *szBuffer);
 int B_ExcelDecimal(const std::string& arg, int unused=-1);
 int B_ExcelThousand(const std::string& arg, int unused=-1);
 int B_ExcelCurrency(const std::string& arg, int unused=-1);
@@ -66,14 +51,6 @@ int B_ExcelNew(const std::string& arg, int unused=-1);
 int IodeFmtVal(char *buf, double val);
 
 /* b_ds.c (MSC) */
-char *IODE_CDECL B_DSPeriod2Date(struct _period *per,char *date,char *freq);
-int IODE_CDECL B_DSLog(char *log);
-int IODE_CDECL B_DSTimedOut(char *name);
-int IODE_CDECL B_DSDate2Period(struct _period *per,char *date,char freq);
-int IODE_CDECL B_DSCode(char *name);
-int IODE_CDECL B_DSUpdateCmt(char *name,char *val);
-int IODE_CDECL B_DSUpdateVar(char *name,struct _period *per,char *val);
-int IODE_CDECL B_DSInterpret(char *code,char freq,char *contents);
 int IODE_CDECL B_DSImportDb(const std::string& arg, int unused=-1);
 
 /* b_global.c */

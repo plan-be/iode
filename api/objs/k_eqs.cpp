@@ -426,14 +426,6 @@ bool KDBEquations::grep_obj(const std::string& name, const std::string& pattern,
     return found;
 }
 
-char* KDBEquations::dde_create_obj_by_name(const std::string& name, int* nc, int* nl)
-{
-    std::string lec = this->get_obj_ptr(name)->lec;
-    char* obj = new char[lec.size() + 1];
-    strncpy(obj, lec.c_str(), lec.size() + 1);
-    return obj;
-}
-
 bool KDBEquations::print_obj_def(const std::string& name)
 {
     std::shared_ptr<Equation> eq = this->get_obj_ptr(name);

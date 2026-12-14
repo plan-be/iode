@@ -193,14 +193,6 @@ bool KDBIdentities::grep_obj(const std::string& name, const std::string& pattern
     return found;
 }
 
-char* KDBIdentities::dde_create_obj_by_name(const std::string& name, int* nc, int* nl)
-{
-    std::string lec = this->get_obj_ptr(name)->get_lec();
-    char* obj = new char[lec.size() + 1];
-    strncpy(obj, lec.c_str(), lec.size() + 1);
-    return obj;
-}
-
 bool KDBIdentities::print_obj_def(const std::string& name)
 {   
     std::shared_ptr<Identity> idt_ptr = this->get_obj_ptr(name);

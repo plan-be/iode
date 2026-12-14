@@ -41,13 +41,6 @@ bool KDBComments::grep_obj(const std::string& name, const std::string& pattern,
     return found;
 }
 
-char* KDBComments::dde_create_obj_by_name(const std::string& name, int* nc, int* nl)
-{
-    std::shared_ptr<Comment> comment = this->get_obj_ptr(name);
-    char* c_cmt = (char*) comment->c_str();
-    return c_cmt;
-}
-
 bool KDBComments::print_obj_def(const std::string& name)
 {
     // W_Print(...) functions expect OEM encoding

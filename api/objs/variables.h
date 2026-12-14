@@ -405,8 +405,6 @@ public:
     bool save_csv(const std::string& filename, const std::vector<std::string>& 
         varlist=std::vector<std::string>(), std::shared_ptr<Sample> sample=nullptr) override;
 
-    char* dde_create_obj_by_name(const std::string& name, int* nc, int* nl) override;
-
     bool print_obj_def(const std::string& name) override;
 
     void merge_from(const std::string& input_file) override;
