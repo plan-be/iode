@@ -740,18 +740,11 @@ int RP_eval(std::string& res, const std::string& farg)
         return 0;
     }
 
-    // farg = "=ExcelAddress" => Excel Get via DDE
+    // farg = "=ExcelAddress" => Excel Get via DDE: no longer supported
     if(ch == '=')
     {
-        std::string address = farg.substr(1);
-        char* item = B_ExcelGetItem(address.data());
-        if(item == NULL)
-            return -1;
-        res = std::string(item);
-        SCR_free(item);
-        replace_all(res, "\t", " ");
-        replace_all(res, "\r\n", " ");
-        return 0;
+        kwarning("{" + farg + "}: " + EXCEL_NOT_SUPPORTED_MSG);
+        return -1;
     }
 
     // farg = "lec_expression" or "lec_expression@format"
