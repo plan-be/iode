@@ -164,7 +164,6 @@ int RP_abort(const std::string& arg, int unused)
 
 int RP_quitode(const std::string& arg, int unused)
 {
-    SCR_APP_ABORT = ACT_APPL_QUIT;
     //K_end_ws(0);
     ODE_end(1);
     exit(0);
@@ -281,9 +280,9 @@ int RP_message(const std::string& arg, int unused)
 {
     if(arg.empty() || arg[0] == 0) return 0;
 
-    // message truncated to the page width - 20 characters
-    int max_length = SCR_PAGE_SIZE[1] - 20;
-    kmsg(max_length >= 0 ? arg.substr(0, max_length) : arg);
+    // message truncated to the page width (80 characters) - 20 characters
+    constexpr int max_length = 80 - 20;
+    kmsg(arg.substr(0, max_length));
     return 0;
 }
 

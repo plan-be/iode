@@ -90,8 +90,6 @@
 #include "api/simulation/simulation.h"
 
 
-extern "C" int SCR_vtime;
-
 /**
  * 
  *  Initialises the values of the interdependent endogenous variables for one period before starting 
@@ -430,7 +428,9 @@ int CSimulation::diverge(int t, char* c_name, double eps)
  */
 int CSimulation::sub_simulate(int t)
 {
-    int     it = 0, rc, conv = 0, ovtime = SCR_vtime;
+    // ovtime: interval between 2 keyboard readings to restore at the end
+    // (0: value of the scr4 global SCR_vtime, which is never modified)
+    int     it = 0, rc, conv = 0, ovtime = 0;
     char    msg[80];
     int     ms_iter;
 

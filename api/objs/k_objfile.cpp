@@ -4,7 +4,6 @@
 
 #include "api/iode_scr4.h"
 #include "scr4/swap/s_swap.h"        // SWHDL
-#include "scr4/base/s_prodir.h"
 
 #include "api/pch.h"
 #include "api/k_super.h"
@@ -277,7 +276,7 @@ static int index_of_name(const std::vector<std::string>& vec, const std::string&
 bool KDB::load_binary(const std::string& filename, const std::vector<std::string>& objs)
 {
     int     pos, nf;
-    char    *ptr, *cptr, *aptr, label[512], fullpath[1024];
+    char    *ptr, *cptr, *aptr, label[512];
     OSIZE   len, clen;
     KDB*    tkdb = nullptr;
     FNAME   file;
@@ -358,13 +357,12 @@ bool KDB::load_binary(const std::string& filename, const std::vector<std::string
     }
 
     // Set filename in this->filepath
-    memset(fullpath, 0, 1024);
-    if(strncmp(file, "ws.", 3)) 
+    if(strncmp(file, "ws.", 3))
     {
-        ptr = SCR_fullpath(file, fullpath);
-        if(ptr == 0) 
-            ptr = file;
-        this->filepath = std::string(ptr);
+        // absolute path (same as the scr4 function SCR_fullpath()), or the name unchanged
+        // if the current directory cannot be read
+        std::string abs_path = full_path(std::string(file));
+        this->filepath = abs_path.empty() ? std::string(file) : abs_path;
     }
 
     // ======== Load objects ========
