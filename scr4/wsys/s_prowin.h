@@ -355,17 +355,6 @@ extern int WDDlgLBChangeText(WDDLG *wddlg,int fld_nb,int opt_nb,unsigned char *t
 extern int WDDlgSetFocus(WDDLG *wddlg,int fld_nb);
 extern WDDLG *WDDlgCreateInfoBox(unsigned char *title, unsigned char *msg);
 
-/* s_wddecl.c */
-extern int WscrDdeSetTimeOut(int msecs, int nbtries);
-extern int WscrDdeExecute(char *Service,char *Topic,unsigned char *Cmd);
-extern int WscrDdeExecuteCmd(HCONV hConv,unsigned char *cmd);
-extern int WscrDdeEnd(HCONV hConv);
-extern unsigned char *WscrDdeGetItem(HCONV hConv,char *szItem);
-extern int WscrDdeSetItem(HCONV hConv,char *szItem,unsigned char *ptr);
-extern unsigned char *WscrDdeGet(char *szService,char *szTopic,char *szItem);
-extern int WscrDdeSet(char *szService,char *szTopic,char *szItem,unsigned char *ptr);
-extern HCONV WscrDdeConnect(char *szService,char *szTopic);
-extern HDDEDATA __stdcall DdeCallback(UINT iType,UINT iFmt,HCONV hConv,HSZ hsz1,HSZ hsz2,HDDEDATA hData,DWORD dwData1,DWORD dwData2);
 
 /* s_wpgdlg.c */
 extern unsigned char *WpgAddAlt(unsigned char *buf,int qkey);
@@ -499,10 +488,6 @@ extern int WscrPrintRawFile(char *filename);
 extern int HLP_edit(char *topic);
 extern int HLP_stack_edit(void);
 
-/* s_wddesr.c */
-extern int WscrDdeServer(char *service,char **topic,char *(*Request)(char *__p1,char *__p2),int (*Poke)(char *__p1,char *__p2,char *__p3));
-extern int WscrDdeServerEnd(void);
-extern HDDEDATA __stdcall DdeSrvCallback(UINT iType,UINT iFmt,HCONV hConv,HSZ hsz1,HSZ hsz2,HDDEDATA hData,DWORD dwData1,DWORD dwData2);
 
 /* s_wclipb.c */
 extern int WscrClipSet(unsigned char *txt);

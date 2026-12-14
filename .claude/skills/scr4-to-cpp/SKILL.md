@@ -314,7 +314,7 @@ below). The printing functions `Wpr*`, `WscrGetMS`, `WscrGetPid`, `WscrTempFilen
 `WscrTempPath`, `WscrSetFileTime*`, `WscrGetOSVersion` and `WscrGetOSVersionEx` are only used
 inside `scr4/` (`WscrGetOSVersion` by `scr4/a2m/s_wprtdf.c`), or not at all. The folder is
 marked by the file `scr4/wsys/scr4_only` (see the general rule 8). `scr4/wsys/s_prowin.h` also declares functions defined in other sub-folders
-(`Wscr*Dde*` in `scr4/dde/`, `WscrGet/SetDefaultPrinter` in `scr4/a2m/`, `SCR_sleep` in
+(`WscrGet/SetDefaultPrinter` in `scr4/a2m/`, `SCR_sleep` in
 `scr4/strs/`): see the section of those sub-folders.
 
 | scr4 | C++ replacement | Notes |
@@ -485,9 +485,12 @@ Linux: `tests/data/linux_*`). A C++ replacement can
 call the zlib of `scr4/gzip` (or a system zlib) directly, but must write and read exactly this
 header.
 
-## `scr4/dde/`: DDE client (Excel, DataStream)
+## `scr4/dde/` (moved to `archives/scr4_dde/`): DDE client (Excel, DataStream)
 
-`scr4/dde/s_wddecl.c` wraps the Windows DDEML API (`DdeInitialize`, `DdeConnect`,
+The scr4 DDE client and server are no longer part of the build (their prototypes were removed
+from `scr4/wsys/s_prowin.h`). The table below is kept to read old code.
+
+`s_wddecl.c` wraps the Windows DDEML API (`DdeInitialize`, `DdeConnect`,
 `DdeClientTransaction` with the format `CF_TEXT`); compiled only on Windows (`SCRW32` /
 `DOSW32`), otherwise the functions return 0 / `NULL`. **No longer used** in `api/`, `tests/`
 or `pyiode/`: the report commands `$Excel*`, `$DDEGet` and `$DSImportDb` (now in
@@ -622,8 +625,6 @@ them, and then read their source first:
 - `scr4/date/`: dates and times `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`,
   `DT_week_number` (for `SCR_current_date` and `SCR_long_to_fdate`, see
   [`scr4/date/`](#scr4date-dates) above).
-- `scr4/dde/`: the DDE client `WscrDde*` (Windows API DDEML, see [`scr4/dde/`](#scr4dde-dde-client-excel-datastream)
-  above).
 - `scr4/a2m/`: the A2M printing and conversion functions `A2mMem*`, `A2mTo*`, and
   `WscrGetDefaultPrinter` / `WscrSetDefaultPrinter` (Windows GDI and spooler, see
   [`scr4/a2m/`](#scr4a2m-a2m-documents-printing-rtf-html-mif-csv) above).
