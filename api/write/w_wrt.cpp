@@ -203,7 +203,7 @@ int W_dest(char *filename, int type)
  */
 static int W_InitParms()
 {
-    // default values of the section "A2MGNL" (see B_A2mGetGnlParms())
+    // default values of the general A2M parameters
     A2M_ESCCH     = '\\';           // See https://iode.plan.be/doku.php?id=caracteres_reserves
     A2M_DEFCH     = '&';            // Id.
     A2M_CMDCH     = '.';            // Id.
@@ -221,7 +221,7 @@ static int W_InitParms()
 
     strcpy((char*) A2M_CURTAG, "par_1");
 
-    // default values of the section "A2MGDI" (see B_A2mGetGdiParms())
+    // default values of the A2M parameters for the printer (GDI)
     auto set_gdi_parms = []()
     {
         W_gdiask         = 0;
@@ -264,7 +264,7 @@ static int W_InitParms()
     case W_A2M  :
         break;
     case W_RTF  :
-        // default values of the section "A2MRTF" (see B_A2mGetRtfParms())
+        // default values of the A2M parameters for the RTF output
         A2M_NUMBERS      = 0;
         A2M_FONTSIZE     = 10;
         A2M_FONTFAMILY   = 'H';
@@ -295,7 +295,7 @@ static int W_InitParms()
         A2M_PGHEAD = A2M_PGFOOT = 0;
         break;
     case W_HTML :
-        // default values of the section "A2MHTML" (see B_A2mGetHtmlParms())
+        // default values of the A2M parameters for the HTML output
         A2M_NUMBERS      = 0;
         A2M_FONTSIZE     = 10;
         A2M_FONTFAMILY   = 'H';
@@ -312,7 +312,7 @@ static int W_InitParms()
         A2M_HTML_BODY = (char*) SCR_stracpy((unsigned char*) "");
         break;
     case W_MIF  :
-        // default values of the section "A2MMIF" (see B_A2mGetMifParms())
+        // default values of the A2M parameters for the MIF output
         A2M_FONTSIZE     = 10;
         A2M_FONTFAMILY   = 'H';
         A2M_FONTINCR     = 2;
