@@ -127,12 +127,12 @@ Most functions in IODE massively use the SCR4 library functions which extends th
 - list management
 - matrix calculus
 - ini file management
-- html, rtf, md, csv file generation
-- printing management
 - odbc interface
 - etc
 
 The web page http://www.xon.be/scr4/libs1/libs1.htm contains a list of all available functions.
+
+The generation of html, rtf, md, csv and mif files and the printing management are based on the A2M engine. The A2M script language was created and developed by Jean-Marc Paul. Its engine was originally part of SCR4 (folder `scr4/a2m`) and now lives in the folder `api/legacy/a2m` (see [PRINTING.md](PRINTING.md)).
 
 ## Group "Global Utilities" {#T5}
 

@@ -1,3 +1,4 @@
+/* The A2M script language was created and developed by Jean-Marc Paul. */
 #if defined(SCRW32) || defined(DOSW32)
 #include "scr4w.h"
 

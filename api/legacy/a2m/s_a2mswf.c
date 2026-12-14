@@ -1,3 +1,4 @@
+/* The A2M script language was created and developed by Jean-Marc Paul. */
 #include "s_a2m.h"
 
 int A2mOemToAnsi(FILE *fd, unsigned char *title);

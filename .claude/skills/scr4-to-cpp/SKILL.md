@@ -42,7 +42,10 @@ migrated.
    letters; `std::toupper`/`std::isalpha` (and utils.h `to_upper()`) do **not**. See the
    *Case and character classes* table.
 8. **Folders marked `scr4_only`**: a file `scr4/<sub>/scr4_only` means that no function of
-   that sub-folder is used outside `scr4/` any more (in `api/`, `tests/`, `pyiode/` or `gui/`).
+   that sub-folder is used outside `scr4/` any more (in `api/`, `tests/`, `pyiode/` or `gui/`),
+   except by the legacy A2M engine `api/legacy/a2m/` (formerly `scr4/a2m/`, see
+   [its section](#apilegacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv)), which
+   is legacy C code still built on scr4 and is not migrated.
    **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
    section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`. If a new call is really unavoidable, ask the
    user first, then remove the marker and update the section of that sub-folder.
@@ -312,10 +315,11 @@ Windows only (`#if defined(SCRW32) || defined(DOSW32)`).
 `W_InitParms()` (`api/write/w_wrt.cpp`), was replaced by its `true` branch (see the table
 below). The printing functions `Wpr*`, `WscrGetMS`, `WscrGetPid`, `WscrTempFilename*`,
 `WscrTempPath`, `WscrSetFileTime*`, `WscrGetOSVersion` and `WscrGetOSVersionEx` are only used
-inside `scr4/` (`WscrGetOSVersion` by `scr4/a2m/s_wprtdf.c`), or not at all. The folder is
-marked by the file `scr4/wsys/scr4_only` (see the general rule 8). `scr4/wsys/s_prowin.h` also declares functions defined in other sub-folders
-(`WscrGet/SetDefaultPrinter` in `scr4/a2m/`, `SCR_sleep` in
-`scr4/strs/`): see the section of those sub-folders.
+inside `scr4/` or by the legacy A2M engine `api/legacy/a2m/` (the GDI printer output calls the
+`Wpr*` functions, `api/legacy/a2m/s_wprtdf.c` calls `WscrGetOSVersion`), or not at all. The
+folder is marked by the file `scr4/wsys/scr4_only` (see the general rule 8). `scr4/wsys/s_prowin.h` also declares functions defined elsewhere
+(`WscrGet/SetDefaultPrinter` in `api/legacy/a2m/`, `SCR_sleep` in
+`scr4/strs/`): see the sections of those folders.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
@@ -388,8 +392,8 @@ it while handling the `#include` and `#define` directives (special chars `CPP_DI
 `CPP_DEFCH`, `CPP_EOLCH`).
 
 **No function defined in `scr4/cpp/*.c` is used outside the `scr4/` folder** (in `api/`,
-`tests/`, `pyiode/` or `gui/`), nor the type `CPPFILE` and its globals. It is only used by the
-a2m reader (`scr4/a2m/`). The folder is marked by the file `scr4/cpp/scr4_only` (see the general
+`tests/`, `pyiode/` or `gui/`), nor the type `CPPFILE` and its globals, except by the legacy
+a2m reader (`api/legacy/a2m/`, formerly `scr4/a2m/`). The folder is marked by the file `scr4/cpp/scr4_only` (see the general
 rule 8). (`CppDatabase` in `pyiode/` is a Cython alias of the C++ class `KDB`, not this type.)
 
 To read text with `#include` / `#define` handling in `api/`, use `Tokenizer`
@@ -399,9 +403,10 @@ below.
 ## `scr4/ini/`: `.ini` files
 
 **No function defined in `scr4/ini/*.c` is used outside the `scr4/` folder** (in `api/`,
-`tests/`, `pyiode/` or `gui/`), nor the type `INIFILE`. The folder is marked by the file
-`scr4/ini/scr4_only` (see the general rule 8). Inside `scr4/`, `s_ini.h` is included by
-`scr4/scr4.h` and by the a2m writers (`scr4/a2m/`).
+`tests/`, `pyiode/` or `gui/`), nor the type `INIFILE`, except by the legacy a2m writers
+(`api/legacy/a2m/`, formerly `scr4/a2m/`: `IniReadTxtParm`, `IniReadNumParm` in their
+`A2m*ReadIni()` functions). The folder is marked by the file `scr4/ini/scr4_only` (see the
+general rule 8). `s_ini.h` is included by `scr4/scr4.h`.
 
 **The `iode.ini` file is no longer used by IODE**: the Qt GUI (`gui/`) saves its settings with
 `QSettings`, and the print settings (A2M globals) are set to their default values by
@@ -422,7 +427,7 @@ compiled), with:
 - their tests, in `archives/iode_ini/test_iode_ini.cpp` (`IodeIniTest.readParm`,
   `IodeIniTest.writeParm`).
 
-The stub `A2mGIF_HTML()` (called by `scr4/a2m/s_a2mhtm.c`) moved to `api/b_a2mini.cpp`.
+The stub `A2mGIF_HTML()` (called by `api/legacy/a2m/s_a2mhtm.c`) moved to `api/b_a2mini.cpp`.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
@@ -510,13 +515,21 @@ maintained. Users are directed to the Python package (xlwings or pandas) to exch
 All these functions remove the trailing spaces of their `char*` arguments **in place**
 (`SCR_strip()` on `service`, `topic`, `item`, `text`, `cmd`): pass modifiable buffers.
 
-## `scr4/a2m/`: A2M documents (printing, RTF, HTML, MIF, CSV)
+## `api/legacy/a2m/` (formerly `scr4/a2m/`): A2M documents (printing, RTF, HTML, MIF, CSV)
+
+The A2M script language was created and developed by Jean-Marc Paul. Its C engine was moved
+from `scr4/a2m/` to `api/legacy/a2m/`: its `.c` files are compiled in the target `iode_c_api`
+(no precompiled header, same compile options as `scr4/`, see `api/legacy/a2m/CMakeLists.txt`),
+and its headers are included as `api/legacy/a2m/s_a2m.h` and `api/legacy/a2m/s_proa2m.h`. No
+file of `scr4/` uses it. It is still legacy C built on scr4 (`SCR_*`, `SW_*`, and the
+`scr4_only` folders `scr4/cpp/`, `scr4/ini/`, `scr4/wsys/`, see the general rule 8): do not
+migrate it unless the user asks.
 
 The a2m engine reads A2M text (the IODE print format: `.par`, `.tb`, `.gr`... commands) and
 writes it to a printer (Windows GDI) or converts it to RTF, HTML, MIF (FrameMaker) or CSV. Its
 output settings are the globals `A2M_*` (fonts, colors, separators, page layout...), set by
 `api/b_a2mini.cpp`, `api/report/undoc/b_pdest.cpp` (`$PrintXxx` report commands) and
-`api/write/w_wrt.cpp`. Still used outside `scr4/` (the folder cannot be marked `scr4_only`):
+`api/write/w_wrt.cpp`. Its functions are used by:
 - `api/write/w_wrt.cpp`: the printing session of the `W_*` functions (`W_open()`,
   `W_close()`, `W_flush()`, `W_printfEx()`, `W_record()`): `A2mMemBegin`, `A2mMemRecord`, `A2mMemFlush`,
   `A2mMemEnd`; the default printer (`W_SavePrinterSettings()`, `W_SetPrinterSettings()`,
@@ -625,9 +638,9 @@ them, and then read their source first:
 - `scr4/date/`: dates and times `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`,
   `DT_week_number` (for `SCR_current_date` and `SCR_long_to_fdate`, see
   [`scr4/date/`](#scr4date-dates) above).
-- `scr4/a2m/`: the A2M printing and conversion functions `A2mMem*`, `A2mTo*`, and
-  `WscrGetDefaultPrinter` / `WscrSetDefaultPrinter` (Windows GDI and spooler, see
-  [`scr4/a2m/`](#scr4a2m-a2m-documents-printing-rtf-html-mif-csv) above).
+- `api/legacy/a2m/` (formerly `scr4/a2m/`): the A2M printing and conversion functions
+  `A2mMem*`, `A2mTo*`, and `WscrGetDefaultPrinter` / `WscrSetDefaultPrinter` (Windows GDI and
+  spooler, see [`api/legacy/a2m/`](#apilegacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv) above).
 - `SCR_HttpGetFile` is only declared in `scr4/scr4.h` (not defined in scr4).
 
 ## Workflow

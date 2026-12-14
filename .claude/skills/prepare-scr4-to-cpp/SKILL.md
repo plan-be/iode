@@ -1,6 +1,6 @@
 ---
 name: prepare-scr4-to-cpp
-description: Prepare the migration of one sub-folder of scr4 (e.g. scr4/strs, scr4/base, scr4/date, scr4/swap, scr4/a2m...) to C++. Lists the functions and macros of that sub-folder used in api/, tests/ and pyiode/, documents their direct C++ equivalent in the skill scr4-to-cpp, and writes C++ inline helpers in api/utils/utils.h for those without one. Use when the user asks to prepare, inventory or analyse a scr4 sub-folder before replacing its calls. It does not change the callers (that is the job of the skill scr4-to-cpp).
+description: Prepare the migration of one sub-folder of scr4 (e.g. scr4/strs, scr4/base, scr4/date, scr4/swap, scr4/gzip...) to C++. Lists the functions and macros of that sub-folder used in api/, tests/ and pyiode/, documents their direct C++ equivalent in the skill scr4-to-cpp, and writes C++ inline helpers in api/utils/utils.h for those without one. Use when the user asks to prepare, inventory or analyse a scr4 sub-folder before replacing its calls. It does not change the callers (that is the job of the skill scr4-to-cpp).
 allowed-tools: Read(.claude/skills/scr4-to-cpp/SKILL.md), Edit(.claude/skills/scr4-to-cpp/SKILL.md)
 ---
 
@@ -48,7 +48,9 @@ preserve the behaviour, CP850 encoding, CRLF line endings).
    git grep -nw "NAME" -- api tests pyiode ':!archives'
    ```
    Ignore `archives/`, the build directories (`out/`, `build/`, `_deps/`) and the generated
-   files (`*.pyi`, `gui/**/ui_*.py`). Ignore the matches in comments and in strings, and the
+   files (`*.pyi`, `gui/**/ui_*.py`). Count apart the calls in `api/legacy/a2m/`: this legacy C
+   engine of the A2M language (formerly `scr4/a2m/`) is not migrated and is allowed to call scr4
+   (see the general rule 8 of `scr4-to-cpp`); list them in the final report, not in the table. Ignore the matches in comments and in strings, and the
    names that only appear in a comment such as `// same as SCR_xxx()`.
 3. **Keep only the symbols that are used.** For each one, note the number of uses and the
    files (e.g. `SCR_strip`: 23 uses in 9 files of `api/`).
@@ -121,20 +123,23 @@ repeated in many callers, or the behaviour is specific: CP850, fixed widths, scr
 
 ## Step 4: mark the folder `scr4_only`
 
-When **no function of the sub-folder is used outside `scr4/` any more**, mark the folder.
+When **no function of the sub-folder is used outside `scr4/` any more** (calls from the legacy
+A2M engine `api/legacy/a2m/` excepted), mark the folder.
 This can be true from step 1 on, or only once the user has removed the last calls.
 
-1. **Check it**: no function defined in `scr4/<sub>/*.c` appears in `api/`, `tests/`,
-   `pyiode/` or `gui/` (same search as in step 1, with `gui` added, comments excluded).
+1. **Check it**: no function defined in `scr4/<sub>/*.c` appears in `api/` (except
+   `api/legacy/a2m/`), `tests/`, `pyiode/` or `gui/` (same search as in step 1, with `gui`
+   added, comments excluded).
    Functions declared in the headers of the sub-folder but defined in another sub-folder do
    not count: they belong to the folder that defines them.
 2. **Create the file `scr4/<sub>/scr4_only`** (CRLF line endings, like the other files of
    `scr4/`), with this text (date of the check):
    ```
-   scr4_only: the functions of this folder (scr4/<sub>) are only used inside the scr4/ folder.
+   scr4_only: the functions of this folder (scr4/<sub>) are only used inside the scr4/ folder
+   (and by the legacy A2M engine api/legacy/a2m/, formerly scr4/a2m/).
 
-   Checked on <YYYY-MM-DD>: no function defined in scr4/<sub>/*.c is used in api/, tests/,
-   pyiode/ or gui/.
+   Checked on <YYYY-MM-DD>: no function defined in scr4/<sub>/*.c is used in api/ (except
+   api/legacy/a2m/), tests/, pyiode/ or gui/.
 
    Do not call them from api/, tests/, pyiode/ or gui/: use the C++ replacement documented
    in the section "scr4/<sub>/" of .claude/skills/scr4-to-cpp/SKILL.md.
@@ -142,7 +147,7 @@ This can be true from step 1 on, or only once the user has removed the last call
    ```
    No build file lists it: it changes nothing in the build.
 3. **Update [scr4-to-cpp](../scr4-to-cpp/SKILL.md)**: in the section of the sub-folder, say
-   that no function of it is used outside `scr4/` and that the folder is marked by
+   that no function of it is used outside `scr4/` (and `api/legacy/a2m/`) and that the folder is marked by
    `scr4/<sub>/scr4_only`; add the sub-folder to the list *Marked folders* of the general
    rule 8.
 

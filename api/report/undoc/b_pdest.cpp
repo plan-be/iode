@@ -67,8 +67,8 @@
  *      int B_PrintHtmlTDClass(const std::string& td_class, int unused)             | $PrintHtmlTDClass class_name
  */
 #include "api/iode_scr4.h"
-#include "scr4/a2m/s_a2m.h"
-#include "scr4/a2m/s_proa2m.h"
+#include "api/legacy/a2m/s_a2m.h"
+#include "api/legacy/a2m/s_proa2m.h"
 
 #include "api/pch.h"
 #include "api/b_a2mini.h"

@@ -24,6 +24,7 @@ add_subdirectory(simulation)
 add_subdirectory(estimation)
 add_subdirectory(io)
 add_subdirectory(report)
+add_subdirectory(legacy)
 
 target_sources(iode_c_api PRIVATE b_args.cpp)		# MISC
 target_sources(iode_c_api PRIVATE k_super.cpp) 		# KSUPER
