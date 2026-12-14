@@ -186,6 +186,160 @@ TEST_F(UtilsTest, longToDate)
     EXPECT_EQ(long_to_date(19901231L, "abc"), "abc");
 }
 
+// expected values given by the scr4 function SCR_fdate_to_long() on 2026-12-14
+TEST_F(UtilsTest, dateToLong)
+{
+    const long today = 20261214L;
+
+    // complete dates
+    EXPECT_EQ(date_to_long("18-06-2024", "dd-mm-yyyy", today), 20240618L);
+    EXPECT_EQ(date_to_long("20/06/2024", "dd/mm/yyyy", today), 20240620L);
+    EXPECT_EQ(date_to_long("18.06.2024", "DD.MM.YYYY", today), 20240618L);
+    EXPECT_EQ(date_to_long("20240618", "yyyymmdd", today), 20240618L);
+    EXPECT_EQ(date_to_long("02-21-91", "mm-dd-yy", today), 19910221L);
+
+    // year on 2 characters: 2000-2074 if < 75, 1975-1999 otherwise (SCR_Y2K_PIVOT = 75)
+    EXPECT_EQ(date_to_long("05-05-74", "dd-mm-yy", today), 20740505L);
+    EXPECT_EQ(date_to_long("05-05-75", "dd-mm-yy", today), 19750505L);
+
+    // missing parts: day 1 if there is no D in fmt, month of today, year 2000
+    // (or year of today if the year has 4 characters)
+    EXPECT_EQ(date_to_long("06/2024", "mm/yyyy", today), 20240601L);
+    EXPECT_EQ(date_to_long("2024", "yyyy", today), 20241201L);
+    EXPECT_EQ(date_to_long("24", "yy", today), 20241201L);
+    EXPECT_EQ(date_to_long("15", "dd", today), 20001215L);
+    EXPECT_EQ(date_to_long("03", "mm", today), 20000301L);
+    EXPECT_EQ(date_to_long("999", "yyy", today), 9991201L);
+    EXPECT_EQ(date_to_long("5", "y", today), 51201L);
+
+    // zero or negative parts: day and month of today, year 2000 (less than 4 characters)
+    // or year of today
+    EXPECT_EQ(date_to_long("00-06-2024", "dd-mm-yyyy", today), 20240614L);
+    EXPECT_EQ(date_to_long("-1-06-2024", "dd-mm-yyyy", today), 20240614L);
+    EXPECT_EQ(date_to_long("15-00-2024", "dd-mm-yyyy", today), 20241215L);
+    EXPECT_EQ(date_to_long("15-06-0000", "dd-mm-yyyy", today), 20260615L);
+    EXPECT_EQ(date_to_long("15-06-00", "dd-mm-yy", today), 20000615L);
+
+    // the day is limited to the number of days of the month, a month > 12 becomes 12
+    EXPECT_EQ(date_to_long("31-02-2023", "dd-mm-yyyy", today), 20230228L);
+    EXPECT_EQ(date_to_long("31-02-2024", "dd-mm-yyyy", today), 20240229L);
+    EXPECT_EQ(date_to_long("31-04-2024", "dd-mm-yyyy", today), 20240430L);
+    EXPECT_EQ(date_to_long("15-13-2024", "dd-mm-yyyy", today), 20241215L);
+
+    // conversion as atol(): leading spaces accepted, stops at the first non digit character
+    EXPECT_EQ(date_to_long(" 5- 6-2001", "dd-mm-yyyy", today), 20010605L);
+    EXPECT_EQ(date_to_long("1a-0b-20c4", "dd-mm-yyyy", today), 201201L);
+
+    // 0: empty string, different lengths, all parts zero or not numeric
+    EXPECT_EQ(date_to_long("", "dd-mm-yyyy", today), 0L);
+    EXPECT_EQ(date_to_long("18-06-2024", "dd-mm-yy", today), 0L);
+    EXPECT_EQ(date_to_long("00-00-0000", "dd-mm-yyyy", today), 0L);
+    EXPECT_EQ(date_to_long("ab-cd-efgh", "dd-mm-yyyy", today), 0L);
+    // WARNING: every Y, M or D of fmt is a date letter, even inside a word
+    EXPECT_EQ(date_to_long("Date: 18", "Date: dd", today), 0L);
+
+    // more than 4 D's (buffer overflow in SCR_fdate_to_long())
+    EXPECT_EQ(date_to_long("000018-06-2024", "dddddd-mm-yyyy", today), 20240618L);
+
+    // invalid current date when the month is missing
+    EXPECT_THROW(date_to_long("15", "dd", 0L), std::invalid_argument);
+
+    // default current date: today
+    long current = current_date_to_long();
+    EXPECT_EQ(date_to_long("2024", "yyyy"), 20240000L + ((current % 10000L) / 100L) * 100L + 1L);
+}
+
+TEST_F(UtilsTest, currentTime)
+{
+    long now = current_time_to_long();
+
+    // HHMMSS with valid hours, minutes and seconds
+    EXPECT_GE(now, 0L);
+    EXPECT_LE(now / 10000L, 23L);
+    EXPECT_LE((now % 10000L) / 100L, 59L);
+    EXPECT_LE(now % 100L, 60L);     // 60: leap second
+
+    // can be formatted by long_to_time()
+    EXPECT_EQ(long_to_time(now, "hh:mm:ss").size(), 8u);
+}
+
+// expected values given by the scr4 function SCR_long_to_ftime()
+TEST_F(UtilsTest, longToTime)
+{
+    // default format
+    EXPECT_EQ(long_to_time(235902), "23:59");
+
+    // upper and lower case letters, any order
+    EXPECT_EQ(long_to_time(235902, "hh:mm(ss)"), "23:59(02)");
+    EXPECT_EQ(long_to_time(91505, "hh:mm:ss"), "09:15:05");
+    EXPECT_EQ(long_to_time(91505, "HH-MM-SS"), "09-15-05");
+    EXPECT_EQ(long_to_time(0, "hh:mm:ss"), "00:00:00");
+
+    // extra letters and other characters are kept as is
+    EXPECT_EQ(long_to_time(243000, "hhH.mm"), "24H.30");
+    EXPECT_EQ(long_to_time(3014, "hhhh:mm"), "00hh:30");
+    EXPECT_EQ(long_to_time(3014, "xxx:mm/dd"), "xxx:30/dd");
+    EXPECT_EQ(long_to_time(91505, "sssmmmhhh"), "05s15m09h");
+    EXPECT_EQ(long_to_time(91505, ""), "");
+
+    // WARNING: every H, M or S of fmt is a time letter, even inside a word
+    EXPECT_EQ(long_to_time(91505, "Hours: hh"), "0our0: 9h");
+
+    // hours >= 100: only their first 2 digits
+    EXPECT_EQ(long_to_time(1234500, "hh:mm:ss"), "12:45:00");
+
+    // negative time
+    EXPECT_THROW(long_to_time(-1L), std::invalid_argument);
+}
+
+// expected values given by the scr4 function DT_week_number()
+TEST_F(UtilsTest, weekNumber)
+{
+    // January 1 on a Monday (2024), Wednesday (2020, 2025) or Thursday (2026): week 1
+    EXPECT_EQ(week_number(20240101), 1);
+    EXPECT_EQ(week_number(20200101), 1);
+    EXPECT_EQ(week_number(20250101), 1);
+    EXPECT_EQ(week_number(20260101), 1);
+    EXPECT_EQ(week_number(20260104), 1);
+    EXPECT_EQ(week_number(20260105), 2);
+
+    // January 1 on a Friday (2021, 2027, 2016 leap year) or a Sunday (2023):
+    // week 0 up to the first Sunday
+    EXPECT_EQ(week_number(20210101), 0);
+    EXPECT_EQ(week_number(20210103), 0);
+    EXPECT_EQ(week_number(20210104), 1);
+    EXPECT_EQ(week_number(20270101), 0);
+    EXPECT_EQ(week_number(20270103), 0);
+    EXPECT_EQ(week_number(20270104), 1);
+    EXPECT_EQ(week_number(20160101), 0);
+    EXPECT_EQ(week_number(20160103), 0);
+    EXPECT_EQ(week_number(20160104), 1);
+    EXPECT_EQ(week_number(20230101), 0);
+    EXPECT_EQ(week_number(20230102), 1);
+
+    // end of the year: week 52 or 53 (ISO-8601 gives week 1 of 2025 for 20241231)
+    EXPECT_EQ(week_number(20241231), 53);
+    EXPECT_EQ(week_number(20261231), 53);
+    EXPECT_EQ(week_number(20151231), 53);
+    EXPECT_EQ(week_number(20221231), 52);
+    EXPECT_EQ(week_number(20271231), 52);
+
+    // other dates
+    EXPECT_EQ(week_number(20261214), 51);
+    EXPECT_EQ(week_number(20000229), 9);
+    EXPECT_EQ(week_number(19000101), 1);
+    EXPECT_EQ(week_number(20991231), 53);
+    EXPECT_EQ(week_number(21000101), 0);
+    // 2100 is not a leap year: January 1, 2100 is a Friday
+    // (DT_week_number() gives 1 for January 3, 2100: it counts 2100 as a leap year)
+    EXPECT_EQ(week_number(21000103), 0);
+
+    // invalid dates
+    EXPECT_THROW(week_number(20261300), std::invalid_argument);
+    EXPECT_THROW(week_number(20261232), std::invalid_argument);
+    EXPECT_THROW(week_number(0L), std::invalid_argument);
+}
+
 TEST_F(UtilsTest, formatDoubleValue)
 {
     // NOTE: the expected results below were checked against the scr4 function SCR_fmt_dbl()
