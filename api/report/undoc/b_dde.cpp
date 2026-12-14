@@ -4,7 +4,7 @@
  *  This file contains 2 groups of functions: 
  *      - implementation of an IODE DDE server, allowing access to IODE functions from inside any program able to 
  *        interact with a DDE server, like Excel or Word
- *      - functions to access the Excel DDE server. Some of IODE report commands line $ExcelGet are implemented here.
+ *      - the report commands $Excel* and $DDEGet, which relied on the Excel DDE server and are no longer supported.
  *  
  *  List of functions 
  *  -----------------
@@ -18,16 +18,11 @@
  *      char *IodeDdeXlsCell(char *offset, int i, int j, int lg, int hg)
  *      char *IodeTblCell(TableCell *cell, COL *cl, int nbdec)
  *      char *IodeDdeGetReportRC(char *szItem)
- *      char *IodeDdeGetXObj(char *szItem, int type)
  *      char *IodeDdeGetItem(char *szTopic, char *szItem)
  *      int IodeDdeSetWS(char *szItem, char *szBuffer)
  *      int IodeDdePlay(char *szItem, char *szBuffer)
  *      int DdeTsfKey(char *key)
  *      int IodeDdeSetItem(char *szTopic, char *szItem, char *szBuffer)
- *  
- *      char *B_ExcelGetItem(char *arg)
- *      int B_ExcelSetItem(char *ddeitem, char *ptr, int nc, int nl)
- *      int B_ExcelCmd(const std::string& cmd, const std::string& arg)
  *
  *  Report commands no longer supported (DDE is no longer maintained): they only print a warning
  *      int B_ExcelDecimal(const std::string& arg, int unused)
@@ -325,136 +320,6 @@ char *IodeDdeGetReportRC(char *szItem)
 
 #if defined(DOSW32) || defined(SCRW32)
 
-char *IodeDdeGetXObj(char *szItem, int type)
-{
-    char    *res = 0, *sheet, *item,
-    *plst =  NULL;
-    int     i, l, h;
-    HCONV   hConv;
-    std::string name;
-    std::vector<std::string> v_lst;
-
-    try
-    {
-        std::vector<std::string> tbl = split_skip_empty(std::string(szItem), "!");
-        if(tbl.size() >= 1)
-        {
-            plst = K_expand(type, NULL, tbl[0].data(), '*');
-            if(plst != NULL)
-                v_lst = expand_args(plst, 0);
-        }
-
-        if(tbl.size() < 2)
-            sheet = "Sheet1";
-        else
-            sheet = tbl[1].data();
-
-        if(tbl.size() < 3)
-            item = "R1C1";
-        else
-            item = tbl[2].data();
-    
-        hConv = WscrDdeConnect("EXCEL", sheet);
-        if(hConv == 0) 
-            return((char*) SCR_stracpy((unsigned char*) "Error"));
-    
-        switch(type) 
-        {
-            case VARIABLES:
-            {
-                int nb_periods = global_ws_var->get_sample()->nb_periods;
-                if(v_lst.empty())
-                {
-                    res = IodeDdeCreatePer(0);
-                    WscrDdeSetItem(hConv, IodeDdeXlsCell(item, 0, 1, nb_periods, 1), 
-                                   (unsigned char*) res);
-                    SCR_free(res);
-                }
-    
-                if(v_lst.empty())
-                {
-                    i = 0;
-                    for(const auto& [var_name, _] : global_ws_var->k_objs) 
-                    {
-                        res = IodeDdeCreateSeries(var_name, 0);
-                        WscrDdeSetItem(hConv, IodeDdeXlsCell(item, i + 1, 0, 1 + nb_periods, 1), 
-                                       (unsigned char*) res);
-                        SCR_free(res);
-                        i++;
-                    }
-                }
-                else 
-                {
-                    for(i = 0; i < v_lst.size(); i++)
-                    {
-                        name = v_lst[i];
-                        if(name == "t") 
-                        {
-                            res = IodeDdeCreatePer(0);
-                            WscrDdeSetItem(hConv, IodeDdeXlsCell(item, i, 1, 1 + nb_periods, 1), 
-                                           (unsigned char*) res);
-                            SCR_free(res);
-                        }
-                        else 
-                        {
-                            name = global_ws_var->to_key(name);
-                            if(!global_ws_var->contains(name)) 
-                                continue;
-    
-                            res = IodeDdeCreateSeries(name, 0);
-                            WscrDdeSetItem(hConv, IodeDdeXlsCell(item, i, 0, 1 + nb_periods, 1), 
-                                           (unsigned char*) res);
-                            SCR_free(res);
-                        }
-                    }
-                }
-                break;
-            }
-            default :
-            {
-                KDB& kdb = get_global_db(type);
-                if(v_lst.empty())
-                {
-                    i = 0;
-                    for(const std::string& name : kdb.get_names()) 
-                    {
-                        res = kdb.dde_create_obj(name, &l, &h);
-                        WscrDdeSetItem(hConv, IodeDdeXlsCell(item, i, 0, l, h), 
-                                       (unsigned char*) res);
-                        SCR_free(res);
-                        i++;
-                    }
-                }
-                else 
-                {
-                    for(i = 0; i < v_lst.size(); i++)
-                    {
-                        name = v_lst[i];
-                        name = kdb.to_key(name);
-                        if(!kdb.contains(name)) 
-                            continue;
-                        
-                        res = kdb.dde_create_obj(name, &l, &h);
-                        WscrDdeSetItem(hConv, IodeDdeXlsCell(item, i, 0, l, h), 
-                                       (unsigned char*) res);
-                        SCR_free(res);
-                    }
-                }
-                break;
-            }
-        }
-    
-        SCR_free(plst);
-        WscrDdeEnd(hConv) ;
-        return((char*) SCR_stracpy((unsigned char*) "Ok"));
-    }
-    catch(const std::runtime_error& e)
-    {
-        error_manager.append_error(e.what());
-        return NULL;
-    }
-}
-
 char *IodeDdeGetItem(char *szTopic, char *szItem)
 {
     int     t, type;
@@ -467,11 +332,6 @@ char *IodeDdeGetItem(char *szTopic, char *szItem)
     kmsg(std::format("Dispatching DDE-call: {}!{}", szTopic, szItem));
 
     if(strcmp(szTopic, "WS") == 0)   return(IodeDdeGetWS(szItem));
-    if(strcmp(szTopic, "XVAR") == 0) return(IodeDdeGetXObj(szItem, VARIABLES));
-    if(strcmp(szTopic, "XCMT") == 0) return(IodeDdeGetXObj(szItem, COMMENTS));
-    if(strcmp(szTopic, "XLST") == 0) return(IodeDdeGetXObj(szItem, LISTS));
-    if(strcmp(szTopic, "XIDT") == 0) return(IodeDdeGetXObj(szItem, IDENTITIES));
-    if(strcmp(szTopic, "XTable") == 0) return(IodeDdeGetXObj(szItem, TABLES));
     if(strcmp(szTopic, "XREP") == 0) return(IodeDdeGetReportRC(szItem));
 
     type = IodeDdeType(szTopic);
@@ -668,85 +528,6 @@ int IodeDdeSetItem(char *szTopic, char *szItem, char *szBuffer)
     return 0;
 }
 
-/* Interface to EXCEL via DDE */
-/* fn rapport
-    $ExcelSetVar VARNAME [Sheet] [R1C1]
-    $ExcelGetVar VARNAME [PeriodE] [Sheet] [R1C1]
-
-    $ExcelExecute Open("c:\usr\iode\test.xls")
-    $ExcelExecute Close
-
-*/
-char    *B_ExcelGetItem(char *arg)
-{
-    char    *ddeptr = NULL;
-    int     nb_args;
-
-    std::vector<std::string> args = split_skip_empty(std::string(arg), "!");
-    nb_args = (int) args.size();
-
-    if(nb_args == 2) ddeptr = (char*) WscrDdeGet("Excel", args[0].data(), args[1].data());
-    IodeDdeUnLocale(ddeptr);
-
-    return(ddeptr);
-}
-
-int B_ExcelSetItem(char *ddeitem, char *ptr, int nc, int nl)
-{
-    char    *topic, *item;
-    int     nb_args, rc = -1;
-
-    std::vector<std::string> args = split_skip_empty(std::string(ddeitem), "!");
-    nb_args = (int) args.size();
-
-    if(nb_args == 2) {
-        topic = args[0].data();
-        item = args[1].data();
-    }
-    else {
-        topic = "Sheet1";
-        if(nb_args == 1) item = args[0].data();
-        else item = "R1C1";
-    }
-
-    rc = WscrDdeSet("Excel", topic,
-                    IodeDdeXlsCell(item, 0, 0, nc, nl), (unsigned char*) ptr);
-    return rc;
-}
-
-int B_ExcelCmd(const std::string& cmd, const std::string& arg)
-{
-    // removes the trailing chars <= ' ' (as SCR_strip())
-    std::string s_cmd = cmd;
-    SCR_strip((unsigned char*) s_cmd.data());
-    s_cmd = s_cmd.c_str();
-    std::string s_arg = arg;
-    SCR_strip((unsigned char*) s_arg.data());
-    s_arg = s_arg.c_str();
-
-    std::string xlscmd;
-    if(!s_arg.empty())
-    {
-        if(s_arg.find('"') != std::string::npos)
-            xlscmd = "[" + s_cmd + "(" + s_arg + ")]";
-        else
-            xlscmd = "[" + s_cmd + "(\"" + s_arg + "\")]";
-    }
-    else
-        xlscmd = "[" + s_cmd + "]";
-
-    return WscrDdeExecute("Excel", "System", (unsigned char*) xlscmd.data());
-}
-
-#else
-char    *B_ExcelGetItem(char *arg)
-{
-    return 0;
-}
-int B_ExcelCmd(const std::string& cmd, const std::string& arg)
-{
-    return -1;
-}
 #endif
 
 /*
@@ -844,18 +625,6 @@ int B_DDEGet(const std::string& arg, int unused)
     kwarning("$DDEGet: " + DDE_NOT_SUPPORTED_MSG);
     return -1;
 }
-
-/*
-int B_ExcelSendKeys(char *arg)
-{
-    char    buffer[81];
-
-    B_ExcelCmd("APP.MAXIMIZE()", NULL);
-
-    sprintf(buffer, "SEND.KEYS(\"%s\", TRUE)", arg);
-    return(B_ExcelCmd(buffer, NULL));
-}
-*/
 
 
 int IodeFmtVal(char *buf, double val)

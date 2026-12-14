@@ -16,7 +16,6 @@
  *      int B_DSUpdateCmt(char *name, char *val)
  *      int B_DSUpdateVar(char *name, Period *per, char *val)
  *      int B_DSInterpret(char *code, char freq, char *contents)
- *      int B_DSImportDb_1(char *arg, Sample *smpl)
  *      int B_DSImportDb(const std::string& arg, int unused)
  */ 
 #include "api/iode_scr4.h"
@@ -229,36 +228,6 @@ int B_DSInterpret(char *code, char freq, char *contents)
 
     if(rc < 0) B_DSLog(contents);
     return rc;
-}
-
-/* DATA stream interface */
-int B_DSImportDb_1(char *arg, Sample *smpl)
-{
-#ifdef WIN32
-    char            freq;
-    unsigned char   *ptr,
-             request[81],
-             st_date[20], nd_date[20];
-
-    B_DSPeriod2Date(&(smpl->start_period), (char*) st_date, &freq);
-    B_DSPeriod2Date(&(smpl->end_period), (char*) nd_date, &freq);
-
-    sprintf((char*) request, "TRH>%s;;%s;%s;%c", arg, st_date, nd_date, freq);
-
-    kmsg(std::format("DSDDE :{} ...", (char*) request));
-    if(khitkey() != 0) kgetkey();
-    
-    ptr = WscrDdeGet("DSDDE", "TS", (char*) request);
-    if(ptr != NULL) {
-        B_DSInterpret(arg, freq, (char*) ptr);
-        SCR_free(ptr);
-    }
-    else B_DSTimedOut(arg);
-
-    return 0;
-#else
-    return -1;
-#endif
 }
 
 // The report command $DSImportDb is no longer supported: it relied on the DDE server
