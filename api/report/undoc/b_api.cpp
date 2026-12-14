@@ -16,7 +16,6 @@
 #include "api/iode_scr4.h"
 
 #include "api/pch.h"
-#include "api/b_iodeini.h"
 #include "api/k_lang.h"
 #include "api/k_super.h"
 #include "api/b_errors.h"
@@ -46,9 +45,7 @@ int IodeInit()
     {
         SW_MIN_MEM = 120 * 1024L;
         SW_MIN_SEGS = 2;
-        SW_SEG_SIZE = B_IniReadNum("GENERAL", "SEGSIZE", 65500);
-        if(SW_SEG_SIZE < 16384) 
-            SW_SEG_SIZE = 16384;            
+        SW_SEG_SIZE = 65500;
     }
 
     SW_init(1);
@@ -79,8 +76,5 @@ int IodeEnd()
     RP_proc_free_all();         
     RP_free_bufs();             
     error_manager.clear();
-    SCR_free(ODE_INIFILE);
-    ODE_INIFILE = 0;
-    
     return 0;
 }  
