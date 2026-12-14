@@ -42,7 +42,6 @@
  *
  */
 #include "api/iode_scr4.h"
-#include "scr4/date/s_prodt.h"
 
 #include "api/pch.h"
 #include "api/k_lang.h"
@@ -406,7 +405,7 @@ static void calculate_period_now(Period *per)
             per->step = 1 + ((current_date_to_long() / 100) % 100 - 1) / 3;
             break;
         case 'W' :
-            per->step = DT_week_number(current_date_to_long());
+            per->step = week_number(current_date_to_long());
             if(per->step == 0)
             {
                 per->year--;
@@ -651,7 +650,7 @@ static int calculate_sub_period()
         case 'Q' :
             return(1 + ((current_date_to_long() / 100) % 100 - 1) / 3);
         case 'W' :
-            p = DT_week_number(current_date_to_long());
+            p = week_number(current_date_to_long());
             if(p == 0)
                 p = 53;
             return(p);

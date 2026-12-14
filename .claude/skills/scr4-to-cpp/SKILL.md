@@ -47,7 +47,7 @@ migrated.
    [its section](#apilegacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv)), which
    is legacy C code still built on scr4 and is not migrated.
    **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
-   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`. If a new call is really unavoidable, ask the
+   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`, `scr4/date/`. If a new call is really unavoidable, ask the
    user first, then remove the marker and update the section of that sub-folder.
 
 ## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
@@ -266,6 +266,11 @@ Still used outside `scr4/` (the folder cannot be marked `scr4_only`): `SCR_fullp
 
 ## `scr4/date/`: dates
 
+**No function defined in `scr4/date/*.c` is used outside the `scr4/` folder** (in `api/`,
+`tests/`, `pyiode/` or `gui/`), nor its globals `SCR_DATE_FMT`, `SCR_TIME_FMT` and
+`SCR_Y2K_PIVOT`. The folder is marked by the file `scr4/date/scr4_only` (see the general
+rule 8). The last calls were replaced by the helpers of utils.h listed below.
+
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
 | `SCR_current_date()`, `_SCR_current_date()` | `current_date_to_long()` (utils.h) | Current **local** date as a `long` `YYYYMMDD` (e.g. `20261125`), 0 if the local date cannot be computed (same as scr4). Uses `std::time` + `localtime_s`/`localtime_r` (thread-safe). Do not use `std::chrono::floor<days>(system_clock::now())`: it gives the **UTC** date (different from the local date around midnight). |
@@ -285,13 +290,12 @@ Format rules of `SCR_long_to_fdate` / `long_to_date`:
 Note that if `current_date_to_long()` fails, it returns 0 and `long_to_date()` then **throws** (scr4
 printed `"00/00/0000"`).
 
-Still used in `api/` (the folder cannot be marked `scr4_only`): `SCR_current_time`,
-`SCR_long_to_ftime` (`api/report/engine/b_rep_fns.cpp`, `RPF_time()`), `SCR_fdate_to_long`
-(`api/objs/equations.h`, `CEquation::set_date()`) and `DT_week_number` (`api/gsample/c_cc.cpp`,
-2 calls with `current_date_to_long()`). Each of them now has a helper in utils.h (checked on
-2026-12-14 against scr4: 57459 inputs for `date_to_long`, 220121 for `long_to_time`, every day
-from 1900 to 2099 for `week_number`, no difference). `api/legacy/a2m/` uses no function of
-`scr4/date/`.
+The last calls, `SCR_current_time` and `SCR_long_to_ftime` (`api/report/engine/b_rep_fns.cpp`,
+`RPF_time()`), `SCR_fdate_to_long` (`api/objs/equations.h`, `CEquation::set_date()`) and
+`DT_week_number` (`api/gsample/c_cc.cpp`, 2 calls with `current_date_to_long()`), were replaced
+by the helpers below (checked on 2026-12-14 against scr4: 57459 inputs for `date_to_long`,
+220121 for `long_to_time`, every day from 1900 to 2099 for `week_number`, no difference).
+`api/legacy/a2m/` uses no function of `scr4/date/`.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
@@ -327,7 +331,7 @@ Rules of `DT_week_number` / `week_number` (`scr4/date/s_dt.c`):
   (the comment of the scr4 source says "-> à corriger"). The callers of `api/gsample/c_cc.cpp`
   handle week 0 themselves (previous year, or week 53).
 
-Replacements of the calls:
+Replacements done (2026-12-14):
 - `RPF_time()`: `SCR_long_to_ftime(SCR_current_time(), res.data(), fmt.data())` becomes
   `long_to_time(current_time_to_long(), fmt)`;
 - `CEquation::set_date()`: `SCR_fdate_to_long(to_char_array(date), to_char_array(date_format))`
@@ -664,9 +668,9 @@ them, and then read their source first:
   - code pages char by char: `SCR_OemToAnsiChar`, `SCR_AnsiToOemChar` (see *Code pages* above);
   - memory debugging: `AllocDocLoop` and the globals `SCR_ALLOC_DOC*`, `SCR_TOTAL_ALLOC`.
 - `scr4/swap/`: swap allocator internals (`SW_init`, `SW_end`, `SW_status`, `SW_getptr`).
-- `scr4/date/`: none left. The functions used in `api/` (`SCR_current_date`, `SCR_long_to_fdate`,
-  `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`, `DT_week_number`) all have a
-  helper in utils.h, see [`scr4/date/`](#scr4date-dates) above.
+- `scr4/date/`: none left. The functions that were used in `api/` (`SCR_current_date`,
+  `SCR_long_to_fdate`, `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`,
+  `DT_week_number`) were replaced by helpers of utils.h, see [`scr4/date/`](#scr4date-dates) above.
 - `api/legacy/a2m/` (formerly `scr4/a2m/`): the A2M printing and conversion functions
   `A2mMem*`, `A2mTo*`, and `WscrGetDefaultPrinter` / `WscrSetDefaultPrinter` (Windows GDI and
   spooler, see [`api/legacy/a2m/`](#apilegacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv) above).
