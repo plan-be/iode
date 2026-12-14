@@ -213,7 +213,7 @@ For the directory functions (`SCR_split_dir`, `SCR_fullpath`, `SCR_getcwd`), see
 | reading a text file line by line with `SCR_add_ptr` | `std::ifstream` + `std::getline`, or `fopen`/`getc` + `std::string` | Keep the existing maximum line length checks (e.g. `RP_LINELENGTH`). |
 | `SCR_append_file(in, out)` | `std::ifstream` / `std::ofstream` in `std::ios::binary` (+ `std::ios::app`), then `out << in.rdbuf();` | Used by `$SysAppendFile` (`B_SysAppend()`, `api/report/commands/b_fsys.cpp`). Appends `in` to `out`, creating `out` if needed (binary mode on Windows: no CR/LF translation). Returns 0, -1 (cannot open `in`), -2 (cannot open `out`), -3 (read error), -4 (write error). Copies char by char with a `fflush` every 2048 bytes. |
 | `SCR_LoadRawFile(filename, &count)` | `std::ifstream f(filename, std::ios::binary); std::string s((std::istreambuf_iterator<char>(f)), {});` | Only used by the helper `U_test_read_file()` of `tests/test_c_api/test_c_api.cpp`. Reads the whole file in binary mode into a `SCR_malloc` buffer of `count + 1` bytes (zero-filled, so it ends with `'\0'`; free it with `SCR_free`). Returns `NULL` if the file cannot be opened **or is empty** (`count` is then 0); `count` is not set if the file cannot be opened. |
-| `Debug(fmt, ...)` | write to a log file with `std::ofstream(..., std::ios::app)` | Used by `B_DSLog()` (`api/report/undoc/b_ds.cpp`, DataStream import, Windows only). `printf`-like, at most 5 arguments, appended to `DebugFilename` (default `debug.win` in the current directory, opened and closed at each call). Does nothing if `DebugActif == 0`. **`B_DSLog()` passes the log text as the format**: a `'%'` in it is interpreted. |
+| `Debug(fmt, ...)` | write to a log file with `std::ofstream(..., std::ios::app)` | No longer used in `api/` (its only caller, `B_DSLog()` of the DataStream import, was removed). `printf`-like, at most 5 arguments, appended to `DebugFilename` (default `debug.win` in the current directory, opened and closed at each call). Does nothing if `DebugActif == 0`. **`B_DSLog()` passes the log text as the format**: a `'%'` in it is interpreted. |
 
 ### Number formatting
 
@@ -489,18 +489,11 @@ header.
 
 `scr4/dde/s_wddecl.c` wraps the Windows DDEML API (`DdeInitialize`, `DdeConnect`,
 `DdeClientTransaction` with the format `CF_TEXT`); compiled only on Windows (`SCRW32` /
-`DOSW32`), otherwise the functions return 0 / `NULL`. Still used outside `scr4/` (the folder
-cannot be marked `scr4_only`):
-- `api/report/undoc/b_dde.cpp` (Windows only): the report commands `$ExcelGet`, `$ExcelSet`,
-  `$ExcelExecute`, `$ExcelWrite`, `$DDEGet`... and the export of IODE objects to an Excel
-  sheet (`WscrDdeConnect`, `WscrDdeSetItem`, `WscrDdeEnd`, `WscrDdeGet`, `WscrDdeSet`,
-  `WscrDdeExecute`);
-- `api/report/undoc/b_ds.cpp` (`#ifdef WIN32`): import from the DataStream DDE server `DSDDE`
-  (`WscrDdeGet`, `WscrDdeSetTimeOut`).
-
-There is no std equivalent: DDE is a Windows API. A C++ replacement would call DDEML directly
-(same functions as scr4), or the feature would be replaced (e.g. Excel files written by the
-Python package). Ask the user before migrating these calls.
+`DOSW32`), otherwise the functions return 0 / `NULL`. **No longer used** in `api/`, `tests/`
+or `pyiode/`: the report commands `$Excel*`, `$DDEGet` and `$DSImportDb` (now in
+`api/report/undoc/b_excel.cpp` and `api/report/undoc/b_data_stream.cpp`) and the report line
+expansion `{=Sheet!R1C1}` (`RP_eval()`) only print a warning (`kwarning`) since DDE is no longer
+maintained. Users are directed to the Python package (xlwings or pandas) to exchange data with Excel.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
