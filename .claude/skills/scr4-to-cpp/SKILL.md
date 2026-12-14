@@ -286,25 +286,54 @@ Note that if `current_date_to_long()` fails, it returns 0 and `long_to_date()` t
 printed `"00/00/0000"`).
 
 Still used in `api/` (the folder cannot be marked `scr4_only`): `SCR_current_time`,
-`SCR_long_to_ftime` (`api/report/engine/b_rep_fns.cpp`), `SCR_fdate_to_long`
-(`api/objs/equations.h`) and `DT_week_number` (`api/gsample/c_cc.cpp`, 2 calls with
-`current_date_to_long()`).
+`SCR_long_to_ftime` (`api/report/engine/b_rep_fns.cpp`, `RPF_time()`), `SCR_fdate_to_long`
+(`api/objs/equations.h`, `CEquation::set_date()`) and `DT_week_number` (`api/gsample/c_cc.cpp`,
+2 calls with `current_date_to_long()`). Each of them now has a helper in utils.h (checked on
+2026-12-14 against scr4: 57459 inputs for `date_to_long`, 220121 for `long_to_time`, every day
+from 1900 to 2099 for `week_number`, no difference). `api/legacy/a2m/` uses no function of
+`scr4/date/`.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `DT_week_number(date)` | no direct equivalent (see below) | `date` is a `long` `YYYYMMDD`. Not exactly ISO-8601: see the rules below. `std::strftime("%V")` (ISO week) and `"%W"` give other results at the start and the end of the year. |
+| `SCR_current_time()`, `_SCR_current_time()` | `current_time_to_long()` (utils.h) | Current **local** time as a `long` `HHMMSS` (e.g. `143005`), 0 if the local time cannot be computed. Uses `std::time` + `localtime_s`/`localtime_r` (thread-safe), like `current_date_to_long()` (tested in `UtilsTest.currentTime`). |
+| `SCR_long_to_ftime(time, str, fmt)` | `long_to_time(time, fmt)` (utils.h) | `time` is a `long` `HHMMSS`. Returns a `std::string` of the length of `fmt` instead of filling `str`. `fmt` defaults to `"HH:MM"` (scr4: `fmt == NULL`); `RPF_time()` passes `"hh:mm:ss"` by default. Same results as `SCR_long_to_ftime` for `time >= 0` (tested in `UtilsTest.longToTime`). **Throws `std::invalid_argument` if `time < 0`** (scr4 formats it with `'-'` signs). |
+| `SCR_fdate_to_long(str, fmt)` | `date_to_long(str, fmt[, current_date])` (utils.h) | Returns the date as a `long` `YYYYMMDD`, 0 for an empty or invalid `str`. The missing parts come from `current_date` (default: `current_date_to_long()`), see the rules below. Same results as `SCR_fdate_to_long` (tested in `UtilsTest.dateToLong`), except: no buffer overflow when `fmt` has more than 9 Y's or more than 4 M's or D's; **throws `std::invalid_argument`** if the month must be taken from an invalid `current_date` (scr4 reads out of an array). `SCR_Y2K_PIVOT` is the constant 75 (the scr4 global is never changed in IODE). |
+| `DT_week_number(date)` | `week_number(date)` (utils.h) | `date` is a `long` `YYYYMMDD`. **Not exactly ISO-8601**: see the rules below. `std::strftime("%V")` (ISO week) and `"%W"` give other results at the start and the end of the year. Same results as `DT_week_number` from 1900 to 2099 (tested in `UtilsTest.weekNumber`); after 2099 `DT_week_number` is wrong (it counts 2100 as a leap year: 2100-01-03 gives 1 instead of 0), before 1900 it has no valid result (its weekday is out of range and the result is not initialised). `week_number` **throws `std::invalid_argument`** for a month not in 1..12 or a day not in 1..31. |
 
-Rules of `DT_week_number` (`scr4/date/s_dt.c`):
+Rules of `SCR_fdate_to_long` / `date_to_long` (`scr4/date/s_dtchkd.c`; the block `#ifdef SCRW32`
+is never compiled: `SCRW32` is not defined for IODE):
+- 0 if `str` is empty or if `str` and `fmt` do not have the same length;
+- only `Y`, `M` and `D` (upper or lower case) of `fmt` are interpreted, **anywhere in `fmt`**:
+  the chars of `str` at the positions of the Y's (M's, D's), put end to end, give the year
+  (month, day), converted like `atol()` (leading spaces and a sign accepted, stops at the first
+  non digit: `"1a"` -> 1). `"Date: 18"` with `"Date: dd"` gives 0: the `D` of `Date` is a day
+  letter;
+- 0 if the year, the month and the day are all 0 (`"00-00-0000"`, `"ab-cd-efgh"`);
+- year: a year on exactly 2 chars is in 2000-2074 if < 75 (`SCR_Y2K_PIVOT`), in 1975-1999
+  otherwise. If it is 0 or negative (or there is no Y): **2000** if it has less than 4 chars
+  (`"15"`, `"dd"` -> `20001215` on 2026-12-14), the current year otherwise;
+- month: > 12 becomes 12; 0 or negative (or no M): the current month;
+- day: 0 or negative: the current day, or 1 if there is no D in `fmt` (`"06/2024"`,
+  `"mm/yyyy"` -> `20240601`);
+- the day is then limited to the number of days of the month (`"31-02-2023"` -> `20230228`).
+
+Rules of `DT_week_number` / `week_number` (`scr4/date/s_dt.c`):
 - `jday` = day of the year (1 = 1 January), `wday1` = weekday of 1 January (1 = Monday ...
   7 = Sunday);
 - if 1 January is a Monday to Thursday, it is in week 1: `week = (jday + wday1 - 2) / 7 + 1`;
 - if 1 January is a Friday to Sunday, the first days of the year are in **week 0** (ISO-8601:
   week 52 or 53 of the previous year): `week = (jday + wday1 - 2) / 7`;
 - the last days of December can be in **week 53** where ISO-8601 gives week 1 of the next year
-  (the comment of the scr4 source says "-> à corriger").
+  (the comment of the scr4 source says "-> à corriger"). The callers of `api/gsample/c_cc.cpp`
+  handle week 0 themselves (previous year, or week 53).
 
-A C++ helper should reproduce these rules exactly (week 0, no wrap to the next year), and be
-tested against `DT_week_number` on several years (1 January on each weekday, leap years).
+Replacements of the calls:
+- `RPF_time()`: `SCR_long_to_ftime(SCR_current_time(), res.data(), fmt.data())` becomes
+  `long_to_time(current_time_to_long(), fmt)`;
+- `CEquation::set_date()`: `SCR_fdate_to_long(to_char_array(date), to_char_array(date_format))`
+  becomes `date_to_long(date, date_format)`;
+- `c_cc.cpp`: `DT_week_number(current_date_to_long())` becomes `week_number(current_date_to_long())`
+  (it throws if `current_date_to_long()` failed and returned 0).
 
 ## `scr4/wsys/`: Windows system (OS version, printing, temporary files)
 
@@ -635,9 +664,9 @@ them, and then read their source first:
   - code pages char by char: `SCR_OemToAnsiChar`, `SCR_AnsiToOemChar` (see *Code pages* above);
   - memory debugging: `AllocDocLoop` and the globals `SCR_ALLOC_DOC*`, `SCR_TOTAL_ALLOC`.
 - `scr4/swap/`: swap allocator internals (`SW_init`, `SW_end`, `SW_status`, `SW_getptr`).
-- `scr4/date/`: dates and times `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`,
-  `DT_week_number` (for `SCR_current_date` and `SCR_long_to_fdate`, see
-  [`scr4/date/`](#scr4date-dates) above).
+- `scr4/date/`: none left. The functions used in `api/` (`SCR_current_date`, `SCR_long_to_fdate`,
+  `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`, `DT_week_number`) all have a
+  helper in utils.h, see [`scr4/date/`](#scr4date-dates) above.
 - `api/legacy/a2m/` (formerly `scr4/a2m/`): the A2M printing and conversion functions
   `A2mMem*`, `A2mTo*`, and `WscrGetDefaultPrinter` / `WscrSetDefaultPrinter` (Windows GDI and
   spooler, see [`api/legacy/a2m/`](#apilegacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv) above).

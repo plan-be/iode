@@ -5,6 +5,7 @@
 #include <vector>
 #include <ctime>        // for std::time and std::tm
 #include <cstdio>       // for std::snprintf
+#include <cstdlib>      // for std::strtol
 #include <cctype>
 #include <numeric>      // for std::accumulate
 #include <sstream>
@@ -682,6 +683,243 @@ inline std::string long_to_date(const long date, const std::string& fmt = "DD/MM
         }
     }
     return res;
+}
+
+/**
+ * @brief Converts a date given as a string in the format fmt into a long (YYYYMMDD).
+ * Same behaviour as the scr4 function SCR_fdate_to_long().
+ *
+ * Rules:
+ *   - returns 0 if str is empty or if str and fmt do not have the same length;
+ *   - only the letters Y, M and D (upper or lower case) of fmt are interpreted, anywhere in fmt:
+ *     the characters of str at the positions of the Y's (M's, D's) of fmt, put end to end,
+ *     give the year (month, day). They are converted like atol(): leading spaces and a sign
+ *     are accepted, the conversion stops at the first non digit character ("1a" -> 1);
+ *   - returns 0 if the year, the month and the day are all 0 (e.g. "00-00-0000" or "ab-cd-efgh");
+ *   - the missing or zero parts are taken from current_date:
+ *       - year: a year on exactly 2 characters is in 2000-2074 if < 75 (SCR_Y2K_PIVOT),
+ *         in 1975-1999 otherwise. If the year is 0 or negative (or there is no Y in fmt): 2000
+ *         if the year has less than 4 characters, the year of current_date otherwise;
+ *       - month: a month > 12 becomes 12. If the month is 0 or negative (or there is no M in
+ *         fmt), the month of current_date;
+ *       - day: if the day is 0 or negative, the day of current_date, or 1 if there is no D in fmt;
+ *   - the day is then limited to the number of days of the month ("31-02-2023" -> 20230228).
+ *
+ * For example:
+ * date_to_long("18-06-2024", "dd-mm-yyyy") returns 20240618
+ * date_to_long("02-21-91", "mm-dd-yy") returns 19910221
+ * date_to_long("06/2024", "mm/yyyy") returns 20240601
+ *
+ * @param str           date to convert, e.g. "18-06-2024"
+ * @param fmt           format of str, e.g. "dd-mm-yyyy"
+ * @param current_date  date (YYYYMMDD) giving the missing parts (default: today)
+ * @return              date as a long (YYYYMMDD) or 0 (empty or invalid str, see above)
+ * @throw               std::invalid_argument if the month must be taken from current_date and
+ *                      current_date is not a valid date (SCR_fdate_to_long() reads out of an array)
+ *
+ * Differences with SCR_fdate_to_long(): no buffer overflow if fmt contains more than 9 Y's
+ * or more than 4 M's or D's; the current date can be given (for the tests).
+ */
+inline long date_to_long(const std::string& str, const std::string& fmt,
+                         const long current_date = current_date_to_long())
+{
+    constexpr long y2k_pivot = 75;      // default value of the scr4 global SCR_Y2K_PIVOT
+
+    if(str.empty() || str.size() != fmt.size())
+        return 0L;
+
+    std::string by, bm, bd;
+    for(size_t i = 0; i < fmt.size(); i++)
+    {
+        switch(fmt[i])
+        {
+            case 'Y': case 'y': by += str[i]; break;
+            case 'M': case 'm': bm += str[i]; break;
+            case 'D': case 'd': bd += str[i]; break;
+            default: break;
+        }
+    }
+
+    // same conversion as atol(): leading spaces, optional sign, digits up to the first non digit
+    auto to_long = [](const std::string& s) -> long { return std::strtol(s.c_str(), nullptr, 10); };
+    long y = to_long(by);
+    long m = to_long(bm);
+    long d = to_long(bd);
+    if(y == 0 && m == 0 && d == 0)
+        return 0L;
+
+    long year = current_date / 10000L;
+    long month = (current_date % 10000L) / 100L;
+    long day = current_date % 100L;
+
+    if(y > 0)
+    {
+        if(by.size() == 2)
+            y += (y < y2k_pivot) ? 2000L : 1900L;
+        year = y;
+    }
+    else if(by.size() < 4)
+        year = 2000L;
+
+    if(m > 0)
+        month = std::min(m, 12L);
+
+    if(d <= 0)
+        d = bd.empty() ? 1L : day;
+
+    // the month comes from current_date and current_date is invalid (e.g. 0)
+    if(month < 1 || month > 12)
+        throw std::invalid_argument("Argument 'current_date' is not a valid date (YYYYMMDD). Got " +
+                                    std::to_string(current_date));
+
+    static const long days_in_month[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    const bool leap_year = (year % 400L == 0L) || (year % 4L == 0L && year % 100L != 0L);
+    long max_day = (month == 2 && leap_year) ? 29L : days_in_month[month - 1];
+    day = std::min(d, max_day);
+
+    return year * 10000L + month * 100L + day;
+}
+
+/**
+ * @brief Returns the current local time as a long (HHMMSS).
+ * Same behaviour as the scr4 function SCR_current_time().
+ *
+ * For example: 143005 for 14:30:05.
+ *
+ * @return  current local time (HHMMSS) or 0 if the local time cannot be computed
+ */
+inline long current_time_to_long()
+{
+    std::time_t now = std::time(nullptr);
+    std::tm tm_now{};
+    // localtime_s / localtime_r: thread-safe versions of std::localtime
+#ifdef _MSC_VER
+    if(localtime_s(&tm_now, &now) != 0)
+        return 0L;
+#else
+    if(localtime_r(&now, &tm_now) == nullptr)
+        return 0L;
+#endif
+    return 10000L * tm_now.tm_hour + 100L * tm_now.tm_min + tm_now.tm_sec;
+}
+
+/**
+ * @brief Formats a time stored as a long (HHMMSS) according to the format fmt.
+ * Same behaviour as the scr4 function SCR_long_to_ftime().
+ *
+ * In fmt, only the letters H, M and S (upper or lower case) are interpreted, anywhere in fmt:
+ *   - the first 2 H's are replaced by the 2 digits of the hours;
+ *   - the first 2 M's are replaced by the 2 digits of the minutes;
+ *   - the first 2 S's are replaced by the 2 digits of the seconds.
+ * The extra H's, M's and S's (beyond the 2nd) and all the other characters are kept as is.
+ * The order of the letters in fmt does not matter. The result has the same length as fmt.
+ *
+ * For example:
+ * long_to_time(235902, "hh:mm(ss)") returns "23:59(02)"
+ * long_to_time(243000, "hhH.mm") returns "24H.30"
+ * long_to_time(3014, "hhhh:mm") returns "00hh:30"
+ * long_to_time(235902) returns "23:59"
+ *
+ * @param time  time as a long (HHMMSS), e.g. 235902. Must be zero or positive.
+ *              If hours >= 100, only their first 2 digits are used.
+ * @param fmt   format of the result (default "HH:MM")
+ * @return      formatted time
+ * @throw       std::invalid_argument if time is negative
+ *              (SCR_long_to_ftime() formats it with '-' signs)
+ */
+inline std::string long_to_time(const long time, const std::string& fmt = "HH:MM")
+{
+    if(time < 0)
+        throw std::invalid_argument("Argument 'time' cannot be negative. Got " + std::to_string(time));
+
+    // formats a positive value on (at least) 2 chars, padded with zeros (same as printf("%02ld"))
+    auto zero_pad = [](const long value) -> std::string
+    {
+        std::string digits = std::to_string(value);
+        if(digits.size() < 2)
+            digits.insert(0, 2 - digits.size(), '0');
+        return digits;
+    };
+
+    const std::string hh = zero_pad(time / 10000L);
+    const std::string mm = zero_pad((time % 10000L) / 100L);
+    const std::string ss = zero_pad(time % 100L);
+
+    std::string res = fmt;
+    int h = 0, m = 0, s = 0;
+    for(char& c : res)
+    {
+        switch(c)
+        {
+            case 'H': case 'h':
+                if(h < 2) c = hh[h++];
+                break;
+            case 'M': case 'm':
+                if(m < 2) c = mm[m++];
+                break;
+            case 'S': case 's':
+                if(s < 2) c = ss[s++];
+                break;
+            default:
+                break;
+        }
+    }
+    return res;
+}
+
+/**
+ * @brief Returns the number of the week of a date (YYYYMMDD).
+ * Same behaviour as the scr4 function DT_week_number(). It is NOT exactly the ISO-8601 week number.
+ *
+ * Rules:
+ *   - the weeks go from Monday to Sunday;
+ *   - if January 1 is a Monday to Thursday, it is in week 1;
+ *   - if January 1 is a Friday to Sunday, the first days of the year (up to the first Sunday)
+ *     are in week 0 (ISO-8601: week 52 or 53 of the previous year);
+ *   - the last days of December can be in week 53 (ISO-8601: possibly week 1 of the next year).
+ *
+ * For example:
+ * week_number(20260101) returns 1 (Thursday)
+ * week_number(20270101) returns 0 (Friday)
+ * week_number(20261231) returns 53
+ *
+ * @param date  date as a long (YYYYMMDD), e.g. 20261214
+ * @return      week number (0 to 53)
+ * @throw       std::invalid_argument if the month or the day of date is invalid
+ *
+ * Differences with DT_week_number(): same results from 1900 to 2099. DT_week_number() uses
+ * the Julian leap year rule (one leap year every 4 years) from 1900 on, and is wrong after 2099
+ * and before 1900; it gives a meaningless value for an invalid date instead of an exception.
+ */
+inline int week_number(const long date)
+{
+    const long year = date / 10000L;
+    const long month = (date % 10000L) / 100L;
+    const long day = date % 100L;
+    if(month < 1 || month > 12 || day < 1 || day > 31)
+        throw std::invalid_argument("Argument 'date' is not a valid date (YYYYMMDD). Got " + std::to_string(date));
+
+    const bool leap_year = (year % 400L == 0L) || (year % 4L == 0L && year % 100L != 0L);
+    static const long days_before_month[] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+    // jday = day of the year (1 = January 1)
+    long jday = days_before_month[month - 1] + day;
+    if(leap_year && month > 2)
+        jday++;
+
+    // wday1 = day of the week of January 1 (1 = Monday ... 7 = Sunday)
+    // (Gregorian calendar, see the algorithm days_from_civil() of Howard Hinnant)
+    const long y = year - 1;        // January 1 is in the year (y + 1) counted from March 1 of y
+    const long era = (y >= 0 ? y : y - 399) / 400;
+    const long yoe = y - era * 400;
+    const long doy = 306;           // January 1 is the day 306 of the year counted from March 1
+    const long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    const long days = era * 146097 + doe - 719468;   // days since 1970-01-01 (a Thursday)
+    const long wday1 = ((days % 7) + 7 + 3) % 7 + 1;
+
+    long week = (jday + wday1 - 2) / 7;
+    if(wday1 <= 4)
+        week++;
+    return (int) week;
 }
 
 /**
