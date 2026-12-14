@@ -117,7 +117,6 @@
 #include "api/iode_scr4.h"
 #include "scr4/base/s_prodir.h"
 #include "scr4/strs/s_prost.h"
-#include "scr4/date/s_prodt.h"
 
 #include "api/pch.h"
 #include "api/k_super.h"
@@ -525,15 +524,13 @@ std::string RPF_date(const std::vector<std::string>& args)
  *      @time(hhhh:mm)        =>  "00hh:30"
  *      @time(xxx:mm/dd)      =>  "xxx:30/dd"
  *
- *  @see SCR_long_to_ftime() for more details (http://www.xon.be/scr4/libs1/libs129.htm)
+ *  @see long_to_time() (api/utils/utils.h) for more details
  */
 std::string RPF_time(const std::vector<std::string>& args)
 {
     std::string fmt = args.empty() ? std::string("hh:mm:ss") : args[0];
     // the result has the same length as the format
-    std::string res(fmt.size(), ' ');
-    SCR_long_to_ftime(SCR_current_time(), res.data(), fmt.data());
-    return res;
+    return long_to_time(current_time_to_long(), fmt);
 }
 
 

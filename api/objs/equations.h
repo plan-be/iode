@@ -1,6 +1,5 @@
 #pragma once
 #include "api/iode_scr4.h"
-#include "scr4/date/s_prodt.h"
 
 #include "api/pch.h"
 #include "api/k_super.h"
@@ -489,7 +488,7 @@ public:
     {
         // note: dates are stored as follow: yyyymmdd
         // for example, "18-06-2024" will be stored as long value 20240618 
-        this->date = SCR_fdate_to_long(to_char_array(date), to_char_array(date_format));
+        this->date = date_to_long(date, date_format);
     }
 
     void reset_date() { date = 0L; }
