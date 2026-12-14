@@ -23,7 +23,7 @@ int IodeInit();
 int IodeEnd();
 void kmsg_null(const std::string& msg);
 
-/* b_dde.c */
+/* b_excel.cpp */
 
 // Warning messages of the report commands $DDEGet, $DSImportDb and $Excel* which
 // relied on DDE (Dynamic Data Exchange) and are no longer supported
@@ -50,7 +50,7 @@ int B_ExcelSaveAs(const std::string& arg, int unused=-1);
 int B_ExcelNew(const std::string& arg, int unused=-1);
 int IodeFmtVal(char *buf, double val);
 
-/* b_ds.c (MSC) */
+/* b_data_stream.cpp */
 int IODE_CDECL B_DSImportDb(const std::string& arg, int unused=-1);
 
 /* b_global.c */
