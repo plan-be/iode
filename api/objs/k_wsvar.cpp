@@ -1434,12 +1434,6 @@ bool KDBVariables::grep_obj(const std::string& name, const std::string& pattern,
     return false;
 }
 
-char* KDBVariables::dde_create_obj_by_name(const std::string& name, int* nc, int* nl)
-{
-    char* obj = (char*) SCR_stracpy((unsigned char*) "Not yet implemented") ;
-    return obj;
-}
-
 bool KDBVariables::print_obj_def(const std::string& name)
 {
     std::shared_ptr<Sample> smpl = this->get_sample();

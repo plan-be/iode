@@ -101,8 +101,6 @@ public:
     bool load_asc(const std::string& filename) override;
     bool save_asc(const std::string& filename) override;
 
-    char* dde_create_obj_by_name(const std::string& name, int* nc, int* nl) override;
-
     bool print_obj_def(const std::string& name) override;
 
     bool scan(const std::string& list_var, const std::string& list_scal) override;

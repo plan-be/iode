@@ -62,12 +62,6 @@ bool KDBScalars::grep_obj(const std::string& name, const std::string& pattern,
     return false;
 }
 
-char* KDBScalars::dde_create_obj_by_name(const std::string& name, int* nc, int* nl)
-{
-    char* obj = (char*) SCR_stracpy((unsigned char*) "Not yet implemented") ;
-    return obj;
-}
-
 bool KDBScalars::print_obj_def(const std::string& name)
 {
     W_printfReplEsc((char*) ".par1 enum_%d\n~b%s~B : ", 1, name.c_str());

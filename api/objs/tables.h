@@ -1020,9 +1020,6 @@ public:
     bool load_asc(const std::string& filename) override;
     bool save_asc(const std::string& filename) override;
 
-    char* dde_create_obj_by_name(const std::string& name, int* nc, int* nl) override;
-    std::string dde_create_table(const std::string& name, const std::string& gsample, int *nc, int *nl, int nbdec);
-
     bool print_obj_def(const std::string& name) override;
 
     bool scan(const std::string& list_var, const std::string& list_scal) override;

@@ -31,14 +31,6 @@ bool KDBMacros::grep_obj(const std::string& name, const std::string& pattern,
     return found;
 }
 
-char* KDBMacros::dde_create_obj_by_name(const std::string& name, int* nc, int* nl)
-{
-    std::string macro = this->get_macro(name);
-    char* obj = new char[macro.size() + 1];
-    strcpy(obj, macro.c_str());
-    return obj;
-}
-
 bool KDBMacros::print_obj_def(const std::string& name)
 {
     std::string macro_oem = this->get_macro_oem(name);

@@ -146,13 +146,6 @@ bool KDBLists::grep_obj(const std::string& name, const std::string& pattern,
     return found;
 }
 
-char* KDBLists::dde_create_obj_by_name(const std::string& name, int* nc, int* nl)
-{
-    std::shared_ptr<List> list = this->get_obj_ptr(name);
-    char* obj = (char*) list->c_str();
-    return obj;
-}
-
 bool KDBLists::print_obj_def(const std::string& name)
 {
     // W_Print(...) functions expect OEM encoding
