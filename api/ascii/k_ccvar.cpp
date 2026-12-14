@@ -307,16 +307,13 @@ bool KDBVariables::save_csv(const std::string& filename, const std::vector<std::
     sep = this->CSV_SEP;
     dec = this->CSV_DEC;
     nan = this->CSV_NAN;
-    if(sep == 0 || sep[0] == 0) 
-    {
-        sep = ",";
-        sep[0] = SCR_sLIST; // JMP 27/1/2017
-    }
-    if(dec == 0 || dec[0] == 0) 
-    {
-        dec = ".";
-        dec[0] = SCR_sDECIMAL; // JMP 27/1/2017
-    }
+    // default cell separator and decimal separator
+    // (the scr4 globals SCR_sLIST and SCR_sDECIMAL, which are never modified)
+    // note: sep and dec are only read below: they never write into the string literals
+    if(sep == 0 || sep[0] == 0)
+        sep = (char*) ",";
+    if(dec == 0 || dec[0] == 0)
+        dec = (char*) ".";
     if(this->CSV_NBDEC < 0 || this->CSV_NBDEC > 15)
         strcpy(fmt, "%lg");
     else

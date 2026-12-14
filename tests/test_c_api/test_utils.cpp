@@ -522,3 +522,38 @@ TEST_F(UtilsTest, checkFilepath)
 	filepath = check_filepath(filepath, FILE_COMMENTS, "load", true);
 	EXPECT_EQ(filepath, str_input_test_dir + prefix_filename + "fun.cmt");
 }
+
+TEST_F(UtilsTest, fullPath)
+{
+	std::string cwd = std::filesystem::current_path().string();
+#ifdef _MSC_VER
+	// expected: lowercase drive letter, '\' separators
+	std::string base = std::string(1, (char) std::tolower((unsigned char) cwd[0])) + cwd.substr(1);
+	std::filesystem::path parent = std::filesystem::path(cwd).parent_path();
+	std::string base_parent = std::string(1, (char) std::tolower((unsigned char) cwd[0])) + parent.string().substr(1);
+	std::string drive = base.substr(0, 3);		// e.g. "c:\"
+
+	EXPECT_EQ(full_path("fun.var"), base + "\\fun.var");
+	EXPECT_EQ(full_path("./fun.var"), base + "\\fun.var");
+	EXPECT_EQ(full_path(".\\data\\.\\fun.var"), base + "\\data\\fun.var");
+	EXPECT_EQ(full_path("../fun.var"), base_parent + "\\fun.var");
+	EXPECT_EQ(full_path("..x\\fun.var"), base_parent + "\\fun.var");		// scr4 quirk
+	EXPECT_EQ(full_path("data//sub/\\fun.var"), base + "\\data\\sub\\fun.var");
+	EXPECT_EQ(full_path("\\tmp\\fun.var"), drive + "tmp\\fun.var");
+	EXPECT_EQ(full_path("/tmp/../fun.var"), drive + "fun.var");
+	EXPECT_EQ(full_path("\\..\\..\\fun.var"), drive + "fun.var");
+	EXPECT_EQ(full_path(""), base);
+	EXPECT_EQ(full_path("."), base);
+	EXPECT_EQ(full_path(std::string(1, cwd[0]) + ":fun.var"), base + "\\fun.var");
+	EXPECT_EQ(full_path("C:\\Usr\\A.VAR"), "c:\\Usr\\A.VAR");
+	EXPECT_EQ(full_path("c:/usr/./x/../a.var"), "c:\\usr\\a.var");
+	EXPECT_EQ(full_path("\\\\server\\share\\a.var"), "\\\\server\\share\\a.var");
+	EXPECT_EQ(full_path("1:a.var"), "");
+	if((_getdrives() & (1UL << 25)) == 0)
+		EXPECT_EQ(full_path("z:a.var"), "");		// drive z: does not exist
+#else
+	EXPECT_EQ(full_path("fun.var"), cwd + "/fun.var");
+	EXPECT_EQ(full_path("/tmp/./x/../a.var"), "/tmp/a.var");
+	EXPECT_EQ(full_path("/../a.var"), "/a.var");
+#endif
+}

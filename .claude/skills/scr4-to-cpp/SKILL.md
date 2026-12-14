@@ -47,7 +47,7 @@ migrated.
    [its section](#apilegacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv)), which
    is legacy C code still built on scr4 and is not migrated.
    **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
-   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`, `scr4/date/`. If a new call is really unavoidable, ask the
+   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`, `scr4/date/`, `scr4/base/`. If a new call is really unavoidable, ask the
    user first, then remove the marker and update the section of that sub-folder.
 
 ## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
@@ -258,20 +258,29 @@ files of `api/`), the macros `SW_nalloc` / `SW_nrealloc`, `SW_init` / `SW_end` (
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
 | `SCR_split_dir(dir, file)` | `std::filesystem::path p(...); p.parent_path(); p.filename();` | In place: `file` = the text after the last `'/'` or `'\'` (the whole text if there is none), `dir` = the text before it, passed to `SCR_dir_std()`: spaces removed at both ends, trailing separator removed except for a root (`"/"`, `"c:\"`). No separator: `dir` = `""`. Internal buffer of 1024 chars. No longer used outside `scr4/` (its last caller, `B_IodeIniFile()`, was moved to `archives/iode_ini/`). |
-| `SCR_fullpath(in, out)` | `std::filesystem::absolute(path).lexically_normal()` | Absolute path, with `"."` and `".."` removed lexically and repeated separators merged (`std::filesystem::absolute()` alone keeps `".."`). Differences on Windows (`DOS` is defined): the drive letter is written in **lowercase** (`"c:\..."`), the separator is `'\'`, a UNC path (`"\\server\..."`) is returned unchanged, and a component starting with `".."` (e.g. `"..x"`) is treated as `".."`. On Linux the current directory is read into a 78-char buffer (truncated if longer). Returns `NULL` if the current directory of the drive cannot be read: the caller `api/objs/k_objfile.cpp` then keeps the name unchanged. |
+| `SCR_fullpath(in, out)` | `full_path(name)` (utils.h) | Absolute path, with `"."` and `".."` removed lexically and repeated separators merged. On Windows (`DOS` is defined): the drive letter is written in **lowercase** (`"c:\..."`), the separator is `'\'`, a UNC path (`"\\server\..."`) is returned unchanged, and a component starting with `".."` (e.g. `"..x"`) is treated as `".."`. `std::filesystem::absolute(path).lexically_normal()` gives the same path except for these points (it keeps the case of the drive letter). `full_path()` gives the same result as `SCR_fullpath` (tested in `UtilsTest.fullPath`; compared with scr4 on 38416 inputs on 2026-12-14, no difference) and returns `""` where scr4 returned `NULL` (current directory of the drive not readable), except: `""` for a drive that is not a letter or does not exist (scr4 called `_getdcwd()` with it, which **fails an assertion of the debug C runtime**); on Linux no limit on the length of the current directory (scr4: 78-char buffer). Its caller `KDB::load_binary()` (`api/objs/k_objfile.cpp`) keeps the name unchanged if the result is empty. |
 | `SCR_getcwd(...)` | `std::filesystem::current_path()` | |
 
-Still used outside `scr4/` (the folder cannot be marked `scr4_only`): `SCR_fullpath`
-(`api/objs/k_objfile.cpp`), and 5 globals of `scr4/base/s_vars.c` (see the table below). No
-other function of `scr4/base` (directories, `SCR_stat*`, the socket client `WSock*` of
-`s_wsockc.c`), no macro or type of `s_dir.h` (`SCR_FTYPE_*`, `DIR_SEPAR`, `SCRSTAT`, `SCRDIR`...)
-and no other global of `s_vars.c` is used in `api/`, `tests/`, `pyiode/` or `gui/` (checked on
-2026-12-14). `api/legacy/a2m/` uses none of them.
+**No function defined in `scr4/base/*.c` is used outside the `scr4/` folder** (in `api/`,
+`tests/`, `pyiode/` or `gui/`): no directory function, no `SCR_stat*`, no socket client
+`WSock*` of `s_wsockc.c`, no macro or type of `s_dir.h` (`SCR_FTYPE_*`, `DIR_SEPAR`, `SCRSTAT`,
+`SCRDIR`...) and no global of `s_vars.c` (checked on 2026-12-14). `api/legacy/a2m/` uses none of
+them either. The folder is marked by the file `scr4/base/scr4_only` (see the general rule 8).
+
+Replacements done (2026-12-14):
+- `KDB::load_binary()` (`api/objs/k_objfile.cpp`): `SCR_fullpath(file, fullpath)` becomes
+  `full_path(file)` (name kept unchanged if the result is empty, as before for `NULL`);
+- the 5 globals of `s_vars.c`: see the table below;
+- the unused includes `scr4/base/s_prodir.h` (`k_objfile.cpp`, `b_rep_fns.cpp`) and
+  `scr4/base/s_dir.h` (`api/objs/k_kdb.cpp`) were removed.
 
 ### Globals of `scr4/base/s_vars.c`
 
 `s_vars.c` defines about 200 globals of the scr4 screen library (declared in `scr4/scr4.h`).
-The 5 used in `api/` are **never modified** by IODE: no code of `scr4/`, `api/`, `pyiode/` or
+The 5 that were used in `api/` were replaced by their constant value (2026-12-14: `RP_message()`
+uses `constexpr int max_length = 80 - 20;`, `save_csv()` uses `(char*) ","` and `(char*) "."`
+without writing into the literals, `sub_simulate()` uses `ovtime = 0`, and the line
+`SCR_APP_ABORT = ACT_APPL_QUIT;` was removed from `RP_quitode()`). They were **never modified** by IODE: no code of `scr4/`, `api/`, `pyiode/` or
 `gui/` writes to them (except the write-only `SCR_APP_ABORT`), so they always have their
 initial value.
 
@@ -288,7 +297,8 @@ and `dec = "."; dec[0] = SCR_sDECIMAL;` (`sep` and `dec` are `char*`): this **wr
 string literal**, which is undefined behaviour (MSVC accepts `char* sep = ","` only because of
 `/Zc:strictStrings-`, GCC only warns; the write crashes if the literal is in read-only memory). Since `SCR_sLIST` and
 `SCR_sDECIMAL` never change, replace them by `sep = (char*) ",";` and `dec = (char*) ".";` (or
-better, `std::string` / `const char*` variables), without writing into the literal.
+better, `std::string` / `const char*` variables), without writing into the literal. Fixed on
+2026-12-14 (`sep = (char*) ",";`, `dec = (char*) ".";`).
 
 ## `scr4/date/`: dates
 

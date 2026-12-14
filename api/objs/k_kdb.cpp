@@ -15,7 +15,6 @@
  * of the operation.
  */
 #include "api/iode_scr4.h"
-#include "scr4/base/s_dir.h"
 
 #include "api/b_errors.h"
 #include "api/k_lang.h"

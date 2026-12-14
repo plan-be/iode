@@ -6,6 +6,7 @@
 #include <ctime>        // for std::time and std::tm
 #include <cstdio>       // for std::snprintf
 #include <cstdlib>      // for std::strtol
+#include <cstring>      // for std::strlen
 #include <cctype>
 #include <numeric>      // for std::accumulate
 #include <sstream>
@@ -21,6 +22,7 @@
 
 #ifdef _MSC_VER // valid for both 32 and 64 bits
     #include <Windows.h>
+    #include <direct.h>     // for _getdrive and _getdcwd
 #else
     #include <iconv.h>
     #define CP_OEMCP -1
@@ -1182,8 +1184,96 @@ inline std::string add_file_extension(const std::string& filepath, const std::st
     std::filesystem::path p_filepath(filepath);
     if(!p_filepath.has_extension())
         p_filepath = p_filepath.replace_extension(ext);
-    
+
     return p_filepath.string();
+}
+
+/**
+ * @brief Returns the absolute path of a file name, with the components "." and ".." removed.
+ *        Same behaviour as the scr4 function SCR_fullpath().
+ *
+ * Rules (Windows):
+ *   - a name starting with "\\" (UNC path, more than 2 chars) is returned unchanged;
+ *   - the drive is given by the prefix "x:" of the name (removed), otherwise the current drive;
+ *   - the result starts with the drive letter in LOWERCASE followed by ":\";
+ *   - the name and the current directory of the drive are split on '\' and '/' (empty
+ *     components skipped); if the name starts with a separator, the current directory is
+ *     ignored; "." is skipped and any component starting with ".." (e.g. "..x") removes the
+ *     last component (if any);
+ *   - the components are joined with '\'.
+ * On Linux, the result starts with '/' and the components are joined with '/'.
+ *
+ * Example (current directory "C:\usr\iode"):
+ *   "fun.var" -> "c:\usr\iode\fun.var", "../data/./fun.var" -> "c:\usr\data\fun.var",
+ *   "\tmp\a.var" -> "c:\tmp\a.var", "d:a.var" -> "d:\<cwd of d:>\a.var".
+ *
+ * Differences with SCR_fullpath():
+ *   - an empty string is returned if the drive is not a letter A-Z or does not exist
+ *     (scr4 called _getdcwd() with an invalid drive number, which fails an assertion of the
+ *     debug C runtime);
+ *   - on Linux, no limit on the length of the current directory (scr4: 78 chars).
+ *
+ * @param name  file name (relative or absolute)
+ * @return std::string  absolute path, or an empty string if the current directory of the
+ *                      drive cannot be read (scr4 returned NULL)
+ */
+inline std::string full_path(const std::string& name)
+{
+#ifdef _MSC_VER
+    const std::string dirch = "\\";
+    if(name.size() > 2 && name[0] == '\\' && name[1] == '\\')
+        return name;
+
+    int drive;
+    std::string rel_name = name;
+    if(name.size() < 2 || name[1] != ':')
+        drive = _getdrive();
+    else
+    {
+        drive = std::toupper((unsigned char) name[0]) - 'A' + 1;
+        rel_name = name.substr(2);
+    }
+    if(drive < 1 || drive > 26)
+        return "";
+    // _getdcwd() on a drive that does not exist fails an assertion of the debug C runtime
+    if((_getdrives() & (1UL << (drive - 1))) == 0)
+        return "";
+
+    char cdir[512];
+    if(_getdcwd(drive, cdir, 512) == nullptr)
+        return "";
+    // skip "x:" of the current directory
+    std::string cwd = (std::strlen(cdir) >= 2) ? std::string(cdir + 2) : std::string();
+    std::string res = std::string(1, (char) ('a' + drive - 1)) + ":" + dirch;
+#else
+    const std::string dirch = "/";
+    std::string rel_name = name;
+    std::error_code ec;
+    std::string cwd = std::filesystem::current_path(ec).string();
+    if(ec)
+        return "";
+    std::string res = dirch;
+#endif
+
+    std::vector<std::string> components;
+    if(rel_name.empty() || (rel_name[0] != '/' && rel_name[0] != '\\'))
+        components = split_skip_empty(cwd, "\\/");
+
+    for(const std::string& comp : split_skip_empty(rel_name, "\\/"))
+    {
+        if(comp == ".")
+            continue;
+        if(comp.compare(0, 2, "..") == 0)
+        {
+            if(!components.empty())
+                components.pop_back();
+            continue;
+        }
+        components.push_back(comp);
+    }
+
+    res += join(components, dirch);
+    return res;
 }
 
 inline IodeFileType get_iode_file_type(const std::string& filepath)

@@ -1,0 +1,9 @@
+scr4_only: the functions of this folder (scr4/base) are only used inside the scr4/ folder
+(and by the legacy A2M engine api/legacy/a2m/, formerly scr4/a2m/).
+
+Checked on 2026-12-14: no function defined in scr4/base/*.c, and no global of
+scr4/base/s_vars.c, is used in api/ (except api/legacy/a2m/), tests/, pyiode/ or gui/.
+
+Do not call them from api/, tests/, pyiode/ or gui/: use the C++ replacement documented
+in the section "scr4/base/" of .claude/skills/scr4-to-cpp/SKILL.md.
+If a new call is really needed, remove this file and update that section.
