@@ -33,7 +33,6 @@ from pyiode.a2m_print cimport set_a2m_html_body, set_a2m_html_title
 import warnings
 
 
-# see B_A2mGetGdiParms() from api/b_a2mini.c
 def set_printer_preferences(font_size: int=10, font_family: str='H', table_font_family: str='H', 
                             font_incr: int=2, table_font_size: int=10, paragraph_numbers: bool=False, 
                             left_margin: int=10, right_margin: int=10, top_margin: int=10, 
@@ -92,7 +91,7 @@ def set_printer_preferences(font_size: int=10, font_family: str='H', table_font_
     # W_gdiorient = wPrinter_ORIENT    // JMP 22/8/2016
 
 
-# see B_A2mGetGnlParms() from api/b_a2mini.c 
+# General A2M parameters
 def set_A2M_preferences(escape_char: str='\\', cell_separator: str='@', define_char: str ='&', 
                         command_char: str='.', append: bool=False, preserve_spaces: bool=False, 
                         preserve_linefeed: bool=False, default_paragraph: str='', 
@@ -144,7 +143,6 @@ def set_A2M_preferences(escape_char: str='\\', cell_separator: str='@', define_c
     A2M_BOXWIDTH  = graph_box
 
 
-# see B_A2mGetMifParms() from api/b_a2mini.c 
 def set_MIF_preferences(font_size: int=10, font_incr: int=2, font_family: str='H', 
                         table_font_family: str='H', table_font_size: int=10, 
                         table_use_color: bool=False, table_first_col_width: int=60, 
@@ -181,7 +179,6 @@ def set_MIF_preferences(font_size: int=10, font_incr: int=2, font_family: str='H
     A2M_FRM_REF      = int(image_ref_in_text)
 
 
-# see B_A2mGetRtfParms() from api/b_a2mini.c 
 def set_RTF_preferences(font_size: int=10, font_incr: int=2, font_family: str='H', 
                         table_font_family: str='H', table_font_size: int=10, 
                         paragraph_numbers: bool=False, table_use_color: bool=False, 
@@ -229,7 +226,6 @@ def set_RTF_preferences(font_size: int=10, font_incr: int=2, font_family: str='H
     B_A2mSetRtfCopy(b_copyright)
 
 
-# see B_A2mGetHtmlParms() from api/b_a2mini.c 
 def set_HTML_preferences(font_size: int=10, font_family: str='H', table_font_family: str='H', 
                          font_incr: int=2, table_font_size: int=10, paragraph_numbers: bool=False,
                          table_border_width: bool=False, table_use_color: bool=False, 
