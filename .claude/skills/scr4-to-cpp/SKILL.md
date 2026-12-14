@@ -254,12 +254,12 @@ files of `api/`), the macros `SW_nalloc` / `SW_nrealloc`, `SW_init` / `SW_end` (
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `SCR_split_dir(dir, file)` | `std::filesystem::path p(...); p.parent_path(); p.filename();` | In place: `file` = the text after the last `'/'` or `'\'` (the whole text if there is none), `dir` = the text before it, passed to `SCR_dir_std()`: spaces removed at both ends, trailing separator removed except for a root (`"/"`, `"c:\"`). No separator: `dir` = `""`. Internal buffer of 1024 chars. Used in `api/b_iodeini.cpp` to get the directory of the executable (`GetModuleFileName`). |
+| `SCR_split_dir(dir, file)` | `std::filesystem::path p(...); p.parent_path(); p.filename();` | In place: `file` = the text after the last `'/'` or `'\'` (the whole text if there is none), `dir` = the text before it, passed to `SCR_dir_std()`: spaces removed at both ends, trailing separator removed except for a root (`"/"`, `"c:\"`). No separator: `dir` = `""`. Internal buffer of 1024 chars. No longer used outside `scr4/` (its last caller, `B_IodeIniFile()`, was moved to `archives/iode_ini/`). |
 | `SCR_fullpath(in, out)` | `std::filesystem::absolute(path).lexically_normal()` | Absolute path, with `"."` and `".."` removed lexically and repeated separators merged (`std::filesystem::absolute()` alone keeps `".."`). Differences on Windows (`DOS` is defined): the drive letter is written in **lowercase** (`"c:\..."`), the separator is `'\'`, a UNC path (`"\\server\..."`) is returned unchanged, and a component starting with `".."` (e.g. `"..x"`) is treated as `".."`. On Linux the current directory is read into a 78-char buffer (truncated if longer). Returns `NULL` if the current directory of the drive cannot be read: the caller `api/objs/k_objfile.cpp` then keeps the name unchanged. |
 | `SCR_getcwd(...)` | `std::filesystem::current_path()` | |
 
-Still used outside `scr4/` (the folder cannot be marked `scr4_only`): `SCR_split_dir`
-(`api/b_iodeini.cpp`) and `SCR_fullpath` (`api/objs/k_objfile.cpp`).
+Still used outside `scr4/` (the folder cannot be marked `scr4_only`): `SCR_fullpath`
+(`api/objs/k_objfile.cpp`).
 
 ## `scr4/date/`: dates
 
@@ -403,24 +403,37 @@ below.
 `scr4/ini/scr4_only` (see the general rule 8). Inside `scr4/`, `s_ini.h` is included by
 `scr4/scr4.h` and by the a2m writers (`scr4/a2m/`).
 
+**The `iode.ini` file is no longer used by IODE**: the Qt GUI (`gui/`) saves its settings with
+`QSettings`, and the print settings (A2M globals) are set to their default values by
+`W_InitParms()` (`api/write/w_wrt.cpp`) when a print destination is selected. Do not add new
+code reading or writing `.ini` files in `api/`.
+
 The last calls (`IniReadTxtParm`, `IniReadNumParm`, `IniReadYNParm`, `IniWriteParm`) were in
-`api/b_iodeini.cpp`. They were replaced by the C++ functions `ini_read_text_parm()`,
-`ini_read_num_parm()`, `ini_read_yn_parm()` and `ini_write_parm()` of `api/b_iodeini.cpp`
-(declared in `api/b_iodeini.h`), which reproduce the rules below, quirks included (checked by
-a comparison test running both versions on the same files, removed once the migration was
-done; the rules are tested in `UtilsTest.iniReadParm` and `UtilsTest.iniWriteParm`). They are
-wrapped by `B_IniReadText/Char/Num/YN()` and `B_IniWriteText/Char/Num/YN()`, which read and
-write the file `iode.ini` next to the executable (`B_IodeIniFile()`); `api/b_a2mini.cpp` reads
-the print settings with them (sections `A2MGNL`...). The GUI does not use these files: it uses
-`QSettings`.
+`api/b_iodeini.cpp`. They were first replaced by the C++ functions `ini_read_text_parm()`,
+`ini_read_num_parm()`, `ini_read_yn_parm()` and `ini_write_parm()`, which reproduce the rules
+below, quirks included (checked by a comparison test running both versions on the same files).
+Then `api/b_iodeini.cpp` and `api/b_iodeini.h` were **moved to `archives/iode_ini/`** (not
+compiled), with:
+- the C++ functions above and the wrappers `B_IodeIniFile()`, `B_IniReadText/Char/Num/YN()`,
+  `B_IniWriteText/Char/Num/YN()` (file `iode.ini` next to the executable, global `ODE_INIFILE`);
+- the functions `B_A2mGet/Save{Gnl,Rtf,Html,Mif,Gdi,GIF,Csv,All}Parms()`, which read and wrote
+  the print settings (sections `A2MGNL`, `A2MRTF`, `A2MHTML`, `A2MMIF`, `A2MGDI`); their default
+  values are now set directly in `W_InitParms()`;
+- their tests, in `archives/iode_ini/test_iode_ini.cpp` (`IodeIniTest.readParm`,
+  `IodeIniTest.writeParm`).
+
+The stub `A2mGIF_HTML()` (called by `scr4/a2m/s_a2mhtm.c`) moved to `api/b_a2mini.cpp`.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `IniReadTxtParm(file, section, parm, val, lg)` | `ini_read_text_parm(file, section, parm, value, lg)` (`std::string& value`) | Returns 0 and copies the value into `val` (at most `lg` chars), -1 if not found: `val` = `""` if the section is found but not the parameter, **`val` unchanged** if the file cannot be opened or the section is not found. |
-| `IniReadNumParm(file, section, parm, &num)` | `ini_read_num_parm(file, section, parm, num)` (`int& num`) | Value read in a 30-char buffer, converted by `atoi()` (0 if not a number, no error). -1 if not found (`num` unchanged). |
-| `IniReadYNParm(file, section, parm)` | `ini_read_yn_parm(file, section, parm)` | 1 if the value (max 255 chars), without its `' '` chars, starts with `'y'`, `'j'`, `'1'` or `'o'` (upper or lower case: yes, ja, 1, oui), 0 otherwise, -1 if not found. |
-| `IniWriteParm(file, section, parm, val)` | `ini_write_parm(file, section, parm, value)` | Returns 0, or -1 if the file cannot be renamed, read or created. |
-| `IniOpen`, `IniOpenSection`, `IniRead`, `IniUnRead`, `IniClose`, `IniReadSection`, `IniReadCurSection`, `IniReadAllSections`, `IniReadRealParm`, `IniError` | none (never used outside scr4) | Write a C++ function in `api/b_iodeini.cpp` following the rules below if needed. |
+| `IniReadTxtParm(file, section, parm, val, lg)` | `ini_read_text_parm(file, section, parm, value, lg)` (`std::string& value`), archived | Returns 0 and copies the value into `val` (at most `lg` chars), -1 if not found: `val` = `""` if the section is found but not the parameter, **`val` unchanged** if the file cannot be opened or the section is not found. |
+| `IniReadNumParm(file, section, parm, &num)` | `ini_read_num_parm(file, section, parm, num)` (`int& num`), archived | Value read in a 30-char buffer, converted by `atoi()` (0 if not a number, no error). -1 if not found (`num` unchanged). |
+| `IniReadYNParm(file, section, parm)` | `ini_read_yn_parm(file, section, parm)`, archived | 1 if the value (max 255 chars), without its `' '` chars, starts with `'y'`, `'j'`, `'1'` or `'o'` (upper or lower case: yes, ja, 1, oui), 0 otherwise, -1 if not found. |
+| `IniWriteParm(file, section, parm, val)` | `ini_write_parm(file, section, parm, value)`, archived | Returns 0, or -1 if the file cannot be renamed, read or created. |
+| `IniOpen`, `IniOpenSection`, `IniRead`, `IniUnRead`, `IniClose`, `IniReadSection`, `IniReadCurSection`, `IniReadAllSections`, `IniReadRealParm`, `IniError` | none (never used outside scr4) | |
+
+If `.ini` files are ever needed again, start from `archives/iode_ini/b_iodeini.cpp` (rules
+below), or use an existing format and library; ask the user first.
 
 Rules for reading (`IniReadTxtParm`, via `IniOpenSection(file, section, 1, 0)` and `IniRead()`):
 - each line is read (at most 4094 chars kept, `SCR_read_line(fd, buf, 4095)`), its leading
