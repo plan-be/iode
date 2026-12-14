@@ -27,7 +27,6 @@ add_subdirectory(report)
 
 target_sources(iode_c_api PRIVATE b_args.cpp)		# MISC
 target_sources(iode_c_api PRIVATE k_super.cpp) 		# KSUPER
-target_sources(iode_c_api PRIVATE b_iodeini.cpp) 	# INI
 target_sources(iode_c_api PRIVATE b_a2mini.cpp) 	# A2M
 
 # From Wikipedia (https://en.wikipedia.org/wiki/C_mathematical_functions#libm): 

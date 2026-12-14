@@ -44,10 +44,7 @@
 #include "api/b_a2mini.h"       // B_A2mSetRtfTitle(), B_A2mSetRtfCopy(), W_* globals
 
 
-int A2mGIF_HTML(A2MGRF *go, unsigned char* filename)
-{
-    return 0;
-}
+// A2mGIF_HTML() moved to api/b_a2mini.cpp
 
 
 /* ======================================================================== *
