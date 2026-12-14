@@ -262,7 +262,33 @@ files of `api/`), the macros `SW_nalloc` / `SW_nrealloc`, `SW_init` / `SW_end` (
 | `SCR_getcwd(...)` | `std::filesystem::current_path()` | |
 
 Still used outside `scr4/` (the folder cannot be marked `scr4_only`): `SCR_fullpath`
-(`api/objs/k_objfile.cpp`).
+(`api/objs/k_objfile.cpp`), and 5 globals of `scr4/base/s_vars.c` (see the table below). No
+other function of `scr4/base` (directories, `SCR_stat*`, the socket client `WSock*` of
+`s_wsockc.c`), no macro or type of `s_dir.h` (`SCR_FTYPE_*`, `DIR_SEPAR`, `SCRSTAT`, `SCRDIR`...)
+and no other global of `s_vars.c` is used in `api/`, `tests/`, `pyiode/` or `gui/` (checked on
+2026-12-14). `api/legacy/a2m/` uses none of them.
+
+### Globals of `scr4/base/s_vars.c`
+
+`s_vars.c` defines about 200 globals of the scr4 screen library (declared in `scr4/scr4.h`).
+The 5 used in `api/` are **never modified** by IODE: no code of `scr4/`, `api/`, `pyiode/` or
+`gui/` writes to them (except the write-only `SCR_APP_ABORT`), so they always have their
+initial value.
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `SCR_PAGE_SIZE[1]` | `80` | `int SCR_PAGE_SIZE[2] = {25, 80}` (lines, columns of the scr4 text screen). Only use: `RP_message()` (`$show`, `api/report/engine/b_rep_cmds.cpp`) truncates the message to `SCR_PAGE_SIZE[1] - 20` = **60** chars: replace by a named constant (e.g. `constexpr int max_length = 60;`). |
+| `SCR_sLIST` | `','` | List separator (`char SCR_sLIST = ','`). Only use: `KDBVariables::save_csv()` (`api/ascii/k_ccvar.cpp`), default cell separator when `CSV_SEP` is not set. |
+| `SCR_sDECIMAL` | `'.'` | Decimal separator (`char SCR_sDECIMAL = '.'`). Only use: `KDBVariables::save_csv()`, default decimal separator when `CSV_DEC` is not set. |
+| `SCR_vtime` | `0` | `int SCR_vtime` (no initialiser: 0). Only use: `CSimulation::sub_simulate()` (`api/simulation/k_sim_main.cpp`, with its own `extern "C" int SCR_vtime;`) saves it in `ovtime` to restore the keyboard check interval with `ktermvkey(ovtime)`: replace by `int ovtime = 0;` (`ktermvkey_super` is not set by the Python binding or the GUI, so `ktermvkey()` does nothing anyway). |
+| `SCR_APP_ABORT = ACT_APPL_QUIT` | nothing (remove the line) | Only use: `RP_quitode()` (`$quitode`, `b_rep_cmds.cpp`), just before `ODE_end(1); exit(0);`. Nothing reads `SCR_APP_ABORT` in `scr4/`, `api/` or `pyiode/`: the write has no effect. `ACT_APPL_QUIT` (9041) is a macro of `scr4/scr4.h`. |
+
+**Bug in `KDBVariables::save_csv()`**: the defaults are set with `sep = ","; sep[0] = SCR_sLIST;`
+and `dec = "."; dec[0] = SCR_sDECIMAL;` (`sep` and `dec` are `char*`): this **writes into a
+string literal**, which is undefined behaviour (MSVC accepts `char* sep = ","` only because of
+`/Zc:strictStrings-`, GCC only warns; the write crashes if the literal is in read-only memory). Since `SCR_sLIST` and
+`SCR_sDECIMAL` never change, replace them by `sep = (char*) ",";` and `dec = (char*) ".";` (or
+better, `std::string` / `const char*` variables), without writing into the literal.
 
 ## `scr4/date/`: dates
 
