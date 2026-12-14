@@ -27,3 +27,21 @@ int B_IniReadNum(char* section, char* parm, int dft);
 int B_IniWriteNum(char* section, char* parm, int val);
 int B_IniReadYN(char* section, char* parm, int dft);
 int B_IniWriteYN(char* section, char* parm, int val);
+
+// A2M parameters (print settings) in iode.ini
+void B_A2mGetGnlParms();
+void B_A2mSaveGnlParms();
+void B_A2mGetRtfParms();
+void B_A2mSaveRtfParms();
+void B_A2mGetHtmlParms();
+void B_A2mSaveHtmlParms();
+void B_A2mGetMifParms();
+void B_A2mSaveMifParms();
+void B_A2mGetGdiParms();
+void B_A2mSaveGdiParms();
+void B_A2mGetGIFParms();
+void B_A2mSaveGIFParms();
+void B_A2mGetCsvParms();
+void B_A2mSaveCsvParms();
+void B_A2mGetAllParms();
+void B_A2mSaveAllParms();

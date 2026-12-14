@@ -196,44 +196,145 @@ int W_dest(char *filename, int type)
 
 
 /**
- *  Reads in iode.ini the parameters for the current destination (defined in W_type) and
- *  sets some global variables accordingly.
+ *  Set the default values for the parameters of the current destination 
+ *  (defined in W_type) and sets some global variables accordingly.
  *
  *  @return int   0   always
- *
  */
-
 static int W_InitParms()
 {
-    B_A2mGetGnlParms();
-    switch(W_type) 
+    // default values of the section "A2MGNL" (see B_A2mGetGnlParms())
+    A2M_ESCCH     = '\\';           // See https://iode.plan.be/doku.php?id=caracteres_reserves
+    A2M_DEFCH     = '&';            // Id.
+    A2M_CMDCH     = '.';            // Id.
+    A2M_SEPCH     = '&';            // id.
+
+    A2M_LFON      = 0;              // Keep special chars (carriage return, linefeed). See https://iode.plan.be/doku.php?id=blancs_et_sauts_de_lignes
+    A2M_BLON      = 0;              // id.
+    W_a2mapp      = 0;
+    A2M_GWIDTH    = 0.1 * 160;
+    A2M_GHEIGHT   = 0.1 * 100;
+
+    A2M_BACKCOLOR = 'b';
+    A2M_BACKBRUSH = 0;
+    A2M_BOXWIDTH  = 0;
+
+    strcpy((char*) A2M_CURTAG, "par_1");
+
+    // default values of the section "A2MGDI" (see B_A2mGetGdiParms())
+    auto set_gdi_parms = []()
+    {
+        W_gdiask         = 0;
+        A2M_FONTSIZE     = 10;
+        A2M_FONTFAMILY   = 'H';
+        A2M_FONTINCR     = 2;
+
+        A2M_TFONTFAMILY  = 'H';
+        A2M_TFONTSIZE    = 10;
+        A2M_NUMBERS      = 0;
+
+#ifndef UNIX
+        A2M_GDI_LMARG    = 10;
+        A2M_GDI_RMARG    = 10;
+        A2M_GDI_TMARG    = 10;
+        A2M_GDI_BMARG    = 10;
+
+        A2M_GDI_COLOR    = 1;
+        A2M_GDI_TBORDER  = 0;
+#endif
+        A2M_TBREAK       = 0;
+        A2M_TPAGE        = 0;
+        A2M_GPAGE        = 0;
+
+        // no table shading
+        A2M_TSHADING_BRUSH[0] = 0;
+        A2M_TSHADING_BRUSH[1] = 0;
+
+        SCR_free(A2M_PGHEAD);
+        A2M_PGHEAD = SCR_stracpy((unsigned char*) "");
+        SCR_free(A2M_PGFOOT);
+        A2M_PGFOOT = SCR_stracpy((unsigned char*) "");
+    };
+
+    switch(W_type)
     {
     case W_GDI  :
-        B_A2mGetGdiParms();
+        set_gdi_parms();
         break;
     case W_A2M  :
-        B_A2mGetGnlParms();
         break;
     case W_RTF  :
-        B_A2mGetRtfParms();
+        // default values of the section "A2MRTF" (see B_A2mGetRtfParms())
+        A2M_NUMBERS      = 0;
+        A2M_FONTSIZE     = 10;
+        A2M_FONTFAMILY   = 'H';
+        A2M_FONTINCR     = 2;
+
+        A2M_RTF_TWIDTH   = 165;
+        A2M_RTF_TCOL1    = 60;
+        A2M_RTF_TCOLN    = 15;
+        A2M_TFONTFAMILY  = 'H';
+        A2M_TFONTSIZE    = 10;
+
+        A2M_RTF_TCOLOR   = 0;
+        A2M_RTF_TSPLIT   = 0;
+        A2M_RTF_TBORDER  = 0;
+        A2M_RTF_VLINES   = 0;
+        A2M_RTF_HLINES   = 0;
+
+        A2M_RTF_COMPRESS = 0;
+        A2M_RTF_TOC      = 0;
+        W_rtfhelp        = 0;
+
+        B_A2mSetRtfTitle((unsigned char*) "");
+        B_A2mSetRtfCopy((unsigned char*) "");
+
         SCR_free(A2M_PGHEAD);
         SCR_free(A2M_PGFOOT);
         A2M_MAXPARLEVEL = 3;
         A2M_PGHEAD = A2M_PGFOOT = 0;
         break;
     case W_HTML :
-        B_A2mGetHtmlParms();
-        B_A2mGetGIFParms();
+        // default values of the section "A2MHTML" (see B_A2mGetHtmlParms())
+        A2M_NUMBERS      = 0;
+        A2M_FONTSIZE     = 10;
+        A2M_FONTFAMILY   = 'H';
+        A2M_FONTINCR     = 2;
+        A2M_TFONTFAMILY  = 'H';
+        A2M_TFONTSIZE    = 10;
+        A2M_HTML_TCOLOR  = 0;
+        A2M_HTML_TBORDER = 0;
+        A2M_HTML_TOC     = 0;
+
+        SCR_free(A2M_HTML_TITLE);
+        A2M_HTML_TITLE = SCR_stracpy((unsigned char*) "");
+        SCR_free(A2M_HTML_BODY);
+        A2M_HTML_BODY = (char*) SCR_stracpy((unsigned char*) "");
         break;
     case W_MIF  :
-        B_A2mGetMifParms();
+        // default values of the section "A2MMIF" (see B_A2mGetMifParms())
+        A2M_FONTSIZE     = 10;
+        A2M_FONTFAMILY   = 'H';
+        A2M_FONTINCR     = 2;
+
+        A2M_TFONTFAMILY  = 'H';
+        A2M_TFONTSIZE    = 10;
+
+        A2M_FRM_TCOLOR   = 0;
+        A2M_FRM_TCOL1    = 60;
+        A2M_FRM_TCOLN    = 15;
+        A2M_FRM_TSPLIT   = 0;
+        A2M_FRM_TWIDTH   = 165;
+        A2M_FRM_TBORDER  = 0;
+        A2M_FRM_VLINES   = 0;
+        A2M_FRM_HLINES   = 0;
+        A2M_FRM_REF      = 0;
         break;
     case W_CSV  :
-        B_A2mGetCsvParms();
         break;
 #ifndef __GNUC__
     case W_DISP :
-        B_A2mGetGdiParms();
+        set_gdi_parms();
         // graph size on every Windows of the NT family (the only one supported)
         A2M_GWIDTH = 7.5;
         A2M_GHEIGHT = 5.0;
