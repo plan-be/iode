@@ -1,7 +1,7 @@
 #pragma once
 #include "api/iode_scr4.h"
 #include "scr4/strs/s_prost.h"       // SCR_free, SCR_stracpy, SCR_strip
-#include "scr4/a2m/s_a2m.h"
+#include "api/legacy/a2m/s_a2m.h"
 
 #include <stdarg.h>             // for va_list
 

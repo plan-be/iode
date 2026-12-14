@@ -1,3 +1,4 @@
+/* The A2M script language was created and developed by Jean-Marc Paul. */
 #include "s_a2m.h"
 #ifndef UNIX
 #include <io.h>

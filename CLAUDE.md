@@ -193,13 +193,14 @@ Notes:
   | `simulation/` | `CSimulation`, equation ordering / SCC |
   | `gsample/` | generalized samples |
   | `computed_table/` | computed tables and graphs |
-  | `print/`, `write/` | output (A2M/HTML/RTF via scr4 a2m) |
+  | `print/`, `write/` | output (A2M/HTML/RTF via the A2M engine of `legacy/a2m/`) |
   | `time/` | `Period`, `Sample` |
   | `report/` | report language: `engine/` = interpreter, `commands/` = `$`-commands `B_*`, `undoc/` = legacy |
+  | `legacy/a2m/` | legacy C engine of the A2M document language (created and developed by Jean-Marc Paul): reads A2M text and prints it (Windows GDI) or converts it to RTF, HTML, MIF, CSV, Markdown; formerly `scr4/a2m/`. Its `.c` files are compiled in `iode_c_api` without the PCH and with the scr4 compile options (see its `CMakeLists.txt`) |
 - **Report language**: `$cmd` runs a command directly and `#cmd` runs its interactive variant. `%macro%`, `{lec}` and `@function()` are expanded inside lines. The command table is in `api/report/engine/b_rep_syntax.cpp`.
 - **UI hooks**: `kerror`, `kwarning`, `kmsg`, `kconfirm` go through replaceable `*_super` function pointers (`api/k_super.h`), which the Python binding and the GUI override.
 - **Errors**: newer code throws `std::runtime_error`/`std::invalid_argument`, which Cython maps through `except +`. Messages are also collected by `error_manager` (`api/b_errors.h`). Eigen asserts are redefined in `pch.h` to throw.
-- **`scr4/`** is a legacy K&R-style C utility library: the `SW_*` swap allocator, `SCR_*` strings, a2m documents, gzip, ODBC/DDE (Windows-only). Change it only when strictly necessary.
+- **`scr4/`** is a legacy K&R-style C utility library: the `SW_*` swap allocator, `SCR_*` strings, gzip, ODBC/DDE (Windows-only). Change it only when strictly necessary.
 - **Naming**:
   - Function prefixes give the module: `K_` core/KDB, `L_` LEC, `B_` report commands, `RP_` report engine, `E_` estimation, `W_` write, `T_` tables, `IMP_`/`EXP_` import/export, `SW_`/`SCR_` scr4.
   - Files carry matching prefixes (`k_`, `l_`, `b_`, `e_`, `w_`); newer files use descriptive names.

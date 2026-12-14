@@ -1,4 +1,5 @@
-﻿#ifndef _S_A2M_H_
+﻿/* The A2M script language was created and developed by Jean-Marc Paul. */
+#ifndef _S_A2M_H_
 #define _S_A2M_H_
 
 #include <scr4.h>
