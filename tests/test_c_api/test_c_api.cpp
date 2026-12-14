@@ -33,7 +33,6 @@ public:
         report_test_dir = (char*) str_report_test_dir.c_str();
         
 	    error_manager.clear();
-	    B_A2mGetAllParms();
     }
 
     void TearDown() override 

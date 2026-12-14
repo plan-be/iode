@@ -1533,6 +1533,15 @@
    <TblAlignment TblLRuling>
  <TblColumn <TblColumnNum 0> <TblColumnWidthA 0 60 mm>>
  <TblColumn <TblColumnNum 1> <TblColumnWidthA 0 60 mm>>
+   <TblHFFill 4>
+   <TblHFSeparation 4>
+   <TblHFColor `None'>
+   <TblBodyFill 5>
+   <TblBodySeparation 4>
+   <TblBodyColor `None'>
+   <TblXFill 5>
+   <TblXSeparation 4>
+   <TblXColor `None'>
    <TblLRuling `Thin'>
    <TblBRuling `Thin'>
    <TblRRuling `Thin'>
