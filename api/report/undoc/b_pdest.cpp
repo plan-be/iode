@@ -68,7 +68,6 @@
  */
 #include "api/iode_scr4.h"
 #include "legacy/a2m/s_a2m.h"
-#include "legacy/a2m/s_proa2m.h"
 
 #include "api/pch.h"
 #include "api/b_a2mini.h"

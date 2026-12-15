@@ -78,22 +78,22 @@ int A2mToCsv(char * a2mfile, char * outfile)
     A2MFILE *af;
     A2MOBJ  *ao;
 
-    af = A2mOpen(a2mfile, 0);
+    af = A2MFILE::open(a2mfile, 0);
     if(af == 0) return(-1);
 
     if(A2mCsvInit(outfile)) {
-	A2mClose(af);
+	A2MFILE::close(af);
 	return(-2);
 	}
 
     while(1) {
-	ao = A2mRead(af);
+	ao = af->read_obj();
 	if(ao == 0) break;
 	A2mCsvPrintObj(ao);
 	}
 
     A2mCsvEnd();
-    A2mClose(af);
+    A2MFILE::close(af);
     return(0);
 }
 
@@ -133,7 +133,7 @@ int A2mCsvPrintObj(A2MOBJ * ao)
     if(ao->ao_type == A2M_GRF)
 	    A2mCsvPrintGrf((A2MGRF *)ao->ao_ptr);
 
-    A2mFreeObj(ao);
+    delete ao;
     return(0);
 }
 
@@ -143,7 +143,7 @@ int A2mCsvPrintPar(A2MPAR * ap, int tbl, int tcol)
     int     i;
 
     if(ap == 0 || ap->ap_strs == 0) return(0);
-    A2mSetParProps((char *)ap->ap_tag, &(ap->ap_ppr));
+    ap->ap_ppr.set_props((char *)ap->ap_tag);
 
     fprintf(A2M_fdcsv, "\"");
     if(ap->ap_ppr.pp_bullet) {

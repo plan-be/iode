@@ -29,7 +29,7 @@ int     A2M_TOPS_PARTIAL = 0; /* JMP 21-05-99 */
 int     A2M_TOPS_TITLE = 0; /* JMP 24-05-99 */
 
 /*NH*/
-A2MFILE *A2mOpen(char    *filename, int     type)
+A2MFILE *A2MFILE::open(char    *filename, int     type)
 {
     A2MFILE *af = 0;
     CPPFILE *cpp;
@@ -51,19 +51,23 @@ A2MFILE *A2mOpen(char    *filename, int     type)
 
     cpp = CppOpen(filename, type);
     if(cpp == 0) return(af);
-    af = (A2MFILE *) SCR_malloc(sizeof(A2MFILE));
+    af = new A2MFILE();
     af->af_cpp = cpp;
-    A2mCreateParCatalog(af);
+    af->create_par_catalog();
     return(af);
 }
 
+A2MFILE::~A2MFILE()
+{
+    if(af_cpp) CppClose(af_cpp);
+    SCR_free(af_outfile);
+}
+
 /*NH*/
-int A2mClose(A2MFILE * af)
+int A2MFILE::close(A2MFILE * af)
 {
     if(af == 0) return(0);
-    CppClose(af->af_cpp);
-    SCR_free(af->af_outfile);
-    SCR_free(af);
+    delete af;
     SCR_free(A2M_PGHEAD);
     SCR_free(A2M_PGFOOT);
     A2M_PGFOOT = A2M_PGHEAD = 0;
@@ -73,51 +77,50 @@ int A2mClose(A2MFILE * af)
     return(0);
 }
 
-/*NH*/
-/*NH*/
-A2MPAR *A2mNewPar(
-    char    *tag
-)
+/**
+ *  @brief Creates a new paragraph with the tag `tag`. If tag is null, the tag is the current tag
+ *         defined by A2M_CURTAG1 (only for the next paragraph) or A2M_CURTAG, or "par_0".
+ */
+A2MPAR::A2MPAR(char *tag)
 {
-    A2MPAR  *ap;
-
-    ap = (A2MPAR *) SCR_malloc(sizeof(A2MPAR));
-
-    if(tag) A2mSetParTag(ap, (U_ch *)tag);
+    if(tag) set_tag((U_ch *)tag);
     else {
         if(A2M_CURTAG1[0]) {
-            A2mSetParTag(ap, A2M_CURTAG1);
+            set_tag(A2M_CURTAG1);
             A2M_CURTAG1[0] = 0;
         }
-        else if(A2M_CURTAG[0]) A2mSetParTag(ap, A2M_CURTAG);
-        else                   A2mSetParTag(ap, (U_ch *)"par_0");
+        else if(A2M_CURTAG[0]) set_tag(A2M_CURTAG);
+        else                   set_tag((U_ch *)"par_0");
     }
+}
 
-    return(ap);
+/**
+ *  @brief Creates a new paragraph with the tag `tag` and the text `txt`.
+ */
+A2MPAR::A2MPAR(char *tag, char *txt) : A2MPAR(tag)
+{
+    ap_strs = A2MSTR::add_par_line(0L, (U_ch *)txt);
+}
+
+A2MPAR::~A2MPAR()
+{
+    A2MSTR::free_list(ap_strs);
+    A2MSTR::free_list(ap_as2);
+    SCR_free(ap_tag);
 }
 
 /*NH*/
-int A2mSetParTag(A2MPAR * ap, U_ch * tag)
+int A2MPAR::set_tag(U_ch * tag)
 {
-    if(ap == 0) return(0);
-    SCR_free(ap->ap_tag);
-    ap->ap_tag = SCR_stracpy(tag);
+    if(this == 0) return(0);
+    SCR_free(ap_tag);
+    ap_tag = SCR_stracpy(tag);
     return(0);
 }
 
-/*NH*/
-int A2mFreePar(A2MPAR * ap)
-{
-    if(ap == 0) return(0);
-    A2mFreeStrs(ap->ap_strs);
-    A2mFreeStrs(ap->ap_as2);
-    SCR_free(ap->ap_tag);
-    SCR_free(ap);
-    return(0);
-}
 
 /*NH*/
-int A2mFreeStrs(A2MSTR ** as)
+int A2MSTR::free_list(A2MSTR ** as)
 {
     int     i;
 
@@ -131,197 +134,122 @@ int A2mFreeStrs(A2MSTR ** as)
     return(0);
 }
 
-/*NH*/
-A2MTBL *A2mNewTbl()
+A2MTBL::A2MTBL()
 {
-    A2MTBL  *at;
-
-    at = (A2MTBL *) SCR_malloc(sizeof(A2MTBL));
-
-    at->at_border = -1;
-    at->at_tspaceb = -10000; /* JMP 15-03-2004 */
-    at->at_tspacea = -10000; /* JMP 15-03-2004 */
-    return(at);
+    at_border = -1;
+    at_tspaceb = -10000; /* JMP 15-03-2004 */
+    at_tspacea = -10000; /* JMP 15-03-2004 */
 }
 
-/*NH*/
-A2MTOP *A2mNewTopic()
+A2MTOP::A2MTOP()
 {
-    A2MTOP  *atp;
-
-    atp = (A2MTOP *) SCR_malloc(sizeof(A2MTOP));
-    atp->atp_linkcase = A2M_TOPS_CASE;
-    atp->atp_linkpart = A2M_TOPS_PARTIAL;
-    atp->atp_linkauto = A2M_TOPS_AUTO;
-    atp->atp_linktitle  = A2M_TOPS_TITLE;
-
-    return(atp);
+    atp_linkcase = A2M_TOPS_CASE;
+    atp_linkpart = A2M_TOPS_PARTIAL;
+    atp_linkauto = A2M_TOPS_AUTO;
+    atp_linktitle  = A2M_TOPS_TITLE;
 }
 
-/*NH*/
-int A2mFreeTopic(A2MTOP * atp)
+A2MTOP::~A2MTOP()
 {
-    if(atp == 0) return(0);
-    SCR_free(atp->atp_keyws);
-    SCR_free(atp->atp_keywsu);
-    SCR_free(atp);
-    return(0);
+    SCR_free(atp_keyws);
+    SCR_free(atp_keywsu);
 }
 
-/*NH*/
-A2MPAGE *A2mNewPage()
-{
-    A2MPAGE  *apg;
 
-    apg = (A2MPAGE *) SCR_malloc(sizeof(A2MPAGE));
 
-    return(apg);
-}
+
+
+
 
 /*NH*/
-int A2mFreePage(A2MPAGE * apg)
+int A2MTBL::add_line(int type, int pos)
 {
-    SCR_free(apg);
-    return(0);
-}
-
-/*NH*/
-A2MLINE *A2mNewLine()
-{
-    A2MLINE *al;
-
-    al = (A2MLINE *) SCR_malloc(sizeof(A2MLINE));
-
-    return(al);
-}
-
-/*NH*/
-A2MGOTO *A2mNewGoto()
-{
-    A2MGOTO *ag;
-
-    ag = (A2MGOTO *) SCR_malloc(sizeof(A2MGOTO));
-
-    return(ag);
-}
-
-/*NH*/
-A2MMARGINS *A2mNewMargins()
-{
-    A2MMARGINS *am;
-
-    am = (A2MMARGINS *) SCR_malloc(sizeof(A2MMARGINS));
-
-    return(am);
-}
-
-/*NH*/
-int A2mFreeLine(A2MLINE * al)
-{
-    SCR_free(al);
-    return(0);
-}
-
-/*NH*/
-int A2mAddTblLine(A2MTBL * at, int type, int pos)
-{
-    at->at_tls = (A2MTL *) SCR_realloc(at->at_tls, sizeof(A2MTL),
-                                       at->at_nl, at->at_nl + 1);
+    at_tls = (A2MTL *) SCR_realloc(at_tls, sizeof(A2MTL),
+                                       at_nl, at_nl + 1);
 
     if(type == 0)
-        at->at_tls[at->at_nl].atl_tcs =
-            (A2MTC *) SCR_malloc(at->at_nc * sizeof(A2MTC));
+        at_tls[at_nl].atl_tcs =
+            (A2MTC *) SCR_malloc(at_nc * sizeof(A2MTC));
 
-    at->at_tls[at->at_nl].atl_type = type;
-    at->at_tls[at->at_nl].atl_hbf = pos;
-    at->at_nl++;
+    at_tls[at_nl].atl_type = type;
+    at_tls[at_nl].atl_hbf = pos;
+    at_nl++;
     return(0);
 }
 
 /*NH*/
-int A2mSetTblNc(A2MTBL * at, int nc)
+int A2MTBL::set_nc(int nc)
 {
     int     i;
 
-    if(nc <= at->at_nc) return(0);
-    for(i = 0 ; i < at->at_nl ; i++)
-        at->at_tls[i].atl_tcs =
-            (A2MTC *) SCR_realloc(at->at_tls[i].atl_tcs, sizeof(A2MTC),
-                                  at->at_nc, nc);
+    if(nc <= at_nc) return(0);
+    for(i = 0 ; i < at_nl ; i++)
+        at_tls[i].atl_tcs =
+            (A2MTC *) SCR_realloc(at_tls[i].atl_tcs, sizeof(A2MTC),
+                                  at_nc, nc);
 
-    at->at_nc = nc;
+    at_nc = nc;
     return(0);
 }
 
 
-/*NH*/
-int A2mFreeTbl(A2MTBL * at)
+A2MTBL::~A2MTBL()
 {
     int     i, j;
     A2MTL   *tl;
 
-    if(at == 0) return(0);
-
-    for(i = 0 ; i < at->at_nl; i++) {
-        tl = at->at_tls + i;
+    for(i = 0 ; i < at_nl; i++) {
+        tl = at_tls + i;
         if(tl->atl_type) continue;
-        for(j = 0 ; j < at->at_nc; j++)
-            A2mFreePar(tl->atl_tcs[j].atc_par);
+        for(j = 0 ; j < at_nc; j++)
+            delete tl->atl_tcs[j].atc_par;
         SCR_free(tl->atl_tcs);
     }
 
-    A2mFreePar(at->at_title);
-    A2mFreePar(at->at_footnote);
-    SCR_free(at->at_tls);
-    SCR_free(at->at_tag);
-    SCR_free(at->at_widths);
-    SCR_free(at->at_ws);
-    SCR_free(at);
-    return(0);
+    delete at_title;
+    delete at_footnote;
+    SCR_free(at_tls);
+    SCR_free(at_tag);
+    SCR_free(at_widths);
+    SCR_free(at_ws);
 }
 
-/*NH*/
-A2MGRF *A2mNewGrf()
+A2MGRF::A2MGRF()
 {
-    A2MGRF  *ag;
     int     i;
 
-    ag = (A2MGRF *) SCR_malloc(sizeof(A2MGRF));
-
     for(i = 0 ; i < 3 ; i++)
-        ag->ag_mins[i] = ag->ag_maxs[i] = SCR_NOT_AVAIL;
-
-    return(ag);
+        ag_mins[i] = ag_maxs[i] = SCR_NOT_AVAIL;
 }
 
 
 /*NH*/
-int A2mFreeGrids(A2MGRID ** grids)
+int A2MGRID::free_list(A2MGRID ** grids)
 {
     SCR_free_tbl((U_ch **)grids);
     return(0);
 }
 
 /*NH*/
-int A2mFreeLabs(A2MLAB ** labs)
+int A2MLAB::free_list(A2MLAB ** labs)
 {
     int     i;
 
     if(labs == 0) return(0);
-    for(i = 0 ; labs[i] ; i++) A2mFreePar(labs[i]->al_par);
+    for(i = 0 ; labs[i] ; i++) delete labs[i]->al_par;
 
     SCR_free_tbl((U_ch **)labs);
     return(0);
 }
 
 /*NH*/
-int A2mFreeGXY(A2MGXY ** gxy)
+int A2MGXY::free_list(A2MGXY ** gxy)
 {
     int     i;
 
     if(gxy == 0) return(0);
     for(i = 0 ; gxy[i] ; i++) {
-        A2mFreePar(gxy[i]->xy_title);
+        delete gxy[i]->xy_title;
         SCR_free(gxy[i]->xy_vals);
         SCR_free(gxy[i]);
     }
@@ -330,152 +258,141 @@ int A2mFreeGXY(A2MGXY ** gxy)
     return(0);
 }
 
-/*NH*/
-int A2mFreeGrf(A2MGRF * ag)
+A2MGRF::~A2MGRF()
 {
     int     i;
 
-    if(ag == 0) return(0);
-    A2mFreePar(ag->ag_title);
-    A2mFreePar(ag->ag_footnote);
-    A2mFreePar(ag->ag_header);
-    A2mFreePar(ag->ag_footer);
-    A2mFreeGXY(ag->ag_gxy);
+    delete ag_title;
+    delete ag_footnote;
+    delete ag_header;
+    delete ag_footer;
+    A2MGXY::free_list(ag_gxy);
 
     for(i = 0 ; i < 3 ; i++) {
-        A2mFreePar(ag->ag_legends[i]);
-        A2mFreeGrids(ag->ag_grids[i]);
-        A2mFreeLabs(ag->ag_labs[i]);
+        delete ag_legends[i];
+        A2MGRID::free_list(ag_grids[i]);
+        A2MLAB::free_list(ag_labs[i]);
     }
-
-    SCR_free(ag);
-    return(0);
 }
 
-/*NH*/
-/*NH*/
-A2MOBJ *A2mNewObj(
-    int     type
-)
+A2MOBJ::A2MOBJ(int type)
 {
-    A2MOBJ  *ao = (A2MOBJ *) SCR_malloc(sizeof(A2MOBJ));
-
-    ao->ao_type = type;
+    ao_type = type;
     switch(type) {
     case A2M_PAR   :
-        ao->ao_ptr = (char *)A2mNewPar(0L);
+        ao_ptr = new A2MPAR((char *)0);
         break;
     case A2M_TBL   :
-        ao->ao_ptr = (char *)A2mNewTbl();
+        ao_ptr = new A2MTBL();
         break;
     case A2M_GRF   :
-        ao->ao_ptr = (char *)A2mNewGrf();
+        ao_ptr = new A2MGRF();
         break;
     case A2M_TOPIC :
     case A2M_TOPICALIAS:
-        ao->ao_ptr = (char *)A2mNewTopic();
+        ao_ptr = new A2MTOP();
         break;
     case A2M_PAGE  :
-        ao->ao_ptr = (char *)A2mNewPage();
+        ao_ptr = new A2MPAGE();
         break;
     case A2M_LINE  :
-        ao->ao_ptr = (char *)A2mNewLine();
+        ao_ptr = new A2MLINE();
         break;
     case A2M_GOTO  :
-        ao->ao_ptr = (char *)A2mNewGoto();
+        ao_ptr = new A2MGOTO();
         break;
     case A2M_MARGINS :
-        ao->ao_ptr = (char *)A2mNewMargins();
+        ao_ptr = new A2MMARGINS();
         break;
     default :
         break;
     }
-    return(ao);
 }
 
-/*NH*/
-int A2mFreeObj(A2MOBJ * ao)
+A2MOBJ::~A2MOBJ()
 {
-    if(ao == 0) return(0);
-    switch(ao->ao_type) {
+    switch(ao_type) {
     case A2M_PAR :
-        A2mFreePar((A2MPAR *)ao->ao_ptr);
+        delete (A2MPAR *)ao_ptr;
         break;
     case A2M_TBL :
-        A2mFreeTbl((A2MTBL *)ao->ao_ptr);
+        delete (A2MTBL *)ao_ptr;
         break;
     case A2M_GRF :
-        A2mFreeGrf((A2MGRF *)ao->ao_ptr);
+        delete (A2MGRF *)ao_ptr;
         break;
     case A2M_TOPIC :
     case A2M_TOPICALIAS :
-        A2mFreeTopic((A2MTOP *)ao->ao_ptr);
+        delete (A2MTOP *)ao_ptr;
         break;
     case A2M_PAGE :
-        A2mFreePage((A2MPAGE *)ao->ao_ptr);
+        delete (A2MPAGE *)ao_ptr;
         break;
     case A2M_LINE :
-        A2mFreeLine((A2MLINE *)ao->ao_ptr);
+        delete (A2MLINE *)ao_ptr;
+        break;
+    case A2M_GOTO :
+        delete (A2MGOTO *)ao_ptr;
+        break;
+    case A2M_MARGINS :
+        delete (A2MMARGINS *)ao_ptr;
         break;
     default :
         break;
     }
-    SCR_free(ao);
-    return(0);
 }
 
 /*NH*/
-int A2mReadVar(A2MFILE * af, U_ch ** var)
+int A2MFILE::read_var(U_ch ** var)
 {
     SCR_free(*var);
-    CppSkipSpaces(af->af_cpp);
-    *var = CppReadToChars(af->af_cpp, (U_ch *)"\n");
-    CppGetc(af->af_cpp); /* read \n */
+    CppSkipSpaces(af_cpp);
+    *var = CppReadToChars(af_cpp, (U_ch *)"\n");
+    CppGetc(af_cpp); /* read \n */
     return(0);
 }
 
 /*NH*/
-int A2mReadInt(A2MFILE * af)
+int A2MFILE::read_int()
 {
     int     i;
 
-    i = CppReadLong(af->af_cpp);
+    i = CppReadLong(af_cpp);
     if(i == EOF) return(-1);
-    CppSkipToEol(af->af_cpp);
+    CppSkipToEol(af_cpp);
     return(i);
 }
 
 /*NH*/
-int A2mDefCh(A2MFILE * af, int * escch)
+int A2MFILE::def_ch(int * escch)
 {
     int     ch;
 
-    CppSkipSpaces(af->af_cpp);
-    ch = CppGetc(af->af_cpp);
+    CppSkipSpaces(af_cpp);
+    ch = CppGetc(af_cpp);
     if(ch == EOF) return(0);
     if(ch == '\n') return(0);
     *escch = ch;
-    CppSkipToEol(af->af_cpp);
+    CppSkipToEol(af_cpp);
     return(0);
 }
 
 /*NH*/
-int A2mDefPar(A2MFILE * af, char * parname)
+int A2MFILE::def_par(char * parname)
 {
     char    str[51];
 
-    CppSkipSpaces(af->af_cpp);
-    CppReadWord(af->af_cpp, (U_ch *)str, 50);
+    CppSkipSpaces(af_cpp);
+    CppReadWord(af_cpp, (U_ch *)str, 50);
     SCR_strlcpy((U_ch *)parname, (U_ch *)str, 40);
-    CppSkipToEol(af->af_cpp);
+    CppSkipToEol(af_cpp);
     return(0);
 }
 
 /*NH*/
 
 /*NH*/
-A2MOBJ *A2mReadLine(
-    A2MFILE *af,
+A2MOBJ *A2MFILE::read_line(
     int     type
 )
 
@@ -483,174 +400,164 @@ A2MOBJ *A2mReadLine(
     A2MOBJ  *ao;
     A2MLINE *al;
 
-    ao = A2mNewObj(A2M_LINE);
+    ao = new A2MOBJ(A2M_LINE);
     al = (A2MLINE *)ao->ao_ptr;
 
     al->al_type = type;
-    if(type == 0) al->al_type = (short)CppReadLong(af->af_cpp);
-    CppSkipToEol(af->af_cpp);
+    if(type == 0) al->al_type = (short)CppReadLong(af_cpp);
+    CppSkipToEol(af_cpp);
     return(ao);
 }
 
 /*NH*/
-A2MOBJ *A2mReadGoto(
-    A2MFILE *af
-)
+A2MOBJ *A2MFILE::read_goto()
 
 {
     A2MOBJ  *ao;
     A2MGOTO *ag;
 
-    ao = A2mNewObj(A2M_GOTO);
+    ao = new A2MOBJ(A2M_GOTO);
     ag = (A2MGOTO *)ao->ao_ptr;
 
-    ag->ag_x = CppReadDbl(af->af_cpp);
-    ag->ag_y = CppReadDbl(af->af_cpp);
-    CppSkipToEol(af->af_cpp);
+    ag->ag_x = CppReadDbl(af_cpp);
+    ag->ag_y = CppReadDbl(af_cpp);
+    CppSkipToEol(af_cpp);
     return(ao);
 }
 
 /*NH*/
-A2MOBJ *A2mReadMargins(
-    A2MFILE *af
-)
+A2MOBJ *A2MFILE::read_margins()
 
 {
     A2MOBJ      *ao;
     A2MMARGINS  *am;
 
-    ao = A2mNewObj(A2M_MARGINS);
+    ao = new A2MOBJ(A2M_MARGINS);
     am = (A2MMARGINS *)ao->ao_ptr;
 
-    am->am_left     = CppReadDbl(af->af_cpp);
-    am->am_right    = CppReadDbl(af->af_cpp);
-    am->am_top      = CppReadDbl(af->af_cpp);
-    am->am_bottom   = CppReadDbl(af->af_cpp);
-    CppSkipToEol(af->af_cpp);
+    am->am_left     = CppReadDbl(af_cpp);
+    am->am_right    = CppReadDbl(af_cpp);
+    am->am_top      = CppReadDbl(af_cpp);
+    am->am_bottom   = CppReadDbl(af_cpp);
+    CppSkipToEol(af_cpp);
     return(ao);
 }
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2mReadPage(
-    A2MFILE *af
-)
+A2MOBJ *A2MFILE::read_page()
 {
     A2MOBJ  *ao;
     A2MPAGE *apg;
 
-    ao = A2mNewObj(A2M_PAGE);
+    ao = new A2MOBJ(A2M_PAGE);
     apg = (A2MPAGE *)ao->ao_ptr;
 
-    CppSkipToEol(af->af_cpp);
+    CppSkipToEol(af_cpp);
     return(ao);
 }
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2mReadTopic(
-    A2MFILE *af
-)
+A2MOBJ *A2MFILE::read_topic()
 {
     A2MOBJ  *ao;
     A2MTOP  *atp;
 
-    ao = A2mNewObj(A2M_TOPIC);
+    ao = new A2MOBJ(A2M_TOPIC);
     atp = (A2MTOP *)ao->ao_ptr;
 
-    A2M_CURTOPIC = atp->atp_nb = (short)CppReadLong(af->af_cpp);
-    atp->atp_level = (short)CppReadLong(af->af_cpp);
-    CppSkipSpaces(af->af_cpp);
-    atp->atp_keyws = CppReadToChars(af->af_cpp, (U_ch *)"\n");
+    A2M_CURTOPIC = atp->atp_nb = (short)CppReadLong(af_cpp);
+    atp->atp_level = (short)CppReadLong(af_cpp);
+    CppSkipSpaces(af_cpp);
+    atp->atp_keyws = CppReadToChars(af_cpp, (U_ch *)"\n");
     if(atp->atp_keyws == 0) atp->atp_keyws = SCR_stracpy((U_ch *)"");
     SCR_strip(atp->atp_keyws);
     atp->atp_keywsu = SCR_stracpy(atp->atp_keyws);
     SCR_upper(atp->atp_keywsu);
-    CppSkipToEol(af->af_cpp);
+    CppSkipToEol(af_cpp);
     atp->atp_lg = (short)strlen((char *)atp->atp_keyws);
     return(ao);
 }
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2mReadTopicAlias(
-    A2MFILE *af
-)
+A2MOBJ *A2MFILE::read_topic_alias()
 {
     A2MOBJ  *ao;
     A2MTOP  *atp;
 
-    ao = A2mNewObj(A2M_TOPICALIAS);
+    ao = new A2MOBJ(A2M_TOPICALIAS);
     atp = (A2MTOP *)ao->ao_ptr;
 
     atp->atp_nb = A2M_CURTOPIC;
-    CppSkipSpaces(af->af_cpp);
-    atp->atp_keyws = CppReadToChars(af->af_cpp, (U_ch *)"\n");
+    CppSkipSpaces(af_cpp);
+    atp->atp_keyws = CppReadToChars(af_cpp, (U_ch *)"\n");
     SCR_strip(atp->atp_keyws);
     atp->atp_keywsu = SCR_stracpy(atp->atp_keyws);
     SCR_upper(atp->atp_keywsu);
-    CppSkipToEol(af->af_cpp);
+    CppSkipToEol(af_cpp);
     atp->atp_lg = (short)strlen((char *)atp->atp_keyws);
     return(ao);
 }
 
 /*NH*/
-int A2mReadTopicLink(A2MFILE * af, A2MTOP * atp)
+int A2MFILE::read_topic_link(A2MTOP * atp)
 {
     char    buf[65];
     int     ch, val;
 
     while(1) {
-        CppSkipSpaces(af->af_cpp);
-        ch = CppGetc(af->af_cpp);
+        CppSkipSpaces(af_cpp);
+        ch = CppGetc(af_cpp);
         if(ch == '\n' || ch == EOF) return(0);
-        CppUngetc(af->af_cpp, ch);
-        CppReadWord(af->af_cpp, (U_ch *)buf, 64);
+        CppUngetc(af_cpp, ch);
+        CppReadWord(af_cpp, (U_ch *)buf, 64);
         SCR_lower((U_ch *)buf);
         if(strcmp(buf, "auto") == 0) {
-            val = A2mReadParChars(af, "NY", 1);
+            val = read_par_chars("NY", 1);
             if(atp) atp->atp_linkauto = val;
         }
         else if(strcmp(buf, "case") == 0) {
-            val = A2mReadParChars(af, "NY", 1);
+            val = read_par_chars("NY", 1);
             if(atp) atp->atp_linkcase = val;
         }
         else if(strcmp(buf, "partial") == 0) {
-            val = A2mReadParChars(af, "NY", 1);
+            val = read_par_chars("NY", 1);
             if(atp) atp->atp_linkpart = val;
         }
         else if(strcmp(buf, "title") == 0) {
-            val = A2mReadParChars(af, "NY", 1);
+            val = read_par_chars("NY", 1);
             if(atp) atp->atp_linktitle = val;
         }
         else {
-            A2mPrintError(af, (U_ch *)"Syntax error");
-            CppSkipToEol(af->af_cpp);
+            print_error((U_ch *)"Syntax error");
+            CppSkipToEol(af_cpp);
             return(0);
         }
     }
 }
 
 /*NH*/
-int A2mReadTopicsLink(A2MFILE * af)
+int A2MFILE::read_topics_link()
 {
     char    buf[65];
     int     ch;
 
     while(1) {
-        CppSkipSpaces(af->af_cpp);
-        ch = CppGetc(af->af_cpp);
+        CppSkipSpaces(af_cpp);
+        ch = CppGetc(af_cpp);
         if(ch == '\n' || ch == EOF) return(0);
-        CppUngetc(af->af_cpp, ch);
-        CppReadWord(af->af_cpp, (U_ch *)buf, 64);
+        CppUngetc(af_cpp, ch);
+        CppReadWord(af_cpp, (U_ch *)buf, 64);
         SCR_lower((U_ch *)buf);
-        if(strcmp(buf, "auto") == 0)         A2M_TOPS_AUTO = A2mReadParChars(af, "NY", 1);
-        else if(strcmp(buf, "case") == 0)    A2M_TOPS_CASE = A2mReadParChars(af, "NY", 1);
-        else if(strcmp(buf, "partial") == 0) A2M_TOPS_PARTIAL = A2mReadParChars(af, "NY", 1);
-        else if(strcmp(buf, "title") == 0)   A2M_TOPS_TITLE = A2mReadParChars(af, "NY", 1);
+        if(strcmp(buf, "auto") == 0)         A2M_TOPS_AUTO = read_par_chars("NY", 1);
+        else if(strcmp(buf, "case") == 0)    A2M_TOPS_CASE = read_par_chars("NY", 1);
+        else if(strcmp(buf, "partial") == 0) A2M_TOPS_PARTIAL = read_par_chars("NY", 1);
+        else if(strcmp(buf, "title") == 0)   A2M_TOPS_TITLE = read_par_chars("NY", 1);
         else {
-            A2mPrintError(af, (U_ch *)"Syntax error");
-            CppSkipToEol(af->af_cpp);
+            print_error((U_ch *)"Syntax error");
+            CppSkipToEol(af_cpp);
             return(0);
         }
     }
@@ -659,9 +566,7 @@ int A2mReadTopicsLink(A2MFILE * af)
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2mReadPar(
-    A2MFILE *af
-)
+A2MOBJ *A2MFILE::read_par()
 {
     int     ch, i;
     A2MOBJ  *ao;
@@ -669,15 +574,15 @@ A2MOBJ *A2mReadPar(
     U_ch    *line;
     U_ch    ignorechars[256]; /* JMP 24-07-2014 */
 
-    ao = A2mNewObj(A2M_PAR);
+    ao = new A2MOBJ(A2M_PAR);
     ap = (A2MPAR *)ao->ao_ptr;
 
     ap->ap_lfon = A2M_LFON;
     while(1) {
-        ch = CppGetc(af->af_cpp);
-        if(ch != EOF) CppUngetc(af->af_cpp, ch);
+        ch = CppGetc(af_cpp);
+        if(ch != EOF) CppUngetc(af_cpp, ch);
         if(ch == A2M_CMDCH || ch == EOF) break;
-        line = CppReadLine(af->af_cpp);
+        line = CppReadLine(af_cpp);
         if(line == 0) {
             if(A2M_LFON == 0) break;
             else line = SCR_stracpy((U_ch *)" ");  /* JMP 15-05-99 */
@@ -701,17 +606,17 @@ A2MOBJ *A2mReadPar(
         }
 
         if(ap->ap_strs) {
-            if(A2M_LFON) ap->ap_strs = A2mAddParLine(ap->ap_strs, 0L);
-            else         ap->ap_strs = A2mAddParLine(ap->ap_strs, (U_ch *)" ");
+            if(A2M_LFON) ap->ap_strs = A2MSTR::add_par_line(ap->ap_strs, 0L);
+            else         ap->ap_strs = A2MSTR::add_par_line(ap->ap_strs, (U_ch *)" ");
         }
 
         if(A2M_BLON == 0) A2mSupdbl(line, 1);
-        ap->ap_strs = A2mAddParLine(ap->ap_strs, line);
+        ap->ap_strs = A2MSTR::add_par_line(ap->ap_strs, line);
         SCR_free(line);
     }
 
     if(ap->ap_strs == 0) {
-        A2mFreeObj(ao);
+        delete ao;
         ao = 0;
     }
 
@@ -752,7 +657,7 @@ char *A2M_TBLHBF[] = {
 };
 
 /*NH*/
-int A2mReadTblLine(A2MFILE * af, A2MTBL * at, int pos)
+int A2MFILE::read_tbl_line(A2MTBL * at, int pos)
 {
     U_ch    chars[3], *cell, str[51];
     A2MTC   *tc;
@@ -760,11 +665,11 @@ int A2mReadTblLine(A2MFILE * af, A2MTBL * at, int pos)
     int     ch, col = 0, tag;
 
     sprintf((char *)chars, "\n%c", A2M_SEPCH);
-    A2mAddTblLine(at, 0, pos);
+    at->add_line(0, pos);
 
     while(1) {
         if(col >= at->at_nc) {
-            A2mSetTblNc(at, col + 1);
+            at->set_nc(col + 1);
             /*   A2mPrintError(af, "Too many columns");
                CppSkipToEol(af->af_cpp);
                return;
@@ -772,14 +677,14 @@ int A2mReadTblLine(A2MFILE * af, A2MTBL * at, int pos)
         }
         tc = at->at_tls[at->at_nl - 1].atl_tcs + col;
 
-        ch = CppGetc(af->af_cpp);
+        ch = CppGetc(af_cpp);
 
         if(ch == ' ') {         // JMP 6/1/2022 pour accepter les tableaux | 21|... sans avoir 21 colonnes
             tc->atc_ncells = 0; // Si le char 1 == ' ' on le skippe et on ne prend pas l'entier qui
         }                        // suit comme le #cols à regrouper (span)
         else {
-            CppUngetc(af->af_cpp, ch);
-            tc->atc_ncells = (short)CppReadLong(af->af_cpp);
+            CppUngetc(af_cpp, ch);
+            tc->atc_ncells = (short)CppReadLong(af_cpp);
         }
 
         if(tc->atc_ncells == 0) {
@@ -787,44 +692,44 @@ int A2mReadTblLine(A2MFILE * af, A2MTBL * at, int pos)
             tc->atc_center = (pos == 1) ? 0 : 1;
         }
         else {
-            ch = CppGetc(af->af_cpp);
+            ch = CppGetc(af_cpp);
             tc->atc_center = U_pos(ch, (U_ch *)"LCRDJN");     /* JMP 17-03-00 */
             if(tc->atc_center < 0) {
                 tc->atc_center = 0;
-                CppUngetc(af->af_cpp, ch);
+                CppUngetc(af_cpp, ch);
             }
             if(tc->atc_center >= 5) tc->atc_center++; /* JMP 17-03-00 */
         }
-        ch = CppGetc(af->af_cpp);
+        ch = CppGetc(af_cpp);
         tag = 0;
         if(ch == '<') {
-            CppSkipSpaces(af->af_cpp);
-            CppReadWord(af->af_cpp, str, 50);
-            CppSkipSpaces(af->af_cpp);
-            ch = CppGetc(af->af_cpp);
+            CppSkipSpaces(af_cpp);
+            CppReadWord(af_cpp, str, 50);
+            CppSkipSpaces(af_cpp);
+            ch = CppGetc(af_cpp);
             if(ch != '>') {
-                CppUngetc(af->af_cpp, ch);
-                A2mPrintError(af, (U_ch *)"Syntax error");
+                CppUngetc(af_cpp, ch);
+                print_error((U_ch *)"Syntax error");
             }
             else tag = 1;
             tc->atc_center = 5; /* JMP 28-01-99 */
         }
-        else CppUngetc(af->af_cpp, ch);
+        else CppUngetc(af_cpp, ch);
 
-        cell = CppReadToChars(af->af_cpp, chars);
+        cell = CppReadToChars(af_cpp, chars);
         if(cell == 0) cell = SCR_stracpy((U_ch *)" ");
-        if(tag) ap = A2mNewPar((char *)str);
+        if(tag) ap = new A2MPAR((char *)str);
         else {
             sprintf((char *)str, "%s%s",
                     A2M_TBLHBF[pos], A2M_TBLTAGS[_min_(4,tc->atc_center)]); // CORR JMP 31/3/2017 atc_center = 6 !!
-            ap = A2mNewPar((char *)str);
+            ap = new A2MPAR((char *)str);
         }
         if(A2M_BLON == 0) A2mSupdbl(cell, col);
-        ap->ap_strs = A2mAddParLine(ap->ap_strs, cell);
+        ap->ap_strs = A2MSTR::add_par_line(ap->ap_strs, cell);
         tc->atc_par = ap;
         SCR_free(cell);
 
-        ch = CppGetc(af->af_cpp);
+        ch = CppGetc(af_cpp);
         if(ch == '\n' || ch == EOF) return(0);
         col += tc->atc_ncells;
     }
@@ -832,7 +737,7 @@ int A2mReadTblLine(A2MFILE * af, A2MTBL * at, int pos)
 }
 
 /*NH*/
-int A2mReadTblWidth(A2MFILE * af, A2MTBL * at)
+int A2MFILE::read_tbl_width(A2MTBL * at)
 {
     U_ch    str[51];
     int     j, i = 0;
@@ -844,8 +749,8 @@ int A2mReadTblWidth(A2MFILE * af, A2MTBL * at)
     /* JMP 04-01-98 */
 
     while(1) {
-        CppSkipSpaces(af->af_cpp);
-        CppReadString(af->af_cpp, str, 255);
+        CppSkipSpaces(af_cpp);
+        CppReadString(af_cpp, str, 255);
         if(str[0] == 0) break;
         if(at->at_widths == 0)
             at->at_widths = (double *) SCR_malloc(at->at_nc * sizeof(double));
@@ -865,7 +770,7 @@ int A2mReadTblWidth(A2MFILE * af, A2MTBL * at)
             at->at_widths[j] = at->at_widths[i - 1];
     }
 
-    CppSkipToEol(af->af_cpp); /* \n */
+    CppSkipToEol(af_cpp); /* \n */
     return(0);
 }
 
@@ -907,100 +812,100 @@ int A2mReadTblWidths(A2MFILE * af)
 }
 
 /*NH*/
-int A2mReadParLine(A2MFILE * af, A2MPAR ** ap)
+int A2MFILE::read_par_line(A2MPAR ** ap)
 {
     U_ch    *txt;
 
-    CppSkipSpaces(af->af_cpp);
-    txt = CppReadToChars(af->af_cpp, (U_ch *)"\n");
+    CppSkipSpaces(af_cpp);
+    txt = CppReadToChars(af_cpp, (U_ch *)"\n");
     if(txt && txt[0]) {
-        if(*ap == 0) *ap = A2mNewPar(0L);
-        else (*ap)->ap_strs = A2mAddParLine((*ap)->ap_strs, 0L);
-        (*ap)->ap_strs = A2mAddParLine((*ap)->ap_strs, txt);
+        if(*ap == 0) *ap = new A2MPAR(0L);
+        else (*ap)->ap_strs = A2MSTR::add_par_line((*ap)->ap_strs, 0L);
+        (*ap)->ap_strs = A2MSTR::add_par_line((*ap)->ap_strs, txt);
     }
     SCR_free(txt);
-    CppGetc(af->af_cpp); /* read \n */
+    CppGetc(af_cpp); /* read \n */
     return(0);
 }
 
 /*NH*/
-A2MOBJ *A2mReadTbl(A2MFILE *af)
+A2MOBJ *A2MFILE::read_tbl()
 {
-    A2MOBJ  *ao = A2mNewObj(A2M_TBL);
+    A2MOBJ  *ao = new A2MOBJ(A2M_TBL);
     A2MTBL  *at = (A2MTBL *)ao->ao_ptr;
     U_ch    str[51];
     int     ch, pos = 1, i;
 
     /* .tb 12 */
-    at->at_nc = (short)CppReadLong(af->af_cpp);
+    at->at_nc = (short)CppReadLong(af_cpp);
     if(at->at_nc == 0) at->at_nc = 1;
-    CppSkipSpaces(af->af_cpp);
-    at->at_tag = CppReadToChars(af->af_cpp, (U_ch *)"\n");
-    CppSkipToEol(af->af_cpp);
+    CppSkipSpaces(af_cpp);
+    at->at_tag = CppReadToChars(af_cpp, (U_ch *)"\n");
+    CppSkipToEol(af_cpp);
 
     while(1) {
-        ch = CppGetc(af->af_cpp);
+        ch = CppGetc(af_cpp);
         if(ch == EOF) goto fin;
 
         /* .tl ou .sep ou .te */
         if(ch == A2M_CMDCH) {
-            CppReadWord(af->af_cpp, str, 50);
+            CppReadWord(af_cpp, str, 50);
             SCR_lower(str);
-            if(A2mReadCmdNoObj(af, (char *)str)) ; /* No action */
-            else if(strcmp("twidth", (char *)str) == 0) A2mReadTblWidth(af, at);
+            if(read_cmd_no_obj((char *)str)) ; /* No action */
+            else if(strcmp("twidth", (char *)str) == 0) read_tbl_width(at);
 
-            else if(strcmp("ttitle", (char *)str) == 0)     A2mReadParLine(af, &(at->at_title));
-            else if(strcmp("tfootnote", (char *)str) == 0)  A2mReadParLine(af, &(at->at_footnote));
+            else if(strcmp("ttitle", (char *)str) == 0)     read_par_line(&(at->at_title));
+            else if(strcmp("tfootnote", (char *)str) == 0)  read_par_line(&(at->at_footnote));
 
-            else if(strcmp("tborder", (char *)str) == 0) at->at_border = A2mReadInt(af);
+            else if(strcmp("tborder", (char *)str) == 0) at->at_border = read_int();
             else if(strcmp("tbody", (char *)str) == 0)   {
                 pos = 1;
-                CppSkipToEol(af->af_cpp);
+                CppSkipToEol(af_cpp);
             }
             else if(strcmp("theader", (char *)str) == 0) {
                 pos = 0;
-                CppSkipToEol(af->af_cpp);
+                CppSkipToEol(af_cpp);
             }
             else if(strcmp("tfooter", (char *)str) == 0) {
                 pos = 2;
-                CppSkipToEol(af->af_cpp);
+                CppSkipToEol(af_cpp);
             }
             else if(strcmp("tspaceb", (char *)str) == 0) {
-                at->at_tspaceb = A2mReadInt(af);   /* JMP 15-03-2004 */
+                at->at_tspaceb = read_int();   /* JMP 15-03-2004 */
             }
             else if(strcmp("tspacea", (char *)str) == 0) {
-                at->at_tspacea = A2mReadInt(af);   /* JMP 15-03-2004 */
+                at->at_tspacea = read_int();   /* JMP 15-03-2004 */
             }
 
             else if(strcmp("tl", (char *)str) == 0) {
-                A2mAddTblLine(at, 1, pos);
-                CppSkipToEol(af->af_cpp);
+                at->add_line(1, pos);
+                CppSkipToEol(af_cpp);
             }
 
             else if(strcmp("te", (char *)str) == 0) {
-                CppSkipToEol(af->af_cpp);
+                CppSkipToEol(af_cpp);
                 goto fin;
             }
             else {
-                CppSkipToEol(af->af_cpp);
-                A2mPrintError(af, (U_ch *)"Syntax error");
+                CppSkipToEol(af_cpp);
+                print_error((U_ch *)"Syntax error");
             }
         }
 
         /* &nC....&.... */
         else if(ch == A2M_SEPCH)
-            A2mReadTblLine(af, at, pos);
+            read_tbl_line(at, pos);
 
         else if(ch == '\n') ; /* Skip empty lines */
 
         else {
-            A2mPrintError(af, (U_ch *)"Syntax error");
-            CppSkipToEol(af->af_cpp);
+            print_error((U_ch *)"Syntax error");
+            CppSkipToEol(af_cpp);
         }
     }
 fin:
-    A2mSetParTag(at->at_title, (U_ch *)"TableTitle");
-    A2mSetParTag(at->at_footnote, (U_ch *)"TableFootnote");
+    at->at_title->set_tag((U_ch *)"TableTitle");
+    at->at_footnote->set_tag((U_ch *)"TableFootnote");
     for(i = 0 ; i < 2 ; i++) {
         at->at_shadcol[i] = A2M_TSHADING_COL[i];
         at->at_shadbrush[i] = A2M_TSHADING_BRUSH[i];
@@ -1017,20 +922,20 @@ fin:
         }
     }
 
-    A2mEndTbl(at);
+    at->end();
     return(ao);
 }
 
 /*NH*/
-int A2mEndTbl(A2MTBL* at)
+int A2MTBL::end()
 {
     int     i, j;
     A2MTC   *tc;
 
-    for(i = 0 ; i < at->at_nl ; i++) {
-        if(at->at_tls[i].atl_type) continue;
-        for(j = 0 ; j < at->at_nc ; j++) {
-            tc = at->at_tls[i].atl_tcs + j;
+    for(i = 0 ; i < at_nl ; i++) {
+        if(at_tls[i].atl_type) continue;
+        for(j = 0 ; j < at_nc ; j++) {
+            tc = at_tls[i].atl_tcs + j;
             if(tc->atc_ncells == 0) tc->atc_ncells = 1;
             j += tc->atc_ncells - 1;
         }
@@ -1043,28 +948,28 @@ int A2mEndTbl(A2MTBL* at)
 
 /*NH*/
 
-int A2mReadGrTxt(A2MFILE * af, U_ch ** txt)
+int A2MFILE::read_gr_txt(U_ch ** txt)
 {
-    CppSkipSpaces(af->af_cpp);
-    *txt = CppReadToChars(af->af_cpp, (U_ch *)"\n");
-    CppGetc(af->af_cpp); /* read \n */
+    CppSkipSpaces(af_cpp);
+    *txt = CppReadToChars(af_cpp, (U_ch *)"\n");
+    CppGetc(af_cpp); /* read \n */
     return(0);
 }
 
 /*NH*/
-double A2mRead1Dbl(A2MFILE * af)
+double A2MFILE::read_1dbl()
 {
     double  val;
 
-    val = CppReadDbl(af->af_cpp);
-    CppSkipToEol(af->af_cpp);
+    val = CppReadDbl(af_cpp);
+    CppSkipToEol(af_cpp);
     return(val);
 }
 
 /*NH*/
 
 /*NH*/
-int A2mReadGrGrids(A2MFILE * af, A2MGRID *** grds)
+int A2MFILE::read_gr_grids(A2MGRID *** grds)
 {
     A2MGRID grd;
     U_ch    str[256];
@@ -1077,8 +982,8 @@ int A2mReadGrGrids(A2MFILE * af, A2MGRID *** grds)
 
     grd.ag_type = 0;
     while(1) {
-        CppSkipSpaces(af->af_cpp);
-        CppReadString(af->af_cpp, str, 255);
+        CppSkipSpaces(af_cpp);
+        CppReadString(af_cpp, str, 255);
         if(str[0] == 0) break;
         if(!U_is_in(str[0], "0123456789.-+")) {
             grd.ag_type = str[0];
@@ -1092,13 +997,13 @@ int A2mReadGrGrids(A2MFILE * af, A2MGRID *** grds)
         memcpy((*grds)[nl - 1], &grd, sizeof(A2MGRID));
     }
 
-    CppGetc(af->af_cpp); /* \n */
+    CppGetc(af_cpp); /* \n */
     SCR_add_ptr((U_ch ***)grds, &nl, 0L);
     return(0);
 }
 
 /*NH*/
-int A2mReadGrLabs(A2MFILE * af, A2MLAB *** labs)
+int A2MFILE::read_gr_labs(A2MLAB *** labs)
 {
     A2MLAB  lab;
     U_ch    *txt;
@@ -1110,19 +1015,19 @@ int A2mReadGrLabs(A2MFILE * af, A2MLAB *** labs)
     stdarg.h /* JMP 04-01-98 */
 
     while(1) {
-        A2mSkipBrackets(af);
-        ch = CppGetc(af->af_cpp);
+        skip_brackets();
+        ch = CppGetc(af_cpp);
         if(U_is_in(ch, "0123456789.-+")) {
-            CppUngetc(af->af_cpp, ch);
-            lab.al_val = CppReadDbl(af->af_cpp);
+            CppUngetc(af_cpp, ch);
+            lab.al_val = CppReadDbl(af_cpp);
             continue;
         }
         if(ch == '\n' || ch == EOF) break;
         if(ch != '"') continue;
 
-        txt = CppReadQuotedString(af->af_cpp);
-        lab.al_par = A2mNewPar("GraphLabel");
-        lab.al_par->ap_strs = A2mAddParLine(0L, txt);
+        txt = CppReadQuotedString(af_cpp);
+        lab.al_par = new A2MPAR("GraphLabel");
+        lab.al_par->ap_strs = A2MSTR::add_par_line(0L, txt);
         SCR_free(txt);
 
         SCR_add_ptr((U_ch ***)labs, &nl, 0L);
@@ -1135,15 +1040,15 @@ int A2mReadGrLabs(A2MFILE * af, A2MLAB *** labs)
 }
 
 /*NH*/
-int A2mReadGrGrid(A2MFILE * af, short * grid)
+int A2MFILE::read_gr_grid(short * grid)
 {
     int     i;
     U_ch    str[256];
 
     grid[0] = grid[1] = grid[2] = 'M';
-    CppSkipSpaces(af->af_cpp);
-    CppReadString(af->af_cpp, str, 255);
-    CppSkipToChars(af->af_cpp, (U_ch *)"\n");
+    CppSkipSpaces(af_cpp);
+    CppReadString(af_cpp, str, 255);
+    CppSkipToChars(af_cpp, (U_ch *)"\n");
 
     if(strlen((char *)str) > 3) {
         SCR_upper(str);
@@ -1162,7 +1067,7 @@ int A2mReadGrGrid(A2MFILE * af, short * grid)
 
 
 /*NH*/
-int A2mReadGrXY(A2MFILE * af, A2MGXY *** gxys, int axis)
+int A2MFILE::read_gr_xy(A2MGXY *** gxys, int axis)
 {
     A2MGXY  *gxy;
     U_ch    str[256], ch, *txt;
@@ -1178,22 +1083,22 @@ int A2mReadGrXY(A2MFILE * af, A2MGXY *** gxys, int axis)
     gxy = (*gxys)[nl - 1] = (A2MGXY *)SCR_malloc(sizeof(A2MGXY));
     gxy->xy_axis = axis;
 
-    CppSkipSpaces(af->af_cpp);
-    CppReadString(af->af_cpp, str, 255);
+    CppSkipSpaces(af_cpp);
+    CppReadString(af_cpp, str, 255);
     gxy->xy_type = str[0];
-    CppSkipSpaces(af->af_cpp);
-    ch = CppGetc(af->af_cpp);
+    CppSkipSpaces(af_cpp);
+    ch = CppGetc(af_cpp);
     if(ch == '"') {
-        txt = CppReadQuotedString(af->af_cpp);
-        gxy->xy_title = A2mNewPar("GraphHeader");
-        gxy->xy_title->ap_strs = A2mAddParLine(0L, txt);
+        txt = CppReadQuotedString(af_cpp);
+        gxy->xy_title = new A2MPAR("GraphHeader");
+        gxy->xy_title->ap_strs = A2MSTR::add_par_line(0L, txt);
         SCR_free(txt);
     }
-    else CppUngetc(af->af_cpp, ch);
+    else CppUngetc(af_cpp, ch);
 
     while(1) {
-        A2mSkipBrackets(af);
-        CppReadString(af->af_cpp, str, 255);
+        skip_brackets();
+        CppReadString(af_cpp, str, 255);
         if(str[0] == 0) break;
         if(U_is_in(str[0], "0123456789.-+")) {
             if(strncmp((char *)str, "-.-", 3) == 0) xy[nxy] = SCR_NAN;
@@ -1213,28 +1118,28 @@ int A2mReadGrXY(A2MFILE * af, A2MGXY *** gxys, int axis)
         nxy = 0;
     }
 
-    CppGetc(af->af_cpp); /* \n */
+    CppGetc(af_cpp); /* \n */
     SCR_add_ptr((U_ch ***)gxys, &nl, 0L);
     return(0);
 }
 
 /*NH*/
-int A2mReadAlign(A2MFILE * af)
+int A2MFILE::read_align()
 {
     U_ch    ch;
 
-    CppSkipSpaces(af->af_cpp);
-    ch = CppGetc(af->af_cpp);
+    CppSkipSpaces(af_cpp);
+    ch = CppGetc(af_cpp);
     if(!U_is_in(ch,  "LMR")) {
         ch = 'L';
-        CppUngetc(af->af_cpp, ch);
+        CppUngetc(af_cpp, ch);
     }
-    else CppGetc(af->af_cpp); /* \n */
+    else CppGetc(af_cpp); /* \n */
     return((int) ch);
 }
 
 /*NH*/
-int A2mReadGrTY(A2MFILE * af, A2MGXY *** gxys, int axis)
+int A2MFILE::read_gr_ty(A2MGXY *** gxys, int axis)
 {
     A2MGXY  *gxy;
     U_ch    str[256], ch, *txt;
@@ -1251,21 +1156,21 @@ int A2mReadGrTY(A2MFILE * af, A2MGXY *** gxys, int axis)
     gxy = (*gxys)[nl - 1] = (A2MGXY *)SCR_malloc(sizeof(A2MGXY));
     gxy->xy_axis = axis;
 
-    CppSkipSpaces(af->af_cpp);
-    CppReadString(af->af_cpp, str, 255);
+    CppSkipSpaces(af_cpp);
+    CppReadString(af_cpp, str, 255);
     gxy->xy_type = str[0];
-    CppSkipSpaces(af->af_cpp);
-    ch = CppGetc(af->af_cpp);
+    CppSkipSpaces(af_cpp);
+    ch = CppGetc(af_cpp);
     if(ch == '"') {
-        txt = CppReadQuotedString(af->af_cpp);
-        gxy->xy_title = A2mNewPar("GraphHeader");
-        gxy->xy_title->ap_strs = A2mAddParLine(0L, txt);
+        txt = CppReadQuotedString(af_cpp);
+        gxy->xy_title = new A2MPAR("GraphHeader");
+        gxy->xy_title->ap_strs = A2MSTR::add_par_line(0L, txt);
         SCR_free(txt);
     }
-    else CppUngetc(af->af_cpp, ch);
+    else CppUngetc(af_cpp, ch);
 
-    CppSkipSpaces(af->af_cpp);
-    CppReadString(af->af_cpp, str, 255);
+    CppSkipSpaces(af_cpp);
+    CppReadString(af_cpp, str, 255);
     A2mAnalysePeriod((char *)str, &period, &skip);
 
     /*
@@ -1285,12 +1190,12 @@ int A2mReadGrTY(A2MFILE * af, A2MGXY *** gxys, int axis)
 
     default  :
         align = 0.0;
-        CppUngetc(af->af_cpp, ch);
+        CppUngetc(af_cpp, ch);
     }
 
     while(1) {
-        A2mSkipBrackets(af);
-        CppReadString(af->af_cpp, str, 255);
+        skip_brackets();
+        CppReadString(af_cpp, str, 255);
         if(str[0] == 0) break;
 
         xy[0] = period + align;
@@ -1306,27 +1211,27 @@ int A2mReadGrTY(A2MFILE * af, A2MGXY *** gxys, int axis)
         period += skip;
     }
 
-    CppGetc(af->af_cpp); /* \n */
+    CppGetc(af_cpp); /* \n */
     SCR_add_ptr((U_ch ***)gxys, &nl, 0L);
     return(0);
 }
 
 /*NH JMP 20-02-98 */
-int A2mReadGrBox(A2MFILE * af, A2MGRF * ag)
+int A2MFILE::read_gr_box(A2MGRF * ag)
 {
     char    str[256];
     int     br, pct;
 
-    ag->ag_box = (short)CppReadLong(af->af_cpp);
-    CppSkipSpaces(af->af_cpp);
-    CppReadWord(af->af_cpp, (U_ch *)str, 255);
+    ag->ag_box = (short)CppReadLong(af_cpp);
+    CppSkipSpaces(af_cpp);
+    CppReadWord(af_cpp, (U_ch *)str, 255);
     ag->ag_fillcolor = U_pos(str[0], (U_ch *)"Bwrgbcmy");
     if(ag->ag_fillcolor < 0) {
-        A2mPrintError(af, (U_ch *)"Undefined Color");
+        print_error((U_ch *)"Undefined Color");
         ag->ag_fillcolor = 0;
     }
 
-    pct = CppReadLong(af->af_cpp);
+    pct = CppReadLong(af_cpp);
     if(pct >= 50)       br = 8;
     else if(pct >= 25)  br = 7;
     else if(pct >= 12)  br = 6;
@@ -1336,33 +1241,31 @@ int A2mReadGrBox(A2MFILE * af, A2MGRF * ag)
     else                br = 0;
     ag->ag_fillbrush = br;
 
-    CppSkipToEol(af->af_cpp);
+    CppSkipToEol(af_cpp);
     return(0);
 }
 
 
 /*NH*/
-int A2mSkipBrackets(A2MFILE * af)
+int A2MFILE::skip_brackets()
 {
     int     ch;
 
     while(1) {
-        CppSkipSpaces(af->af_cpp);
-        ch = CppGetc(af->af_cpp);
+        CppSkipSpaces(af_cpp);
+        ch = CppGetc(af_cpp);
         if(U_is_in(ch, ",;()[]{}")) continue;
-        CppUngetc(af->af_cpp, ch);
+        CppUngetc(af_cpp, ch);
         return(0);
     }
 }
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2mReadGraph(
-    A2MFILE *af
-)
+A2MOBJ *A2MFILE::read_graph()
 
 {
-    A2MOBJ  *ao = A2mNewObj(A2M_GRF);
+    A2MOBJ  *ao = new A2MOBJ(A2M_GRF);
     A2MGRF  *ag = (A2MGRF *)ao->ao_ptr;
     U_ch    str[51];
     int     ch, i;
@@ -1399,104 +1302,104 @@ A2MOBJ *A2mReadGraph(
 
     /* .gb width height */
     A2M_GALIGN = 'L';
-    ag->ag_size[0] = CppReadDbl(af->af_cpp);
-    ag->ag_size[1] = CppReadDbl(af->af_cpp);
+    ag->ag_size[0] = CppReadDbl(af_cpp);
+    ag->ag_size[1] = CppReadDbl(af_cpp);
     if(ag->ag_size[0] == 0) ag->ag_size[0] = 10.0;
     if(ag->ag_size[1] == 0) ag->ag_size[1] = 10.0;
-    CppSkipToEol(af->af_cpp);
+    CppSkipToEol(af_cpp);
 
     while(1) {
-        ch = CppGetc(af->af_cpp);
+        ch = CppGetc(af_cpp);
         if(ch == EOF) goto fin;
         if(ch == '\r' || ch == '\n') continue;
 
         /* .gx ou .go ou .ge */
         if(ch == A2M_CMDCH) {
-            CppReadWord(af->af_cpp, str, 50);
+            CppReadWord(af_cpp, str, 50);
             SCR_lower(str);
-            if(A2mReadCmdNoObj(af, (char *)str)) ; /* No action */
+            if(read_cmd_no_obj((char *)str)) ; /* No action */
             else if(strcmp("gtitle", (char *)str) == 0)
-                A2mReadParLine(af, &(ag->ag_title));
+                read_par_line(&(ag->ag_title));
             else if(strcmp("gfootnote", (char *)str) == 0)
-                A2mReadParLine(af, &(ag->ag_footnote));
+                read_par_line(&(ag->ag_footnote));
             else if(strcmp("gheader", (char *)str) == 0)
-                A2mReadParLine(af, &(ag->ag_header));
+                read_par_line(&(ag->ag_header));
             else if(strcmp("gfooter", (char *)str) == 0)
-                A2mReadParLine(af, &(ag->ag_footer));
+                read_par_line(&(ag->ag_footer));
             else if(strcmp("galign", (char *)str) == 0)
-                A2M_GALIGN = A2mReadAlign(af);
+                A2M_GALIGN = read_align();
             else if(strcmp("gxlegend", (char *)str) == 0)
-                A2mReadParLine(af, &(ag->ag_legends[0]));
+                read_par_line(&(ag->ag_legends[0]));
             else if(strcmp("gylegend", (char *)str) == 0)
-                A2mReadParLine(af, &(ag->ag_legends[1]));
+                read_par_line(&(ag->ag_legends[1]));
             else if(strcmp("gzlegend", (char *)str) == 0)
-                A2mReadParLine(af, &(ag->ag_legends[2]));
+                read_par_line(&(ag->ag_legends[2]));
 
             else if(strcmp("gxmin", (char *)str) == 0)
-                ag->ag_mins[0] = A2mRead1Dbl(af);
+                ag->ag_mins[0] = read_1dbl();
             else if(strcmp("gxmax", (char *)str) == 0)
-                ag->ag_maxs[0] = A2mRead1Dbl(af);
+                ag->ag_maxs[0] = read_1dbl();
             else if(strcmp("gymin", (char *)str) == 0)
-                ag->ag_mins[1] = A2mRead1Dbl(af);
+                ag->ag_mins[1] = read_1dbl();
             else if(strcmp("gymax", (char *)str) == 0)
-                ag->ag_maxs[1] = A2mRead1Dbl(af);
+                ag->ag_maxs[1] = read_1dbl();
             else if(strcmp("gzmin", (char *)str) == 0)
-                ag->ag_mins[2] = A2mRead1Dbl(af);
+                ag->ag_mins[2] = read_1dbl();
             else if(strcmp("gzmax", (char *)str) == 0)
-                ag->ag_maxs[2] = A2mRead1Dbl(af);
+                ag->ag_maxs[2] = read_1dbl();
 
             else if(strcmp("ggrid", (char *)str) == 0)
                 //A2mReadGrGrid(af, &(ag->ag_grid));
-                A2mReadGrGrid(af, ag->ag_grid);
+                read_gr_grid(ag->ag_grid);
 
             else if(strcmp("gxgrids", (char *)str) == 0)
-                A2mReadGrGrids(af, &(ag->ag_grids[0]));
+                read_gr_grids(&(ag->ag_grids[0]));
             else if(strcmp("gygrids", (char *)str) == 0)
-                A2mReadGrGrids(af, &(ag->ag_grids[1]));
+                read_gr_grids(&(ag->ag_grids[1]));
             else if(strcmp("gzgrids", (char *)str) == 0)
-                A2mReadGrGrids(af, &(ag->ag_grids[2]));
+                read_gr_grids(&(ag->ag_grids[2]));
 
             else if(strcmp("gxlabs", (char *)str) == 0)
-                A2mReadGrLabs(af, &(ag->ag_labs[0]));
+                read_gr_labs(&(ag->ag_labs[0]));
             else if(strcmp("gylabs", (char *)str) == 0)
-                A2mReadGrLabs(af, &(ag->ag_labs[1]));
+                read_gr_labs(&(ag->ag_labs[1]));
             else if(strcmp("gzlabs", (char *)str) == 0)
-                A2mReadGrLabs(af, &(ag->ag_labs[2]));
+                read_gr_labs(&(ag->ag_labs[2]));
 
             else if(strcmp("gxy", (char *)str) == 0)
-                A2mReadGrXY(af, &(ag->ag_gxy), 0);
+                read_gr_xy(&(ag->ag_gxy), 0);
             else if(strcmp("gxz", (char *)str) == 0)
-                A2mReadGrXY(af, &(ag->ag_gxy), 1);
+                read_gr_xy(&(ag->ag_gxy), 1);
 
             else if(strcmp("gty", (char *)str) == 0)
-                A2mReadGrTY(af, &(ag->ag_gxy), 0);
+                read_gr_ty(&(ag->ag_gxy), 0);
             else if(strcmp("gtz", (char *)str) == 0)
-                A2mReadGrTY(af, &(ag->ag_gxy), 1);
+                read_gr_ty(&(ag->ag_gxy), 1);
 
             else if(strcmp("gbox", (char *)str) == 0)
-                A2mReadGrBox(af, ag);
+                read_gr_box(ag);
 
             else if(strcmp("ge", (char *)str) == 0) {
-                CppSkipToEol(af->af_cpp);
+                CppSkipToEol(af_cpp);
                 goto fin;
             }
             else {
-                CppSkipToEol(af->af_cpp);
-                A2mPrintError(af, (U_ch *)"Syntax error");
+                CppSkipToEol(af_cpp);
+                print_error((U_ch *)"Syntax error");
             }
         }
         else {
-            CppSkipToEol(af->af_cpp);
-            A2mPrintError(af, (U_ch *)"Syntax error");
+            CppSkipToEol(af_cpp);
+            print_error((U_ch *)"Syntax error");
         }
     }
 fin:
-    A2mSetParTag(ag->ag_title, (U_ch *)"GraphTitle");
-    A2mSetParTag(ag->ag_footnote, (U_ch *)"GraphFootnote");
-    A2mSetParTag(ag->ag_header, (U_ch *)"GraphHeader");
-    A2mSetParTag(ag->ag_footer, (U_ch *)"GraphFooter");
+    ag->ag_title->set_tag((U_ch *)"GraphTitle");
+    ag->ag_footnote->set_tag((U_ch *)"GraphFootnote");
+    ag->ag_header->set_tag((U_ch *)"GraphHeader");
+    ag->ag_footer->set_tag((U_ch *)"GraphFooter");
     for(i = 0 ; i < 3 ; i++) {
-        A2mSetParTag(ag->ag_legends[i], (U_ch *)"GraphLegend");
+        ag->ag_legends[i]->set_tag((U_ch *)"GraphLegend");
         d = ag->ag_mins[i];
         if(d > ag->ag_maxs[i]) {
             ag->ag_mins[i] = ag->ag_maxs[i];
@@ -1510,94 +1413,92 @@ fin:
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2mReadCmd(
-    A2MFILE *af
-)
+A2MOBJ *A2MFILE::read_cmd()
 {
     char    str[51];
     A2MOBJ  *ao = 0;
 
-    CppReadWord(af->af_cpp, (U_ch *)str, 50);
+    CppReadWord(af_cpp, (U_ch *)str, 50);
 
     SCR_lower((U_ch *)str);
-    if(A2mReadCmdNoObj(af, str)) return(ao);
+    if(read_cmd_no_obj(str)) return(ao);
     else if(strcmp(str, "page")  == 0) {
-        return(A2mReadPage(af));
+        return(read_page());
     }
     else if(strcmp(str, "line")  == 0) {
-        return(A2mReadLine(af, 0));
+        return(read_line(0));
     }
     else if(strcmp(str, "line1") == 0) {
-        return(A2mReadLine(af, 1));
+        return(read_line(1));
     }
     else if(strcmp(str, "line2") == 0) {
-        return(A2mReadLine(af, 2));
+        return(read_line(2));
     }
     else if(strcmp(str, "tb")    == 0) {
-        return(A2mReadTbl(af));
+        return(read_tbl());
     }
     else if(strcmp(str, "gb")    == 0) {
-        return(A2mReadGraph(af));
+        return(read_graph());
     }
     else if(strcmp(str, "topic") == 0) {
-        return(A2mReadTopic(af));
+        return(read_topic());
     }
     else if(strcmp(str, "topicalias") == 0) {
-        return(A2mReadTopicAlias(af));
+        return(read_topic_alias());
     }
     else if(strcmp(str, "goto") == 0) {
-        return(A2mReadGoto(af));
+        return(read_goto());
     }
     else if(strcmp(str, "margins") == 0) {
-        return(A2mReadMargins(af));
+        return(read_margins());
     }
     else {
-        A2mPrintError(af, (U_ch *)"Unrecognized command");
+        print_error((U_ch *)"Unrecognized command");
         return(ao);
     }
 }
 
 /*NH*/
-int A2mReadCmdNoObj(A2MFILE * af, char str[51])
+int A2MFILE::read_cmd_no_obj(char str[51])
 {
     /* Lignes ..... ===> comment */ /* JMP 21-05-99 */
     if(str[0] == 0) {               /* JMP 21-05-99 */
-        CppSkipToEol(af->af_cpp);   /* JMP 21-05-99 */
+        CppSkipToEol(af_cpp);   /* JMP 21-05-99 */
         return(1);                  /* JMP 21-05-99 */
     }
 
     if(strcmp(str, "cmd") == 0)         {
-        A2mDefCh(af, &A2M_CMDCH);
+        def_ch(&A2M_CMDCH);
         CPP_DIRCH = A2M_CMDCH;
         return(1);
     }
     else if(strcmp(str, "esc")    == 0) {
-        A2mDefCh(af, &A2M_ESCCH);
+        def_ch(&A2M_ESCCH);
         return(1);
     }
     else if(strcmp(str, "def")    == 0) {
-        A2mDefCh(af, &A2M_DEFCH);    /* JMP 08-05-97 */
+        def_ch(&A2M_DEFCH);    /* JMP 08-05-97 */
         CPP_DEFCH = A2M_DEFCH;
         return(1);
     }
     else if(strcmp(str, "sep")    == 0) {
-        A2mDefCh(af, &A2M_SEPCH);
+        def_ch(&A2M_SEPCH);
         return(1);
     }
     else if(strcmp(str, "ignore") == 0) {
-        A2mReadVar(af, &A2M_IGNORECHARS);
+        read_var(&A2M_IGNORECHARS);
         return(1);
     }
     else if(strcmp(str, "par")    == 0) {
-        A2mDefPar(af, (char *)A2M_CURTAG);
+        def_par((char *)A2M_CURTAG);
         return(1);
     }
     else if(strcmp(str, "font")   == 0) {
-        A2mDefPar(af, (char *)A2M_CURCTAG);
+        def_par((char *)A2M_CURCTAG);
         return(1);
     }
     else if(strcmp(str, "par1")   == 0) {
-        A2mDefPar(af, (char *)A2M_CURTAG1);
+        def_par((char *)A2M_CURTAG1);
         return(1);
     }
     else if(strcmp(str, "lf_on")  == 0) {
@@ -1617,72 +1518,72 @@ int A2mReadCmdNoObj(A2MFILE * af, char str[51])
         return(1);
     }
     else if(strcmp(str, "pghead") == 0) {
-        A2mReadVar(af, &A2M_PGHEAD);
+        read_var(&A2M_PGHEAD);
         return(1);
     }
     else if(strcmp(str, "pgfoot") == 0) {
-        A2mReadVar(af, &A2M_PGFOOT);
+        read_var(&A2M_PGFOOT);
         return(1);
     }
     else if(strcmp(str, "tshading") == 0) {
-        A2mReadTShading(af);
+        read_tshading();
         return(1);
     }
     else if(strcmp(str, "tbreak") == 0) {
-        A2M_TBREAK = A2mReadInt(af);
+        A2M_TBREAK = read_int();
         return(1);
     }
     else if(strcmp(str, "tpage") == 0)  {
-        A2M_TPAGE = A2mReadInt(af);
+        A2M_TPAGE = read_int();
         return(1);
     }
     else if(strcmp(str, "twidth") == 0) {
-        A2mReadTblWidths(af);
+        A2mReadTblWidths(this);
         return(1);
     }
     else if(strcmp(str, "gpage") == 0)  {
-        A2M_GPAGE = A2mReadInt(af);
+        A2M_GPAGE = read_int();
         return(1);
     }
     else if(strcmp(str, "pardef") == 0)  {
-        A2mReadParDef(af);
+        read_par_def();
         return(1);
     }
     else if(strcmp(str, "topiclink") == 0)  {
-        A2mReadTopicLink(af, (A2MTOP *)0);
+        read_topic_link((A2MTOP *)0);
         return(1);
     }
     else if(strcmp(str, "topicslink") == 0) {
-        A2mReadTopicsLink(af);
+        read_topics_link();
         return(1);
     }
     else if(strcmp(str, "bminidoc")    == 0) {
-        A2mReadAnchor(af, 0);
+        read_anchor(0);
         return(1);
     }
     else if(strcmp(str, "imgpath")    == 0) {
-        A2mReadVar(af, &A2M_IMGPATH);    /* JMP 24-09-10 */
+        read_var(&A2M_IMGPATH);    /* JMP 24-09-10 */
         return(1);
     }
     else return(0);
 }
 
 /*NH*/
-int A2mReadTShading(A2MFILE * af)
+int A2MFILE::read_tshading()
 {
     char    str[256];
     int     br, pct, col, i;
 
     for(i = 0 ; i < 2 ; i++) {
-        CppSkipSpaces(af->af_cpp);
-        CppReadWord(af->af_cpp, (U_ch *)str, 255);
+        CppSkipSpaces(af_cpp);
+        CppReadWord(af_cpp, (U_ch *)str, 255);
         col = U_pos(str[0], (U_ch *)"Bwrgbcmy");
         if(col < 0) {
-            A2mPrintError(af, (U_ch *)"Undefined Color");
+            print_error((U_ch *)"Undefined Color");
             col = 0;
         }
 
-        pct = CppReadLong(af->af_cpp);
+        pct = CppReadLong(af_cpp);
         if(pct >= 50)       br = 8;
         else if(pct >= 25)  br = 7;
         else if(pct >= 12)  br = 6;
@@ -1694,36 +1595,34 @@ int A2mReadTShading(A2MFILE * af)
         A2M_TSHADING_BRUSH[i] = br;
     }
 
-    CppSkipToEol(af->af_cpp);
+    CppSkipToEol(af_cpp);
     return(0);
 }
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2mRead(
-    A2MFILE *af
-)
+A2MOBJ *A2MFILE::read_obj()
 {
     int     ch;
     A2MOBJ  *ao = 0;
 
     while(1) {
-        ch = CppGetc(af->af_cpp);
+        ch = CppGetc(af_cpp);
         if(ch == EOF) return(ao);
         if(ch == A2M_CMDCH) {
-            ao = A2mReadCmd(af);
+            ao = read_cmd();
             if(ao) return(ao);
         }
         else if(ch != '\n') {
-            CppUngetc(af->af_cpp, ch);
-            ao = A2mReadPar(af);
+            CppUngetc(af_cpp, ch);
+            ao = read_par();
             if(ao) return(ao);
         }
     }
 }
 
 /*NH*/
-int A2mAddParStrAlloc(A2MSTR *** as, int * nl)
+int A2MSTR::add_par_str_alloc(A2MSTR *** as, int * nl)
 {
     *as = (A2MSTR **) SCR_realloc(*as, sizeof(A2MSTR *), *nl, 1 + *nl);
     (*as)[*nl] = (A2MSTR *) SCR_malloc(sizeof(A2MSTR));
@@ -1732,7 +1631,7 @@ int A2mAddParStrAlloc(A2MSTR *** as, int * nl)
 }
 
 /*NH*/
-int A2mAddParStr(A2MSTR *** as, int * nl, A2MSTR * as_proto)
+int A2MSTR::add_par_str(A2MSTR *** as, int * nl, A2MSTR * as_proto)
 {
     *as = (A2MSTR **) SCR_realloc(*as, sizeof(A2MSTR *), *nl, 1 + *nl);
     (*as)[*nl] = 0;
@@ -1747,7 +1646,7 @@ int A2mAddParStr(A2MSTR *** as, int * nl, A2MSTR * as_proto)
 
 /*NH*/
 /*NH*/
-A2MSTR **A2mAddParLine(
+A2MSTR **A2MSTR::add_par_line(
     A2MSTR  **as,
     U_ch    *txt
 )
@@ -1775,10 +1674,10 @@ A2MSTR **A2mAddParLine(
     }
 
     if(txt == 0) { /* Hardreturn */
-        A2mAddParStr(&as, &nl, &as_proto);
+        A2MSTR::add_par_str(&as, &nl, &as_proto);
         as[nl - 1]->as_type = A2M_NEWLINE;
         as[nl - 1]->as_txt = 0;
-        A2mAddParStr(&as, &nl, 0L);
+        A2MSTR::add_par_str(&as, &nl, 0L);
         return(as);
     }
 
@@ -1787,7 +1686,7 @@ A2MSTR **A2mAddParLine(
         pos = U_pos(A2M_ESCCH, txt);
         if(pos < 0) pos = (int)strlen((char *)txt);
         if(pos > 0) {
-            A2mAddParStr(&as, &nl, &as_proto);
+            A2MSTR::add_par_str(&as, &nl, &as_proto);
             as[nl - 1]->as_txt = (U_ch *)SCR_malloc(pos + 1);
             memcpy(as[nl - 1]->as_txt, txt, pos);
             chattr = 0;
@@ -1795,7 +1694,7 @@ A2MSTR **A2mAddParLine(
 
         if(txt[pos] == 0) {
             if(chattr) {
-                A2mAddParStr(&as, &nl, &as_proto);
+                A2MSTR::add_par_str(&as, &nl, &as_proto);
                 as[nl - 1]->as_type = A2M_SEP;
                 as[nl - 1]->as_txt = 0;
             }
@@ -1895,7 +1794,7 @@ A2MSTR **A2mAddParLine(
             else                                                    /* JMP 24-09-10 */
                 strcpy(filename, tmp);                              /* JMP 24-09-10 */
 
-            A2mAddParStr(&as, &nl, &as_proto);
+            A2MSTR::add_par_str(&as, &nl, &as_proto);
 
             switch(ch) {
             case '"' :
@@ -1935,7 +1834,7 @@ A2MSTR **A2mAddParLine(
             if(len < 0) break;
             memcpy(filename, txt + pos + 3, len);
             filename[len] = 0;
-            A2mAddParStr(&as, &nl, &as_proto);
+            A2MSTR::add_par_str(&as, &nl, &as_proto);
             as[nl - 1]->as_type = A2M_FNOTE;      /* JMP 03-09-99 */
             as[nl - 1]->as_txt = SCR_stracpy((U_ch *)filename);
             pos += len + 2;
@@ -1947,14 +1846,14 @@ A2MSTR **A2mAddParLine(
             if(len < 0) break;
             memcpy(filename, txt + pos + 3, len);
             filename[len] = 0;
-            A2mAddParStr(&as, &nl, &as_proto);
+            A2MSTR::add_par_str(&as, &nl, &as_proto);
             as[nl - 1]->as_type = A2M_TOPIC;
             as[nl - 1]->as_txt = SCR_stracpy((U_ch *)filename);
             pos += len + 2;
             break;
 
         case 'H' :
-            A2mAddParStr(&as, &nl, &as_proto);
+            A2MSTR::add_par_str(&as, &nl, &as_proto);
             as[nl - 1]->as_type = A2M_ETOPIC;
             as[nl - 1]->as_txt = 0;
             break;
@@ -1965,26 +1864,26 @@ A2MSTR **A2mAddParLine(
             if(len < 0) break;
             memcpy(filename, txt + pos + 3, len);
             filename[len] = 0;
-            A2mAddParStr(&as, &nl, &as_proto);
+            A2MSTR::add_par_str(&as, &nl, &as_proto);
             as[nl - 1]->as_type = A2M_BHREF;
             as[nl - 1]->as_txt = SCR_stracpy((U_ch *)filename);
             pos += len + 2;
             break;
 
         case 'L' : /* JMP 29-04-99 */
-            A2mAddParStr(&as, &nl, &as_proto);
+            A2MSTR::add_par_str(&as, &nl, &as_proto);
             as[nl - 1]->as_type = A2M_EHREF;
             as[nl - 1]->as_txt = 0;
             break;
 
         case 'p' :
-            A2mAddParStr(&as, &nl, &as_proto);
+            A2MSTR::add_par_str(&as, &nl, &as_proto);
             as[nl - 1]->as_type = A2M_NEWLINE;
             as[nl - 1]->as_txt = 0;
             break;
 
         case 't' :
-            A2mAddParStr(&as, &nl, &as_proto);
+            A2MSTR::add_par_str(&as, &nl, &as_proto);
             as[nl - 1]->as_type = A2M_TAB;
             as[nl - 1]->as_txt = 0;
             break;
@@ -1995,7 +1894,7 @@ A2MSTR **A2mAddParLine(
 
         default  :
             if(txt[pos + 1] == A2M_ESCCH) {
-                A2mAddParStr(&as, &nl, &as_proto);
+                A2MSTR::add_par_str(&as, &nl, &as_proto);
                 as[nl - 1]->as_txt = (U_ch *)SCR_malloc(2);
                 as[nl - 1]->as_txt[0] = A2M_ESCCH;
                 break;
@@ -2008,7 +1907,7 @@ A2MSTR **A2mAddParLine(
     }
 
     SCR_free(txt1); /* JMP 18-05-99 */
-    A2mAddParStr(&as, &nl, 0L);
+    A2MSTR::add_par_str(&as, &nl, 0L);
     return(as);
 }
 
@@ -2031,12 +1930,12 @@ lecture du fichier a2m ouvert.
 &SA A2mPrintError(), A2mToGdi(), A2mToHtml(), A2mToRtf(), A2mToMif()
 ======================================================================== */
 
-U_ch *A2mError(A2MFILE *af)
+U_ch *A2MFILE::error_msg()
 {
     static char msg[128];
 
-    sprintf(msg, "%s[%d;%d]", af->af_cpp->filename, af->af_cpp->cline + 1, /* JMP 11-09-99 */
-            af->af_cpp->ccol + 1); /* JMP 11-09-99 */
+    sprintf(msg, "%s[%d;%d]", af_cpp->filename, af_cpp->cline + 1, /* JMP 11-09-99 */
+            af_cpp->ccol + 1); /* JMP 11-09-99 */
     return((U_ch *)msg);
 }
 
@@ -2044,7 +1943,7 @@ U_ch *A2mError(A2MFILE *af)
 /***************** Catalogue de paragraphes *********************/
 
 /*NH*/
-int A2mFindPpr(char * partag)
+int A2MPPR::find(char * partag)
 {
     int     i;
 
@@ -2057,11 +1956,11 @@ int A2mFindPpr(char * partag)
 
 /*NH*/
 /*NH*/
-A2MPPR *A2mCreatePpr(
+A2MPPR *A2MPPR::create(
     char    *partag
 )
 {
-    int     i = A2mFindPpr(partag);
+    int     i = A2MPPR::find(partag);
 
     if(i >= 0) return(A2M_PPRS + i);
 
@@ -2077,38 +1976,38 @@ A2MPPR *A2mCreatePpr(
 }
 
 /*NH*/
-int A2mReadParString(A2MFILE * af, U_ch * str)
+int A2MFILE::read_par_string(U_ch * str)
 {
     int     ch;
 
-    CppSkipSpaces(af->af_cpp);
-    ch = CppGetc(af->af_cpp);
+    CppSkipSpaces(af_cpp);
+    ch = CppGetc(af_cpp);
     if(ch != '=') {
-        CppUngetc(af->af_cpp, ch);
-        A2mPrintError(af, (U_ch *)"Syntax error");
+        CppUngetc(af_cpp, ch);
+        print_error((U_ch *)"Syntax error");
         return(-1);
     }
-    CppSkipSpaces(af->af_cpp);
-    CppReadWord(af->af_cpp, str, 64);
+    CppSkipSpaces(af_cpp);
+    CppReadWord(af_cpp, str, 64);
     return(0);
 }
 
 /*NH*/
-int A2mReadParVal(A2MFILE * af)
+int A2MFILE::read_par_val()
 {
     char    str[65];
 
-    if(A2mReadParString(af, (U_ch *)str) < 0) return(0);
+    if(read_par_string((U_ch *)str) < 0) return(0);
     return(atoi(str));
 }
 
 /*NH*/
-int A2mReadParChars(A2MFILE * af, char * chars, int upper)
+int A2MFILE::read_par_chars(char * chars, int upper)
 {
     char    str[65];
     int     pos;
 
-    if(A2mReadParString(af, (U_ch *)str) < 0) return(0);
+    if(read_par_string((U_ch *)str) < 0) return(0);
     if(upper) SCR_upper((U_ch *)str);
     pos = U_pos(str[0], (U_ch *)chars);
     if(pos < 0) pos = 0;
@@ -2116,23 +2015,23 @@ int A2mReadParChars(A2MFILE * af, char * chars, int upper)
 }
 
 /*NH*/
-int A2mReadParChar(A2MFILE * af)
+int A2MFILE::read_par_char()
 {
     char    str[65];
 
-    if(A2mReadParString(af, (U_ch *)str) < 0) return(0);
+    if(read_par_string((U_ch *)str) < 0) return(0);
     return(SCR_upper_char(str[0]));
 }
 
 
 /*NH*/
-int A2mReadParAlias(A2MFILE * af, A2MPPR * pp)
+int A2MFILE::read_par_alias(A2MPPR * pp)
 {
     char    str[65], partag[65];
     int     pos;
 
-    if(A2mReadParString(af, (U_ch *)str) < 0) return(0);
-    pos = A2mFindPpr(str);
+    if(read_par_string((U_ch *)str) < 0) return(0);
+    pos = A2MPPR::find(str);
     if(pos < 0) return(0);
     strcpy(partag, pp->pp_tag);
     memcpy(pp, A2M_PPRS + pos, sizeof(A2MPPR));
@@ -2141,62 +2040,49 @@ int A2mReadParAlias(A2MFILE * af, A2MPPR * pp)
 }
 
 /*NH*/
-int A2mReadParDef(A2MFILE * af)
+int A2MFILE::read_par_def()
 {
     char    buf[65];
     A2MPPR  *pp;
     int     ch;
 
-    CppSkipSpaces(af->af_cpp);
-    CppReadWord(af->af_cpp, (U_ch *)buf, 64);
+    CppSkipSpaces(af_cpp);
+    CppReadWord(af_cpp, (U_ch *)buf, 64);
     if(buf[0] == 0) return(0);
-    pp = A2mCreatePpr(buf);
+    pp = A2MPPR::create(buf);
 
     while(1) {
-        CppSkipSpaces(af->af_cpp);
-        ch = CppGetc(af->af_cpp);
+        CppSkipSpaces(af_cpp);
+        ch = CppGetc(af_cpp);
         if(ch == '\n' || ch == EOF) return(0);
-        CppUngetc(af->af_cpp, ch);
-        CppReadWord(af->af_cpp, (U_ch *)buf, 64);
+        CppUngetc(af_cpp, ch);
+        CppReadWord(af_cpp, (U_ch *)buf, 64);
         SCR_lower((U_ch *)buf);
-        if(strcmp(buf, "lmargin") == 0)      pp->pp_lmarg  =  A2mReadParVal(af);
-        else if(strcmp(buf, "spacea") == 0)  pp->pp_spacea =  A2mReadParVal(af);
-        else if(strcmp(buf, "spaceb") == 0)  pp->pp_spaceb =  A2mReadParVal(af);
-        else if(strcmp(buf, "number") == 0)  pp->pp_number =  A2mReadParVal(af);
-        else if(strcmp(buf, "html") == 0)    pp->pp_html   =  A2mReadParVal(af);
-        else if(strcmp(buf, "justify") == 0) pp->pp_just   =  A2mReadParChars(af, "LCRDJ", 1);
-        else if(strcmp(buf, "keepwn") == 0)  pp->pp_keepwn =  A2mReadParChars(af, "NY", 1);
-        else if(strcmp(buf, "newpage") == 0) pp->pp_newpage=  A2mReadParChars(af, "NY", 1);
-        else if(strcmp(buf, "bullet") == 0)  pp->pp_bullet =  A2mReadParChars(af, "NY", 1);
-        else if(strcmp(buf, "color") == 0)   pp->pp_fnt.af_color = A2mReadParChars(af, "Bwrgbcmy", 0);
-        else if(strcmp(buf, "family") == 0)  pp->pp_fnt.af_family =  A2mReadParChar(af);
-        else if(strcmp(buf, "size") == 0)    pp->pp_fnt.af_size =  A2mReadParVal(af);
-        else if(strcmp(buf, "italic") == 0)  pp->pp_fnt.af_italic =  A2mReadParChars(af, "NY", 1);
-        else if(strcmp(buf, "bold") == 0)    pp->pp_fnt.af_bold =  A2mReadParChars(af, "NY", 1);
-        else if(strcmp(buf, "nowrap") == 0)  pp->pp_nowrap =  A2mReadParChars(af, "NY", 1); /* JMP 24-01-2004 */
-        else if(strcmp(buf, "underline") == 0)pp->pp_fnt.af_underline =  A2mReadParChars(af, "NY", 1);
-        else if(strcmp(buf, "copy") == 0)    A2mReadParAlias(af, pp);
+        if(strcmp(buf, "lmargin") == 0)      pp->pp_lmarg  =  read_par_val();
+        else if(strcmp(buf, "spacea") == 0)  pp->pp_spacea =  read_par_val();
+        else if(strcmp(buf, "spaceb") == 0)  pp->pp_spaceb =  read_par_val();
+        else if(strcmp(buf, "number") == 0)  pp->pp_number =  read_par_val();
+        else if(strcmp(buf, "html") == 0)    pp->pp_html   =  read_par_val();
+        else if(strcmp(buf, "justify") == 0) pp->pp_just   =  read_par_chars("LCRDJ", 1);
+        else if(strcmp(buf, "keepwn") == 0)  pp->pp_keepwn =  read_par_chars("NY", 1);
+        else if(strcmp(buf, "newpage") == 0) pp->pp_newpage=  read_par_chars("NY", 1);
+        else if(strcmp(buf, "bullet") == 0)  pp->pp_bullet =  read_par_chars("NY", 1);
+        else if(strcmp(buf, "color") == 0)   pp->pp_fnt.af_color = read_par_chars("Bwrgbcmy", 0);
+        else if(strcmp(buf, "family") == 0)  pp->pp_fnt.af_family =  read_par_char();
+        else if(strcmp(buf, "size") == 0)    pp->pp_fnt.af_size =  read_par_val();
+        else if(strcmp(buf, "italic") == 0)  pp->pp_fnt.af_italic =  read_par_chars("NY", 1);
+        else if(strcmp(buf, "bold") == 0)    pp->pp_fnt.af_bold =  read_par_chars("NY", 1);
+        else if(strcmp(buf, "nowrap") == 0)  pp->pp_nowrap =  read_par_chars("NY", 1); /* JMP 24-01-2004 */
+        else if(strcmp(buf, "underline") == 0)pp->pp_fnt.af_underline =  read_par_chars("NY", 1);
+        else if(strcmp(buf, "copy") == 0)    read_par_alias(pp);
         else {
-            A2mPrintError(af, (U_ch *)"Syntax error");
-            CppSkipToEol(af->af_cpp);
+            print_error((U_ch *)"Syntax error");
+            CppSkipToEol(af_cpp);
             return(0);
         }
     }
 }
 
-/*NH*/
-/*NH*/
-A2MPAR *A2mTxt2Par(
-    char    *tag,
-    char    *txt
-)
-{
-    A2MPAR *par;
-
-    par = (A2MPAR *) A2mNewPar(tag);
-    par->ap_strs = A2mAddParLine(0L, (U_ch *)txt);
-    return(par);
-}
 
 
 /*NH*/
@@ -2288,7 +2174,7 @@ int A2mAdd1Topic(A2MOBJ *ao)
 
 
 /*NH*/
-int A2mReadAllTopics(A2MFILE* af)
+int A2MFILE::read_all_topics()
 {
     int     ch;
     A2MOBJ  *ao;
@@ -2296,46 +2182,46 @@ int A2mReadAllTopics(A2MFILE* af)
     char    str[51];
 
     while(1) {
-        ch = CppGetc(af->af_cpp);
+        ch = CppGetc(af_cpp);
         if(ch == EOF) break;
         else if(ch == '\n') continue;
         else if(ch == A2M_CMDCH) {
-            CppReadWord(af->af_cpp, (U_ch *)str, 50);
+            CppReadWord(af_cpp, (U_ch *)str, 50);
             SCR_lower((U_ch *)str);
             if(strcmp(str, "cmd") == 0) {
-                A2mDefCh(af, &A2M_CMDCH);
+                def_ch(&A2M_CMDCH);
                 CPP_DIRCH = A2M_CMDCH;
             }
             else if(strcmp(str, "def") == 0) {
-                A2mDefCh(af, &A2M_DEFCH);
+                def_ch(&A2M_DEFCH);
                 CPP_DEFCH = A2M_DEFCH;
             }
             else if(strcmp(str, "topiclink") == 0) {
                 atp = 0;
                 if(A2M_NB_TOPICS) atp = A2M_TOPICS[A2M_NB_TOPICS - 1];
-                A2mReadTopicLink(af, atp);
+                read_topic_link(atp);
             }
             else if(strcmp(str, "topicslink") == 0) {
-                A2mReadTopicsLink(af);
+                read_topics_link();
             }
             else if(strcmp(str, "topic") == 0) {
-                ao = A2mReadTopic(af);
+                ao = read_topic();
                 A2mAdd1Topic(ao);
-                A2mFreeObj(ao);
+                delete ao;
             }
             else if(strcmp(str, "topicalias") == 0) {
-                ao = A2mReadTopicAlias(af);
+                ao = read_topic_alias();
                 A2mAdd1Topic(ao);
-                A2mFreeObj(ao);
+                delete ao;
             }
             else if(strcmp(str, "bminidoc") == 0) {
-                A2mReadAnchor(af, 1);
+                read_anchor(1);
             }
             else
-                CppSkipToEol(af->af_cpp);
+                CppSkipToEol(af_cpp);
         }
         else
-            CppSkipToEol(af->af_cpp);
+            CppSkipToEol(af_cpp);
     }
 
     return(0);
@@ -2358,17 +2244,15 @@ int A2mReadTopics(char * a2mfile)
 
     cpp = CppOpen(a2mfile, 0);
     if(cpp == 0) return(-1);
-    af = (A2MFILE *) SCR_malloc(sizeof(A2MFILE));
+    af = new A2MFILE();
     af->af_cpp = cpp;
 
     A2mFreeTopics();
-    A2mReadAllTopics(af);
+    af->read_all_topics();
         qsort(A2M_TOPICS, A2M_NB_TOPICS, sizeof(A2MTOP *),
             (int (*)(const void *, const void *))A2mTopicSort);
 
-    CppClose(af->af_cpp);
-    SCR_free(af->af_outfile);
-    SCR_free(af);
+    delete af;
 
     A2M_CMDCH = oldcmdch;
     A2M_DEFCH = olddefch;
@@ -2385,7 +2269,7 @@ int A2mFreeTopics()
     int     i;
 
     for(i = 0 ; i < A2M_NB_TOPICS ; i++)
-        A2mFreeTopic(A2M_TOPICS[i]);
+        delete A2M_TOPICS[i];
 
     SCR_free(A2M_TOPICS);
     A2M_TOPICS = 0;
@@ -2554,7 +2438,7 @@ int         A2M_NB_ANCHORS = 0, A2M_IN_ANCHOR = 0;
 A2MANCHOR   **A2M_ANCHORS = 0;
 
 /*NH*/
-int A2mReadAnchor(A2MFILE *af, int save)
+int A2MFILE::read_anchor(int save)
 {
     A2MANCHOR   *aa;
     int         ch, nl = 0;
@@ -2569,32 +2453,32 @@ int A2mReadAnchor(A2MFILE *af, int save)
         A2M_NB_ANCHORS++;
     }
 
-    CppSkipSpaces(af->af_cpp);
-    CppReadWord(af->af_cpp, str, 19);
+    CppSkipSpaces(af_cpp);
+    CppReadWord(af_cpp, str, 19);
     if(save) strcpy((char *)aa->aa_name, (char *)str);
-    CppSkipToEol(af->af_cpp);
+    CppSkipToEol(af_cpp);
     A2M_IN_ANCHOR++;
     while(1) {
         if(save)
             aa->aa_aos = (A2MOBJ **) SCR_realloc(aa->aa_aos, sizeof(A2MOBJ),
                                                  aa->aa_nb_aos, aa->aa_nb_aos + 1);
-        ao = A2mRead(af);
+        ao = read_obj();
         if(save) aa->aa_aos[aa->aa_nb_aos++] = ao;
-        else     A2mFreeObj(ao);
+        else     delete ao;
 
         while(1) {
-            ch = CppGetc(af->af_cpp);
+            ch = CppGetc(af_cpp);
             if(!SCR_is_space(ch)) break; /* JMP 29-03-00 */
         }
         if(ch == EOF) break;
         if(ch == A2M_CMDCH) {
-            CppReadWord(af->af_cpp, str, 120);
+            CppReadWord(af_cpp, str, 120);
             if(strcmp((char *)str, "eminidoc") != 0) {
-                CppRecord(af->af_cpp, str);
-                CppUngetc(af->af_cpp, A2M_CMDCH);
+                CppRecord(af_cpp, str);
+                CppUngetc(af_cpp, A2M_CMDCH);
             }
             else {
-                CppSkipToEol(af->af_cpp);
+                CppSkipToEol(af_cpp);
                 break;
             }
         }
@@ -2612,7 +2496,7 @@ int A2mFreeAnchors()
 
     for(i = 0 ; i < A2M_NB_ANCHORS ; i++)
         for(j = 0 ; j < A2M_ANCHORS[i]->aa_nb_aos ; j++)
-            A2mFreeObj(A2M_ANCHORS[i]->aa_aos[j]);
+            delete A2M_ANCHORS[i]->aa_aos[j];
 
     SCR_free(A2M_ANCHORS);
     A2M_ANCHORS = 0;

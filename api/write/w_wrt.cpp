@@ -400,7 +400,7 @@ static int W_open()
         W_SetPrinterSettings();
     }
 
-    W_af = A2mMemBegin(W_type, (unsigned char*) W_filename, ask);  /* JMP 06-02-98 */
+    W_af = A2MFILE::mem_begin(W_type, (unsigned char*) W_filename, ask);  /* JMP 06-02-98 */
     if(W_af == NULL) 
     {
         if(W_type == W_GDI) 
@@ -425,7 +425,7 @@ int W_close()
 {
     if(W_af && W_cont) 
     {
-        A2mMemEnd(W_af);
+        A2MFILE::mem_end(W_af);
         W_af = 0;
         W_cont = 0;
     }
@@ -451,7 +451,7 @@ int W_flush()
     if(W_af == 0) 
         return -1;
     
-    A2mMemFlush(W_af);
+    W_af->mem_flush();
     return 0;
 }
 
@@ -504,7 +504,7 @@ int W_printfEx(int dup, int ch1, int ch2, char* fmt, va_list args)
        SCR_replace((unsigned char*) buf, (unsigned char*) str1, (unsigned char*) str2);
     }   
     
-    A2mMemRecord(W_af, (unsigned char*) buf);
+    W_af->mem_record((unsigned char*) buf);
 
 fin:
     return rc;
@@ -675,7 +675,7 @@ int W_record(char *str)
         return -1;
 
     W_cont = 1;
-    A2mMemRecord(W_af, (unsigned char*) str);
+    W_af->mem_record((unsigned char*) str);
     return 0;
 }
 

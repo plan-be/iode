@@ -111,26 +111,26 @@ int A2mToMD(char* a2mfile, char* outfile)
     A2MOBJ  *ao;
 
     A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
-    af = A2mOpen(a2mfile, 0);
+    af = A2MFILE::open(a2mfile, 0);
     if(af == 0) {
         A2mFreeTopics();  /* JMP 24-05-99 */
         return(-1);
     }
 
     if(A2mMDInit(outfile)) {
-        A2mClose(af);
+        A2MFILE::close(af);
         A2mFreeTopics();
         return(-2);
     }
 
     while(1) {
-        ao = A2mRead(af);
+        ao = af->read_obj();
         if(ao == 0) break;
         A2mMDPrintObj(ao, 1);
     }
 
     A2mMDEnd(outfile);
-    A2mClose(af);
+    A2MFILE::close(af);
     A2mFreeTopics();  /* JMP 24-05-99 */
     return(0);
 }
@@ -260,7 +260,7 @@ int A2mMDPrintObj(A2MOBJ* ao, int del)
     if(ao->ao_type == A2M_GRF)
         A2mMDPrintGrf((A2MGRF *)ao->ao_ptr);
 
-    if(del) A2mFreeObj(ao);
+    if(del) delete ao;
     return(0);
 }
 
@@ -349,9 +349,9 @@ U_ch* A2mMDCalcAttrSTATIC(A2MPAR* ap, int n, A2MFNT* fntt)
     A2MFNT  fnt, fntp;
     static U_ch buf[80];
 
-    A2mSetFont(ap, ap->ap_strs[n], &fnt);
+    ap->set_font(ap->ap_strs[n], &fnt);
 
-    if(n) A2mSetFont(ap, ap->ap_strs[n - 1], &fntp);
+    if(n) ap->set_font(ap->ap_strs[n - 1], &fntp);
     else memcpy(&fntp, fntt, sizeof(A2MFNT));
 
     /* RESET */
@@ -649,7 +649,7 @@ U_ch *A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
     if(ap == 0 || ap->ap_strs == 0) {
         return(SCR_stracpy((U_ch *)""));
     }
-    A2mSetParProps((char *)ap->ap_tag, &(ap->ap_ppr));
+    ap->ap_ppr.set_props((char *)ap->ap_tag);
     A2mMDFindTag(&(ap->ap_ppr), tag);
 
     level = ap->ap_ppr.pp_lmarg - 16;
@@ -775,7 +775,7 @@ int A2mMDGetCenter(A2MPAR *ap)
 {
     A2MPAR  tmpap;
 
-    A2mSetParProps((char *)ap->ap_tag, &(tmpap.ap_ppr));
+    tmpap.ap_ppr.set_props((char *)ap->ap_tag);
     return(tmpap.ap_ppr.pp_just);
 }
 

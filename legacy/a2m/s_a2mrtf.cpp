@@ -165,27 +165,27 @@ int A2mToRtf(char * a2mfile, char * outfile, int wh)
     int     rc;
 
     A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
-    af = A2mOpen(a2mfile, 0);
+    af = A2MFILE::open(a2mfile, 0);
     if(af == 0) {
 	A2mFreeTopics();  /* JMP 24-05-99 */
 	return(-1);
 	}
 
     if(A2mRtfInit(outfile, wh)) {
-	A2mClose(af);
+	A2MFILE::close(af);
 	A2mFreeTopics();  /* JMP 24-05-99 */
 	return(-2);
 	}
 
     while(1) {
-	ao = A2mRead(af);
+	ao = af->read_obj();
 	if(ao == 0) break;
 	A2mRtfPrintObj(ao);
 	}
 
     A2mFreeTopics();  /* JMP 24-05-99 */
     rc = A2mRtfEnd(outfile);
-    A2mClose(af); /* JMP 12-04-07 : déplacé pour avoir le catalogue sinon free avant dump */
+    A2MFILE::close(af); /* JMP 12-04-07 : déplacé pour avoir le catalogue sinon free avant dump */
     return(rc);
 }
 
@@ -280,33 +280,33 @@ int A2mRtfPrintObj(A2MOBJ * ao)
     
     if(ao->ao_type == A2M_PAR) {
         A2mRtfPrintPar((A2MPAR *)ao->ao_ptr, 0);
-        A2mFreeObj(ao);
+        delete ao;
         return(0);
 	}
 
     if(ao->ao_type == A2M_TOPIC) {
         A2mRtfPrintTopic((A2MTOP *)ao->ao_ptr);
-        A2mFreeObj(ao);
+        delete ao;
         return(0);
 	}
 
     if(ao->ao_type == A2M_TBL) {
         A2mRtfPrintTbl((A2MTBL *)ao->ao_ptr);
-        A2mFreeObj(ao);
+        delete ao;
         return(0);
 	}
 
     if(ao->ao_type == A2M_GRF) {
         A2mRtfPrintGrf(ao);
 #if !defined(SCRW32) && !defined(DOSW32) && !defined(SCRGNOME)
-        A2mFreeObj(ao);
+        delete ao;
 #endif
         return(0);
 	}
 
     if(ao->ao_type == A2M_PAGE) {
         A2mRtfPrintPage((A2MPAGE *)ao->ao_ptr, 0);
-        A2mFreeObj(ao);
+        delete ao;
         return(0);
 	}
     return(0);
@@ -491,9 +491,9 @@ int A2mRtfSetParProps(A2MPAR *ap, int tbl)
     A2MPPR  *pp = &(ap->ap_ppr);
     int     parnb;
 
-    A2mSetParProps((char *)ap->ap_tag, pp);
+    pp->set_props((char *)ap->ap_tag);
 
-    parnb = 1 + A2mFindPpr((char *)ap->ap_tag);
+    parnb = 1 + A2MPPR::find((char *)ap->ap_tag);
     if(parnb <= 0) parnb = 1;
     fprintf(A2M_fdrtf, "\\pard\\plain\\s%d ", parnb);
     if(tbl) {
@@ -617,7 +617,7 @@ int A2mRtfPrintAttr(A2MPAR * ap, int n)
 {
     A2MFNT  fnt;
 
-    A2mSetFont(ap, ap->ap_strs[n], &fnt);
+    ap->set_font(ap->ap_strs[n], &fnt);
 
     fprintf(A2M_fdrtf, "\\fs%d", fnt.af_size * 2);
     fprintf(A2M_fdrtf, "\\cf%d", fnt.af_color);

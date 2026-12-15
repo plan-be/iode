@@ -59,7 +59,7 @@ La signification des paramétres dépend de la destination :
 &SA A2mMemFlush(), A2mMemRecord(), A2mMemEnd()
 ========================================================================= */
 
-A2MFILE *A2mMemBegin(
+A2MFILE *A2MFILE::mem_begin(
 int     dest,
 U_ch    *outfile,
 int     ask
@@ -67,7 +67,7 @@ int     ask
 {
     A2MFILE     *af = 0;
 
-    af = A2mOpen("", 2);
+    af = A2MFILE::open("", 2);
     if(af == 0) return(af);
     af->af_outfile = (char *)SCR_stracpy(outfile);
     af->af_dest = dest;
@@ -114,7 +114,7 @@ int     ask
 
     return(af);
 err:
-    A2mClose(af);
+    A2MFILE::close(af);
     return(af = 0);
 }
 
@@ -143,14 +143,14 @@ interpréter le texte enregisté et envoyer vers la destination prévue.
 &SA A2mMemBegin(), A2mMemFlush(), A2mMemRecordFile(), A2mMemEnd()
 ========================================================================= */
 
-int A2mMemRecord(A2MFILE * af, U_ch * str)
+int A2MFILE::mem_record(U_ch * str)
 {
-    if(af->af_dest == A2M_DESTDUMMY) return(0);
+    if(af_dest == A2M_DESTDUMMY) return(0);
 
-    if(af->af_dest == A2M_DESTA2M)
-        fprintf(af->af_fda2m, "%s", str);
+    if(af_dest == A2M_DESTA2M)
+        fprintf(af_fda2m, "%s", str);
     else
-        CppRecordLILO(af->af_cpp, str);
+        CppRecordLILO(af_cpp, str);
 
     return(0);
 }
@@ -181,21 +181,21 @@ destination prévue.
 &SA A2mMemBegin(), A2mMemFlush(), A2mMemRecord(), A2mMemEnd()
 ========================================================================= */
 
-int A2mMemRecordFile(A2MFILE * af, U_ch * filename)
+int A2MFILE::mem_record_file(U_ch * filename)
 {
     FILE    *fd;
     U_ch    buf[512];
 
-    if(af->af_dest == A2M_DESTDUMMY) return(0);
+    if(af_dest == A2M_DESTDUMMY) return(0);
     fd = fopen((char *)filename, "r");
     if(fd == 0) return(-1);
     while(1) {
         if(SCR_read_line(fd, buf, 511) < 0) break;
         strcat((char *)buf, "\n");
-        if(af->af_dest == A2M_DESTA2M)
-            fprintf(af->af_fda2m, "%s", buf);
+        if(af_dest == A2M_DESTA2M)
+            fprintf(af_fda2m, "%s", buf);
         else
-            CppRecordLILO(af->af_cpp, buf);
+            CppRecordLILO(af_cpp, buf);
         }
     fclose(fd);
     return(0);
@@ -230,16 +230,16 @@ partie d'un objet est en enregistrée, soit l'objet n'est pas imprimé
 &SA A2mMemBegin(), A2mMemFlush(), A2mMemRecord(), A2mMemEnd()
 ========================================================================= */
 
-int A2mMemFlush(A2MFILE * af)
+int A2MFILE::mem_flush()
 {
     A2MOBJ  *ao;
 
-    if(af->af_dest == A2M_DESTDUMMY) return(0);
+    if(af_dest == A2M_DESTDUMMY) return(0);
 
     while(1) {
-        ao = A2mRead(af);
+        ao = read_obj();
         if(ao == 0) break;
-        switch(af->af_dest) {
+        switch(af_dest) {
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
             case A2M_DESTGDIPRT :
             case A2M_DESTGDIWMF :
@@ -282,9 +282,9 @@ déterminée lors de la création du descripteur af.
 &SA A2mMemBegin(), A2mMemFlush(), A2mMemRecord()
 ========================================================================= */
 
-int A2mMemEnd(A2MFILE * af)
+int A2MFILE::mem_end(A2MFILE * af)
 {
-    A2mMemFlush(af);
+    af->mem_flush();
     switch(af->af_dest) {
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
         case A2M_DESTGDIPRT :
@@ -325,7 +325,7 @@ int A2mMemEnd(A2MFILE * af)
             break;
         }
 
-    A2mClose(af);
+    A2MFILE::close(af);
     return(0);
 }
 

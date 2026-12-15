@@ -23,7 +23,7 @@ int A2mChrtPrintObj(A2MOBJ *ao)
 	ChrtEnd(hdl);
 	}
 
-    A2mFreeObj(ao);
+    delete ao;
     return(0);
 }
 
