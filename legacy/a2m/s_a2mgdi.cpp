@@ -256,8 +256,8 @@ int A2mCalcObjSize(A2MOBJ& ao, int  w)
 
 	case A2M_PAR :
 	    ap = ao.get<A2MPAR>();
-	    A2mGdiPrepPar1(ap);
-	    A2mGdiPrepPar2(ap, w);
+	    A2mGdiPrepPar1(*ap);
+	    A2mGdiPrepPar2(*ap, w);
 	    ao.ao_spaceb = ap->ap_spaceb;
 	    ao.ao_spacea = ap->ap_spacea;
 	    ao.ao_w = ap->ap_w;
@@ -269,10 +269,10 @@ int A2mCalcObjSize(A2MOBJ& ao, int  w)
 
 	case A2M_TBL :
 	    at = ao.get<A2MTBL>();
-	    A2mGdiPrepTbl1(at);
-	    A2mGdiPrepTblWs(at, w);
-	    A2mGdiPrepTbl2(at);
-	    A2mGdiCalcTblH(at);
+	    A2mGdiPrepTbl1(*at);
+	    A2mGdiPrepTblWs(*at, w);
+	    A2mGdiPrepTbl2(*at);
+	    A2mGdiCalcTblH(*at);
 
 	    if(at->at_break)
 		ao.ao_h = A2mGdiSubTblH(*at, 1, at->at_nc - 1, 0) +
@@ -288,7 +288,7 @@ int A2mCalcObjSize(A2MOBJ& ao, int  w)
 
 	case A2M_GRF :
 	    ag = ao.get<A2MGRF>();
-	    A2mGdiPrepGrf(ag);
+	    A2mGdiPrepGrf(*ag);
 	    ao.ao_w = ag->ag_w;
 	    ao.ao_h = ag->ag_h;
 	    ao.ao_spaceb = ag->ag_spaceb;
@@ -326,7 +326,7 @@ int A2mGdiWriteObj(A2MOBJ& ao)
     switch(ao.ao_type) {
 	case A2M_PAR :
 	    ap = ao.get<A2MPAR>();
-	    A2mGdiWritePar(ap, 0, A2M_GDI_CURY, A2M_GDI_W, ap->ap_ppr.pp_just);
+	    A2mGdiWritePar(*ap, 0, A2M_GDI_CURY, A2M_GDI_W, ap->ap_ppr.pp_just);
 	    A2M_GDI_CURY += ao.ao_h + ao.ao_spacea;
 	    break;
 	case A2M_TBL :
@@ -336,7 +336,7 @@ int A2mGdiWriteObj(A2MOBJ& ao)
 	    break;
 	case A2M_GRF :
 	    ag = ao.get<A2MGRF>();
-	    A2mGdiWriteGrf(ag);
+	    A2mGdiWriteGrf(*ag);
 	    A2M_GDI_CURY += ao.ao_h + ao.ao_spacea;
 	    break;
 	case A2M_LINE :
@@ -387,26 +387,26 @@ int A2mGdiSetMargins(A2MMARGINS& am)
 }
 
 /*NH*/
-int A2mGdiPrepPar1(A2MPAR* ap)
+int A2mGdiPrepPar1(A2MPAR& ap)
 {
     A2MPPR  *pp;
 
-    if(ap == 0 || ap->ap_strs.empty()) return(0);
-    ap->split_strs();
-    A2mGdiCalcSizes(*ap);
-    pp = &(ap->ap_ppr);
-    ap->ap_spacea = (pp->pp_spacea * WprLOGY) / 72;
-    ap->ap_spaceb = (pp->pp_spaceb * WprLOGY) / 72;
-    ap->ap_lmarg = (pp->pp_lmarg * WprLOGX) / 72;
+    if(ap.ap_strs.empty()) return(0);
+    ap.split_strs();
+    A2mGdiCalcSizes(ap);
+    pp = &(ap.ap_ppr);
+    ap.ap_spacea = (pp->pp_spacea * WprLOGY) / 72;
+    ap.ap_spaceb = (pp->pp_spaceb * WprLOGY) / 72;
+    ap.ap_lmarg = (pp->pp_lmarg * WprLOGX) / 72;
     return(0);
 }
 
 /*NH*/
-int A2mGdiPrepPar2(A2MPAR* ap, int w)
+int A2mGdiPrepPar2(A2MPAR& ap, int w)
 {
-    if(ap == 0 || ap->ap_as2.empty()) return(0);
+    if(ap.ap_as2.empty()) return(0);
 
-    A2mGdiCalcRect(*ap, w - ap->ap_lmarg);
+    A2mGdiCalcRect(ap, w - ap.ap_lmarg);
     return(0);
 }
 /*NH*/
@@ -416,33 +416,33 @@ int A2mPtsToPix(int pts)
 }
 
 /*NH*/
-int A2mGdiWritePar(A2MPAR* ap, int x, int y, int w, int just)
+int A2mGdiWritePar(A2MPAR& ap, int x, int y, int w, int just)
 {
     int     i, bulw, bulh, bulm, lw, lh, pos;
 
-    if(ap == 0 || ap->ap_as2.empty()) return(0);
+    if(ap.ap_as2.empty()) return(0);
 
-    if(ap->ap_ppr.pp_bullet) {
+    if(ap.ap_ppr.pp_bullet) {
 	bulm = (8 * WprLOGX) / 72;
 	bulw = (2 * WprLOGX) / 72;
 	bulh = (2 * WprLOGY) / 72;
 	WprSetPen(1, A2mPtsToPix(2), 0);
 	WprSetBrush(2);
-	WprRectangle(A2M_GDI_MARGX + x + ap->ap_lmarg - bulm,
+	WprRectangle(A2M_GDI_MARGX + x + ap.ap_lmarg - bulm,
 		     A2M_GDI_MARGY + y + 3 * bulh, bulw, bulh);
 	}
 
     i = 0;
     while(1) {
-	if(A2mGdiCalcLineWH(ap->ap_as2, i, &lw, &lh)) return(0);
+	if(A2mGdiCalcLineWH(ap.ap_as2, i, lw, lh)) return(0);
 	switch(just) {
-	    case 1 : pos = x + ap->ap_lmarg + (w - ap->ap_lmarg - lw) / 2; break;
+	    case 1 : pos = x + ap.ap_lmarg + (w - ap.ap_lmarg - lw) / 2; break;
 	    case 2 :
 	    case 3 : pos = x + w - lw; break;
-	    default: pos = x + ap->ap_lmarg; break;
+	    default: pos = x + ap.ap_lmarg; break;
 	    }
 
-	i = A2mGdiPrintLine(ap->ap_as2, i, pos, y + lh);
+	i = A2mGdiPrintLine(ap.ap_as2, i, pos, y + lh);
 	y += lh;
 	i++;
 	}
@@ -464,18 +464,18 @@ int A2mGdiWriteLine(A2MLINE* al)
 }
 
 /*NH*/
-int A2mGdiCalcLineWH(A2MSTRLIST& as, int from, int *w, int *h)
+int A2mGdiCalcLineWH(A2MSTRLIST& as, int from, int& w, int& h)
 {
     int     i;
 
-    *w = *h = 0;
+    w = h = 0;
     if(from >= as.size()) return(-1);
     for(i = from ; i < as.size() ; i++) {
 	if(as[i].as_type == A2M_NEWLINE) {
-	    *h = as[i].as_h;
+	    h = as[i].as_h;
 	    return(0);
 	    }
-	*w += as[i].as_w;
+	w += as[i].as_w;
 	}
     return(-1);
 }
@@ -515,7 +515,7 @@ int A2mGdiCalcRect(A2MPAR& ap, int marg)
     for(i = 0 ; i < as.size() ; i++) {
 	type = as[i].as_type;
 	if(type != A2M_NEWLINE && type != A2M_SEP) continue;
-	A2mGdiCalcSubRect(as, prevsep + 1, i, &cw, &ch);
+	A2mGdiCalcSubRect(as, prevsep + 1, i, cw, ch);
 	if(type == A2M_NEWLINE) {
 	    lw += cw;
 	    if(lh < ch) lh = ch;
@@ -554,16 +554,16 @@ int A2mGdiCalcRect(A2MPAR& ap, int marg)
 }
 
 /*NH*/
-int A2mGdiCalcSubRect(A2MSTRLIST& as, int from, int to, long *w, long *h)
+int A2mGdiCalcSubRect(A2MSTRLIST& as, int from, int to, long& w, long& h)
 {
     int     i;
 
-    *w = *h = 0;
+    w = h = 0;
 
     for(i = from ; i < to ; i++) {
 	if(as[i].as_type != A2M_TEXT) continue;
-	*w += as[i].as_w;
-	if(as[i].as_h > *h) *h = as[i].as_h;
+	w += as[i].as_w;
+	if(as[i].as_h > h) h = as[i].as_h;
 	}
     return(0);
 }
@@ -630,31 +630,30 @@ int A2mGdiCalcSizes(A2MPAR& ap)
 /****************** TABLES ************************/
 
 /*NH*/
-int A2mGdiPrepTbl1(A2MTBL* at)
+int A2mGdiPrepTbl1(A2MTBL& at)
 {
     A2MTC   *tc;
     int     i, j;
 
-    if(at == 0) return(0);
-    A2mGdiPrepPar1(at->at_title.get());
-    A2mGdiPrepPar1(at->at_footnote.get());
+    if(at.at_title) A2mGdiPrepPar1(*at.at_title);
+    if(at.at_footnote) A2mGdiPrepPar1(*at.at_footnote);
 
-    if(at->at_tspacea > -10000)
-	at->at_spacea = (at->at_tspacea * WprLOGY) / 72;
+    if(at.at_tspacea > -10000)
+	at.at_spacea = (at.at_tspacea * WprLOGY) / 72;
     else
-	at->at_spacea = (4 * WprLOGY) / 72;
+	at.at_spacea = (4 * WprLOGY) / 72;
 
-    if(at->at_tspaceb > -10000)
-	at->at_spaceb = (at->at_tspaceb * WprLOGY) / 72;
+    if(at.at_tspaceb > -10000)
+	at.at_spaceb = (at.at_tspaceb * WprLOGY) / 72;
     else
-	at->at_spaceb = (2 * WprLOGY) / 72;
+	at.at_spaceb = (2 * WprLOGY) / 72;
 
-    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
-	if(at->at_tls[i].atl_type) continue;
-	for(j = 0 ; j < at->at_nc ; j++) {
-	    tc = &at->at_tls[i].atl_tcs[j];
+    for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
+	if(at.at_tls[i].atl_type) continue;
+	for(j = 0 ; j < at.at_nc ; j++) {
+	    tc = &at.at_tls[i].atl_tcs[j];
 	    if(tc->atc_par) {
-		A2mGdiPrepPar1(tc->atc_par.get());
+		A2mGdiPrepPar1(*tc->atc_par);
 		tc->atc_par->ap_spacea = 0;
 		tc->atc_par->ap_spaceb = 0;
 		tc->atc_w = tc->atc_par->ap_w;
@@ -666,53 +665,52 @@ int A2mGdiPrepTbl1(A2MTBL* at)
 
 
 /*NH*/
-int A2mGdiPrepTblWs(A2MTBL* at, int w)
+int A2mGdiPrepTblWs(A2MTBL& at, int w)
 {
     A2MTC   *tc;
     A2MPAR  *ap;
     int     i, j, maxw;
     int     totw = 0, marg = WprLOGX / 20;
 
-    if(at == 0) return(0);
-    A2mGdiPrepPar2(at->at_title.get(), w);
-    A2mGdiPrepPar2(at->at_footnote.get(), w);
+    if(at.at_title) A2mGdiPrepPar2(*at.at_title, w);
+    if(at.at_footnote) A2mGdiPrepPar2(*at.at_footnote, w);
 
     /* Calcul des largeurs en pix de chaque colonne */
-    at->at_ws.assign(at->at_nc, 0);
-    if(!at->at_widths.empty()) {
-	for(i = 0 ; i < at->at_nc ; i++)
-	    at->at_ws[i] = (at->at_widths[i] / 2.54) * WprLOGX;
+    at.at_ws.assign(at.at_nc, 0);
+    if(!at.at_widths.empty()) {
+	for(i = 0 ; i < at.at_nc ; i++)
+	    at.at_ws[i] = (at.at_widths[i] / 2.54) * WprLOGX;
 	}
     else {
-	for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
-	    if(at->at_tls[i].atl_type) continue;
-	    for(j = 0 ; j < at->at_nc ; j++) {
-		tc = &at->at_tls[i].atl_tcs[j];
+	for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
+	    if(at.at_tls[i].atl_type) continue;
+	    for(j = 0 ; j < at.at_nc ; j++) {
+		tc = &at.at_tls[i].atl_tcs[j];
 		ap = tc->atc_par.get();
 		if(ap && tc->atc_ncells == 1) {
-		    at->at_ws[j] = _max_(at->at_ws[j], (ap->ap_wmax + ap->ap_lmarg + 2 * marg));
+		    at.at_ws[j] = _max_(at.at_ws[j], (ap->ap_wmax + ap->ap_lmarg + 2 * marg));
 		    totw += ap->ap_wmax + 2 * marg;
 		    }
 		}
 	    }
 
-	if(at->at_nc > 1) maxw = (w * 45) / 100;
+	if(at.at_nc > 1) maxw = (w * 45) / 100;
 	else              maxw = (w * 95) / 100;
-	for(j = 0 ; j < at->at_nc ; j++) {
-	    if(at->at_ws[j] > maxw) at->at_ws[j] = maxw;
+	for(j = 0 ; j < at.at_nc ; j++) {
+	    if(at.at_ws[j] > maxw) at.at_ws[j] = maxw;
 	    }
 	}
 
     /* Ajuster les colonnes au min et max des cells */
-    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
-	if(at->at_tls[i].atl_type) continue;
-	for(j = 0 ; j < at->at_nc ; j++) {
-	    tc = &at->at_tls[i].atl_tcs[j];
+    for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
+	if(at.at_tls[i].atl_type) continue;
+	for(j = 0 ; j < at.at_nc ; j++) {
+	    tc = &at.at_tls[i].atl_tcs[j];
 	    ap = tc->atc_par.get();
 	    if(ap && tc->atc_ncells == 1) {
 		if(A2M_GDI_TWIDTH_FIXED == 0)
-		    at->at_ws[j] = _max_(at->at_ws[j], (ap->ap_wmin + ap->ap_lmarg + 2 * marg));
-		// at->at_ws[j] = _min_(at->at_ws[j], ap->ap_wmax);
+		    at.at_ws[j] = _max_(at.at_ws[j], (ap->ap_wmin + ap->ap_lmarg + 2 * marg));
+		// at.at_ws[j] = _min_(at.at_ws[j], ap->ap_wmax);
 		}
 	    }
 	}
@@ -720,59 +718,57 @@ int A2mGdiPrepTblWs(A2MTBL* at, int w)
 }
 
 /*NH*/
-int A2mGdiPrepTbl2(A2MTBL *at)
+int A2mGdiPrepTbl2(A2MTBL& at)
 {
     A2MTC   *tc;
     int     i, j, k, w;
 
-    if(at == 0) return(0);
 
-    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
-	if(at->at_tls[i].atl_type) continue;
-	for(j = 0 ; j < at->at_nc ; j++) {
-	    tc = &at->at_tls[i].atl_tcs[j];
+    for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
+	if(at.at_tls[i].atl_type) continue;
+	for(j = 0 ; j < at.at_nc ; j++) {
+	    tc = &at.at_tls[i].atl_tcs[j];
 	    for(k = w = 0 ; k < tc->atc_ncells ; k++)
-		w += at->at_ws[j + k];
-	    A2mGdiPrepPar2(tc->atc_par.get(), w);
+		w += at.at_ws[j + k];
+	    if(tc->atc_par) A2mGdiPrepPar2(*tc->atc_par, w);
 	    }
 	}
     return(0);
 }
 
 /*NH*/
-int A2mGdiCalcTblH(A2MTBL* at)
+int A2mGdiCalcTblH(A2MTBL& at)
 {
     A2MTC   *tc;
     A2MPAR  *ap;
     int     i, j, h = 0, lh;
 
-    if(at == 0) return(0);
-    h += A2mGdiTblTitleH(*at);
+    h += A2mGdiTblTitleH(at);
 
-    at->at_hhead = at->at_hfoot = at->at_hbody = at->at_hbody1 = 0;
-    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
-	if(at->at_tls[i].atl_type) {
+    at.at_hhead = at.at_hfoot = at.at_hbody = at.at_hbody1 = 0;
+    for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
+	if(at.at_tls[i].atl_type) {
 	    lh = WprLOGY / 10;
 	    }
 	else {
 	    lh = 0;
-	    for(j = 0 ; j < at->at_nc ; j++) {
-		ap = at->at_tls[i].atl_tcs[j].atc_par.get();
+	    for(j = 0 ; j < at.at_nc ; j++) {
+		ap = at.at_tls[i].atl_tcs[j].atc_par.get();
 		if(ap) lh = _max_(lh, ap->ap_h);
 		}
 	    }
 	h += lh;
-	switch(at->at_tls[i].atl_hbf) {
-	    case 0 : at->at_hhead += lh; break;
-	    case 2 : at->at_hfoot += lh; break;
-	    default: at->at_hbody += lh;
-		     at->at_hbody1 = _max_(at->at_hbody1, lh);
+	switch(at.at_tls[i].atl_hbf) {
+	    case 0 : at.at_hhead += lh; break;
+	    case 2 : at.at_hfoot += lh; break;
+	    default: at.at_hbody += lh;
+		     at.at_hbody1 = _max_(at.at_hbody1, lh);
 		     break;
 	    }
 	}
 
-    h += A2mGdiTblFootnoteH(*at);
-    at->at_h = at->at_h1 = h;
+    h += A2mGdiTblFootnoteH(at);
+    at.at_h = at.at_h1 = h;
     return(0);
 }
 
@@ -857,9 +853,9 @@ int A2mWriteTblHBFwr(A2MTBL& at, int from, int nc, int hbf, int i, int wr)
 	    cy += WprLOGY / 10;
 	    continue;
 	    }
-	A2mWriteTblCellwr(at, i, from, -from, nc, &cx, cy, &ch, wr);
+	A2mWriteTblCellwr(at, i, from, -from, nc, cx, cy, ch, wr);
 	for(j = 0 ; j < nc ; j++)
-	    A2mWriteTblCellwr(at, i, from, j, nc, &cx, cy, &ch, wr);
+	    A2mWriteTblCellwr(at, i, from, j, nc, cx, cy, ch, wr);
 
 	cy += ch;
 	if(hbf == 1 && hmin + cy > A2M_GDI_H) {
@@ -899,7 +895,7 @@ int A2mWriteTblHBF(A2MTBL& at, int from, int nc, int hbf)
 }
 
 /*NH*/
-int A2mWriteTblCellwr(A2MTBL& at, int line, int from, int j, int nc, int* cx, int cy, int *ch, int wr)
+int A2mWriteTblCellwr(A2MTBL& at, int line, int from, int j, int nc, int& cx, int cy, int& ch, int wr)
 {
     A2MTC   *tc = &at.at_tls[line].atl_tcs[from + j];
     A2MPAR  *ap = tc->atc_par.get();
@@ -918,10 +914,10 @@ int A2mWriteTblCellwr(A2MTBL& at, int line, int from, int j, int nc, int* cx, in
     just = tc->atc_center;                             /* JMP 28-01-99 */
     if(tc->atc_center == 5) just = ap->ap_ppr.pp_just; /* JMP 28-01-99 */
     if(tc->atc_center >= 6) just -= 6; /* JMP 17-03-00 */
-    if(wr) A2mGdiWritePar(ap, *cx + marg, cy, cw - 2 * marg, just);
+    if(wr) A2mGdiWritePar(*ap, cx + marg, cy, cw - 2 * marg, just);
 
-    if(*ch < ap->ap_h) *ch = ap->ap_h;
-    *cx += cw;
+    if(ch < ap->ap_h) ch = ap->ap_h;
+    cx += cw;
     return(0);
 }
 
@@ -942,7 +938,7 @@ int A2mGdiWriteSubTbl(A2MTBL& at, int from, int nc, int w)
 	ap = at.at_title.get();
 	if(ap) {
 	    if(A2M_GDI_CURY) A2M_GDI_CURY += ap->ap_spaceb;
-	    A2mGdiWritePar(ap, 0, A2M_GDI_CURY, w, ap->ap_ppr.pp_just);
+	    A2mGdiWritePar(*ap, 0, A2M_GDI_CURY, w, ap->ap_ppr.pp_just);
 	    A2M_GDI_CURY += ap->ap_h + ap->ap_spacea;
 	    }
 	}
@@ -956,7 +952,7 @@ int A2mGdiWriteSubTbl(A2MTBL& at, int from, int nc, int w)
 	ap = at.at_footnote.get();
 	if(ap) {
 	    if(A2M_GDI_CURY) A2M_GDI_CURY += ap->ap_spaceb;
-	    A2mGdiWritePar(ap, 0, A2M_GDI_CURY, w, ap->ap_ppr.pp_just);
+	    A2mGdiWritePar(*ap, 0, A2M_GDI_CURY, w, ap->ap_ppr.pp_just);
 	    A2M_GDI_CURY += ap->ap_h + ap->ap_spacea;
 	    }
 	}
@@ -1013,14 +1009,14 @@ int A2mPageTitle(const std::string& txt, int yt, int yr, int just)
     std::string line = buf;
     A2mSupdbl(line, 1);
     ap->add_line(line);
-    A2mGdiPrepPar1(ap);
-    A2mGdiPrepPar2(ap, A2M_GDI_W);
+    A2mGdiPrepPar1(*ap);
+    A2mGdiPrepPar2(*ap, A2M_GDI_W);
 
     WprSetPen(1, 1, 0);
     WprSetBrush(2);
     WprRectangle(A2M_GDI_MARGX, yr + A2M_GDI_MARGY, A2M_GDI_W, 1);
 
-    A2mGdiWritePar(ap, 0, yt - ap->ap_h, A2M_GDI_W, just);
+    A2mGdiWritePar(*ap, 0, yt - ap->ap_h, A2M_GDI_W, just);
     return(0);
 }
 
@@ -1101,41 +1097,39 @@ int A2mGdiReadIni(const std::string& filename)
 #define A2M_STD_COLOR 4
 
 /*NH*/
-int A2mGdiPrepGrf(A2MGRF * ag)
+int A2mGdiPrepGrf(A2MGRF& ag)
 {
-    if(ag == 0) return(0);
-    ag->ag_spacea = (8 * WprLOGY) / 72;
-    ag->ag_spaceb = (8 * WprLOGY) / 72;
-    ag->ag_w      = (ag->ag_size[0] * WprLOGX) / 2.54;
-    ag->ag_h      = (ag->ag_size[1] * WprLOGY) / 2.54;
+    ag.ag_spacea = (8 * WprLOGY) / 72;
+    ag.ag_spaceb = (8 * WprLOGY) / 72;
+    ag.ag_w      = (ag.ag_size[0] * WprLOGX) / 2.54;
+    ag.ag_h      = (ag.ag_size[1] * WprLOGY) / 2.54;
 
-    if(ag->ag_title) {
-	A2mGdiPrepPar1(ag->ag_title.get());
-	A2mGdiPrepPar2(ag->ag_title.get(), ag->ag_w);
+    if(ag.ag_title) {
+	A2mGdiPrepPar1(*ag.ag_title);
+	A2mGdiPrepPar2(*ag.ag_title, ag.ag_w);
 	}
-    if(ag->ag_footnote) {
-	A2mGdiPrepPar1(ag->ag_footnote.get());
-	A2mGdiPrepPar2(ag->ag_footnote.get(), ag->ag_w);
+    if(ag.ag_footnote) {
+	A2mGdiPrepPar1(*ag.ag_footnote);
+	A2mGdiPrepPar2(*ag.ag_footnote, ag.ag_w);
 	}
     return(0);
 }
 
 /*NH*/
-int A2mGdiWriteGrf(A2MGRF * ag)
+int A2mGdiWriteGrf(A2MGRF& ag)
 {
-    if(ag == 0) return(0);
     A2M_GRF_DEV = &A2M_GDI_GRF_DEV;
-    ag->print();
+    ag.print();
     return(0);
 }
 
 int     A2M_GDI_GRW, A2M_GDI_GRH;
 
 /*NH*/
-int A2mGdiTsf(double x1, double y1, int *gx1, int *gy1)
+int A2mGdiTsf(double x1, double y1, int& gx1, int& gy1)
 {
-    *gx1 = A2M_GDI_MARGX + (x1 * WprLOGX) / 72;
-    *gy1 = A2M_GDI_MARGY + A2M_GDI_CURY + A2M_GDI_GRH - (y1 * WprLOGX) / 72;
+    gx1 = A2M_GDI_MARGX + (x1 * WprLOGX) / 72;
+    gy1 = A2M_GDI_MARGY + A2M_GDI_CURY + A2M_GDI_GRH - (y1 * WprLOGX) / 72;
     return(0);
 }
 
@@ -1144,7 +1138,7 @@ int A2mGdiGrfInit(A2MGRF& ag)
 {
     A2mGdiGrfPrepare();
     if(ag.ag_title) {          /* JMP 19-02-98 */
-	A2mGdiWritePar(ag.ag_title.get(), 0, A2M_GDI_CURY, ag.ag_w, ag.ag_title->ap_ppr.pp_just);  /* JMP 24-02-98 */
+	A2mGdiWritePar(*ag.ag_title, 0, A2M_GDI_CURY, ag.ag_w, ag.ag_title->ap_ppr.pp_just);  /* JMP 24-02-98 */
 	A2M_GDI_CURY += ag.ag_title->ap_h + ag.ag_title->ap_spacea;
 	}
     A2M_GDI_GRW = ag.ag_w;
@@ -1164,7 +1158,7 @@ int A2mGdiGrfEnd(A2MGRF& ag)
 {
     if(ag.ag_footnote == 0) return(0);
     A2M_GDI_CURY += ag.ag_h + ag.ag_footnote->ap_spaceb;
-    A2mGdiWritePar(ag.ag_footnote.get(), 0, A2M_GDI_CURY, ag.ag_w, -1);
+    A2mGdiWritePar(*ag.ag_footnote, 0, A2M_GDI_CURY, ag.ag_w, -1);
     A2M_GDI_CURY += ag.ag_footnote->ap_h;
     return(0);
 }
@@ -1186,8 +1180,8 @@ int A2mGdiGrfLine(int axis, double x1, double y1, double x2, double y2, int prop
     }
 
     A2mGdiSetPen(props);
-    A2mGdiTsf(x1, y1, &gx1, &gy1);
-    A2mGdiTsf(x2, y2, &gx2, &gy2);
+    A2mGdiTsf(x1, y1, gx1, gy1);
+    A2mGdiTsf(x2, y2, gx2, gy2);
     WprLine(gx1, gy1, gx2, gy2);
     return(0);
 }
@@ -1199,7 +1193,7 @@ int A2mGdiGrfText(int axis, double x, double y, const std::string& string, const
     int     gx1, gy1;
 
 
-    A2mGdiTsf(x, y, &gx1, &gy1);
+    A2mGdiTsf(x, y, gx1, gy1);
     WprPrintString(gx1, gy1, string);
     return(0);
 }
@@ -1217,12 +1211,12 @@ int A2mGdiGrfPar(int axis, double x, double y, A2MPAR& par, const std::string& a
     }
 
     y += A2M_FONTSIZE / 3;
-    A2mGdiTsf(x, y, &gx1, &gy1);
+    A2mGdiTsf(x, y, gx1, gy1);
     gx1 -= A2M_GDI_MARGX;
     gy1 -= A2M_GDI_MARGY;
 
-    A2mGdiPrepPar1(&par);
-    A2mGdiPrepPar2(&par, A2M_GDI_GRW);
+    A2mGdiPrepPar1(par);
+    A2mGdiPrepPar2(par, A2M_GDI_GRW);
     par.ap_spaceb = 0;
     par.ap_lmarg = 0;
     switch(align[0]) {
@@ -1232,7 +1226,7 @@ int A2mGdiGrfPar(int axis, double x, double y, A2MPAR& par, const std::string& a
 	}
 
     gy1 -= par.ap_h / 2;
-    A2mGdiWritePar(&par, gx1, gy1, par.ap_w, -1);
+    A2mGdiWritePar(par, gx1, gy1, par.ap_w, -1);
     return(0);
 }
 
@@ -1264,8 +1258,8 @@ int A2mGdiGrfBox(int axis, double x, double y, double w, double h, int props)
     if(h < 0) {h = -h; y -= h;}
     if(w < 0) {w = -w; x -= w;}
 
-    A2mGdiTsf(x,     y_0 + y,     &gx1, &gy1);
-    A2mGdiTsf(x + w, y_0 + y + h, &gx2, &gy2);
+    A2mGdiTsf(x,     y_0 + y,     gx1, gy1);
+    A2mGdiTsf(x + w, y_0 + y + h, gx2, gy2);
     A2mGdiSetPen(0);
     A2mGdiSetBrush(props);
 /*    WprSetBrush(props + 2);
@@ -1282,18 +1276,20 @@ int A2mGdiGrfPolyLine(int axis, std::span<const double> vals, int props)
     int     i;
     int     nobs = (int)vals.size() / 2;
     double  y_0;
-    long    *lvals = (long *)SCR_malloc(nobs * 2 * sizeof(long));
+    std::vector<long> lvals(nobs * 2);
 
     if(axis == 0) y_0 = GR_Y_0;
     else y_0 = GR_Z_0;
 
     A2mGdiSetPen(props);
 
-    for(i = 0; i < nobs; i++)
-	A2mGdiTsf(GR_X_0 + vals[i * 2], y_0 + vals[i * 2 + 1],
-		  (int *)(lvals + i * 2), (int *)(lvals + i * 2 + 1));
-    WprPolyline(lvals, nobs);
-    SCR_free(lvals);
+    for(i = 0; i < nobs; i++) {
+	int gx, gy;
+	A2mGdiTsf(GR_X_0 + vals[i * 2], y_0 + vals[i * 2 + 1], gx, gy);
+	lvals[i * 2] = gx;
+	lvals[i * 2 + 1] = gy;
+	}
+    WprPolyline(lvals.data(), nobs);
     return(0);
 }
 

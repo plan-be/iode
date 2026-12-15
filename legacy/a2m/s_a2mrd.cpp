@@ -1004,7 +1004,7 @@ int A2MFILE::read_gr_ty(std::vector<A2MGXY>& gxys, int axis)
 
     CppSkipSpaces(af_cpp.get());
     CppReadString(af_cpp.get(), str, 255);
-    A2mAnalysePeriod((char *)str, &period, &skip);
+    A2mAnalysePeriod((char *)str, period, skip);
 
     /*
         CppSkipSpaces(af->af_cpp.get());
@@ -1924,12 +1924,12 @@ char    A2M_PER_CH[] = "YSQMWD";
 int     A2M_PER_NB[] = {1, 2, 4, 12, 52, 365};
 
 /*NH*/
-int A2mAnalysePeriod(const std::string& str, double * period, double * skip)
+int A2mAnalysePeriod(const std::string& str, double& period, double& skip)
 {
     size_t  i, j;
     int     nb_per, year, sub;
 
-    *period = *skip = 0.0;
+    period = skip = 0.0;
     for(i = 0; i < 4; i++)
         if(!SCR_is_num(str[i])) break;      // str[str.size()] == 0
     if(i == 0) return(0);
@@ -1944,8 +1944,8 @@ int A2mAnalysePeriod(const std::string& str, double * period, double * skip)
     sub = atoi(str.substr(j, i - j).c_str());
     if(A2M_PER_NB[nb_per] < sub) return(0);
 
-    *skip = 1.0/A2M_PER_NB[nb_per];
-    *period = (double) year + *skip * (sub - 1);
+    skip = 1.0/A2M_PER_NB[nb_per];
+    period = (double) year + skip * (sub - 1);
     return(0);
 }
 
