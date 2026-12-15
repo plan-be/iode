@@ -5,11 +5,11 @@
 extern FILE    *A2M_fdrtf;
 
 /*NH*/
-int A2mRtfPrintGrf(A2MOBJ * ao)
+int A2mRtfPrintGrf(A2MOBJ& ao)
 {
 #if defined(SCRW32) || defined (DOSW32)
 #ifndef NOEMF // Suppression des EMF/WMF pour iodew
-    A2MGRF  *ag = (A2MGRF *)ao->ao_ptr;
+    A2MGRF  *ag = (A2MGRF *)ao.ao_ptr;
     int     w, h;
 
     w = ag->ag_size[0] * 10;
@@ -21,7 +21,7 @@ int A2mRtfPrintGrf(A2MOBJ * ao)
     w = ag->ag_size[0] * 1000.0;
     h = ag->ag_size[1] * 1000.0;
 
-    A2mGdiPrintObj(ao); /* !!!! Free ao !!! */
+    A2mGdiPrintObj(&ao); /* !!!! Free ao !!! */
     A2mGdiPrintObj((A2MOBJ *)0);
     A2mGdiWMFEnd();
     fprintf(A2M_fdrtf, "\n{{\\pict\\wmetafile8\\picw%d\\pich%d\n", w, h);

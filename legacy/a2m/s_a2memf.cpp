@@ -199,13 +199,13 @@ int A2mGdiEMFGrf(char *a2mfile, char *outfile)
 	ag = (A2MGRF *)ao->ao_ptr;
 
 	if(A2mGdiEMFInit((U_ch *)outfile, 120, 90)) goto fin;
-	A2mCalcObjSize(ao, A2M_GDI_W);
-	A2mGdiWriteObj(ao);
+	A2mCalcObjSize(*ao, A2M_GDI_W);
+	A2mGdiWriteObj(*ao);
 	w = 2 * A2M_GDI_MARGX + ao->ao_w;
 	h = 2 * A2M_GDI_MARGY + ao->ao_h;
 	w = (w * 254) / (10 * WprLOGX);
 	h = (h * 254) / (10 * WprLOGY);
-	A2mGdiWriteObj(ao);
+	A2mGdiWriteObj(*ao);
 	A2mGdiEMFEnd();
 
 	if(A2mGdiEMFInit((U_ch *)outfile, w, h)) goto fin;

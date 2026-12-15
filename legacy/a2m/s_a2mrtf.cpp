@@ -280,13 +280,13 @@ int A2mRtfPrintObj(A2MOBJ * ao)
 	}
 
     if(ao->ao_type == A2M_TBL) {
-        A2mRtfPrintTbl((A2MTBL *)ao->ao_ptr);
+        A2mRtfPrintTbl(*(A2MTBL *)ao->ao_ptr);
         delete ao;
         return(0);
 	}
 
     if(ao->ao_type == A2M_GRF) {
-        A2mRtfPrintGrf(ao);
+        A2mRtfPrintGrf(*ao);
 #if !defined(SCRW32) && !defined(DOSW32) && !defined(SCRGNOME)
         delete ao;
 #endif
@@ -294,7 +294,7 @@ int A2mRtfPrintObj(A2MOBJ * ao)
 	}
 
     if(ao->ao_type == A2M_PAGE) {
-        A2mRtfPrintPage((A2MPAGE *)ao->ao_ptr, 0);
+        A2mRtfPrintPage(*(A2MPAGE *)ao->ao_ptr, 0);
         delete ao;
         return(0);
 	}
@@ -448,12 +448,12 @@ int A2mRtfPrintPar(A2MPAR * ap, int tbl)
     int     i, curimg;
 
     if(ap == 0 || ap->ap_strs == 0) return(0);
-    A2mRtfSetParProps(ap, tbl);
+    A2mRtfSetParProps(*ap, tbl);
 
     curimg = A2M_RTF_CURFIG;
-    for(i = 0 ; ap->ap_strs[i] ; i++) A2mRtfPrintStr(ap, i);
+    for(i = 0 ; ap->ap_strs[i] ; i++) A2mRtfPrintStr(*ap, i);
     A2M_RTF_CURFIG = curimg;
-    for(i = 0 ; ap->ap_strs[i] ; i++) A2mRtfPrintStrImage(ap, i);
+    for(i = 0 ; ap->ap_strs[i] ; i++) A2mRtfPrintStrImage(*ap, i);
 
     if(A2M_RTF_HELP && A2M_RTF_TOPIC >= 0) {
 	fprintf(A2M_fdrtf, "}{\\v T%04d}", A2M_RTF_TOPIC);
@@ -465,7 +465,7 @@ int A2mRtfPrintPar(A2MPAR * ap, int tbl)
 }
 
 /*NH JMP 30-08-11 */
-int A2mRtfPrintPage(A2MPAGE* ap, int tbl)
+int A2mRtfPrintPage(A2MPAGE& ap, int tbl)
 {
     if(!A2M_RTF_HELP) {
 	fprintf(A2M_fdrtf, "{\\page}\n");
@@ -475,14 +475,14 @@ int A2mRtfPrintPage(A2MPAGE* ap, int tbl)
 }
 
 /*NH*/
-int A2mRtfSetParProps(A2MPAR *ap, int tbl)
+int A2mRtfSetParProps(A2MPAR& ap, int tbl)
 {
-    A2MPPR  *pp = &(ap->ap_ppr);
+    A2MPPR  *pp = &(ap.ap_ppr);
     int     parnb;
 
-    pp->set_props(ap->ap_tag);
+    pp->set_props(ap.ap_tag);
 
-    parnb = 1 + A2MPPR::find(ap->ap_tag);
+    parnb = 1 + A2MPPR::find(ap.ap_tag);
     if(parnb <= 0) parnb = 1;
     fprintf(A2M_fdrtf, "\\pard\\plain\\s%d ", parnb);
     if(tbl) {
@@ -527,13 +527,13 @@ int A2mRtfPrintTxt(FILE * fd, U_ch * txt)
 }
 
 /*NH*/
-int A2mRtfPrintStr(A2MPAR * ap, int n)
+int A2mRtfPrintStr(A2MPAR& ap, int n)
 {
-    A2MSTR  *as = ap->ap_strs[n];
+    A2MSTR  *as = ap.ap_strs[n];
     char    buf[65];
 
-    if(A2M_NUMBERS && n == 0 && ap->ap_ppr.pp_number >= 1) {
-	A2mCalcNumbering(ap->ap_ppr.pp_number - 1, (U_ch *)buf);
+    if(A2M_NUMBERS && n == 0 && ap.ap_ppr.pp_number >= 1) {
+	A2mCalcNumbering(ap.ap_ppr.pp_number - 1, (U_ch *)buf);
 	fprintf(A2M_fdrtf, "{");
 	A2mRtfPrintAttr(ap, n);
 	A2mRtfPrintTxt(A2M_fdrtf, (U_ch *)buf);
@@ -583,9 +583,9 @@ int A2mRtfPrintStr(A2MPAR * ap, int n)
 }
 
 /*NH*/
-int A2mRtfPrintStrImage(A2MPAR * ap, int n)
+int A2mRtfPrintStrImage(A2MPAR& ap, int n)
 {
-    A2MSTR  *as = ap->ap_strs[n];
+    A2MSTR  *as = ap.ap_strs[n];
 
     switch(as->as_type) {
 	case A2M_IMAGEFR :
@@ -602,11 +602,11 @@ int A2mRtfPrintStrImage(A2MPAR * ap, int n)
 }
 
 /*NH*/
-int A2mRtfPrintAttr(A2MPAR * ap, int n)
+int A2mRtfPrintAttr(A2MPAR& ap, int n)
 {
     A2MFNT  fnt;
 
-    ap->set_font(ap->ap_strs[n], &fnt);
+    ap.set_font(ap.ap_strs[n], fnt);
 
     fprintf(A2M_fdrtf, "\\fs%d", fnt.af_size * 2);
     fprintf(A2M_fdrtf, "\\cf%d", fnt.af_color);
@@ -637,28 +637,28 @@ int A2mRtfPrintChar(FILE * fd, int ch)
 }
 
 /*NH*/
-int A2mRtfPrintTbl(A2MTBL * at)
+int A2mRtfPrintTbl(A2MTBL& at)
 {
-    if(at->at_title) A2mRtfPrintPar(at->at_title, 0);
+    if(at.at_title) A2mRtfPrintPar(at.at_title, 0);
 
     A2mRtfPrintTblLines(at, 0);
     A2mRtfPrintTblLines(at, 1);
     A2mRtfPrintTblLines(at, 2);
 
-    if(at->at_footnote) A2mRtfPrintPar(at->at_footnote, 0);
+    if(at.at_footnote) A2mRtfPrintPar(at.at_footnote, 0);
 
     return(0);
 }
 
 /*NH*/
-int A2mRtfPrintTblLines(A2MTBL * at, int hbf)
+int A2mRtfPrintTblLines(A2MTBL& at, int hbf)
 {
     A2MTC   *tc;
     int     i, j, line = 0;
 
-    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
-	if(at->at_tls[i].atl_hbf != hbf) continue;
-	if(at->at_tls[i].atl_type) {
+    for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
+	if(at.at_tls[i].atl_hbf != hbf) continue;
+	if(at.at_tls[i].atl_type) {
 	    line = 1;
 	    continue;
 	    }
@@ -666,8 +666,8 @@ int A2mRtfPrintTblLines(A2MTBL * at, int hbf)
 	if(A2M_RTF_HELP) fprintf(A2M_fdrtf, "\\trqc");
 	A2mRtfCellxs(at, i, hbf, line);
 	if(line) fprintf(A2M_fdrtf, "\\trbrdrb ");
-	for(j = 0 ; j < at->at_nc ; j++) {
-	    tc = &at->at_tls[i].atl_tcs[j];
+	for(j = 0 ; j < at.at_nc ; j++) {
+	    tc = &at.at_tls[i].atl_tcs[j];
 	    A2mRtfPrintPar(tc->atc_par, 1);
 	    if(line && A2M_RTF_HELP) fprintf(A2M_fdrtf, "\\brdrt");
 	    if(tc->atc_center == 5)                           /* JMP 28-01-99 */
@@ -683,18 +683,18 @@ int A2mRtfPrintTblLines(A2MTBL * at, int hbf)
 }
 
 /*NH*/
-int A2mRtfCellxs(A2MTBL * at, int line, int hbf, int hline)
+int A2mRtfCellxs(A2MTBL& at, int line, int hbf, int hline)
 {
     A2MTC   *tc;
     int     i, k, fl, ll;
     long    pos, nc;
 
-    tc = at->at_tls[line].atl_tcs.data();
+    tc = at.at_tls[line].atl_tcs.data();
     nc = tc->atc_ncells;
-    if(!at->at_widths.empty()) {
-	pos = 1440.0 * at->at_widths[0] / 2.54;
+    if(!at.at_widths.empty()) {
+	pos = 1440.0 * at.at_widths[0] / 2.54;
 	for(k = 1 ; k < nc ; k++)
-	    pos += (long) (1440.0 * at->at_widths[k] / 2.54);
+	    pos += (long) (1440.0 * at.at_widths[k] / 2.54);
 	}
     else {
 	pos = (14400L * (long)A2M_RTF_TCOL1) / 254L;
@@ -705,23 +705,23 @@ int A2mRtfCellxs(A2MTBL * at, int line, int hbf, int hline)
 
     if(A2M_RTF_HELP == 0) {
 	fprintf(A2M_fdrtf, "\\brdrth\\clbrdrl");
-	if(nc >= at->at_nc) fprintf(A2M_fdrtf, "\\clbrdrr");
+	if(nc >= at.at_nc) fprintf(A2M_fdrtf, "\\clbrdrr");
 	if(hline || fl == line)      fprintf(A2M_fdrtf, "\\clbrdrt");
 	if(ll == line)      fprintf(A2M_fdrtf, "\\clbrdrb");
 	}
     fprintf(A2M_fdrtf, "\\cellx%ld", pos);
 
-    for(i = nc ; i < at->at_nc ; i++) {
-	tc = &at->at_tls[line].atl_tcs[i];
+    for(i = nc ; i < at.at_nc ; i++) {
+	tc = &at.at_tls[line].atl_tcs[i];
 	nc = tc->atc_ncells;
-	if(!at->at_widths.empty())
+	if(!at.at_widths.empty())
 	    for(k = 0 ; k < nc ; k++)
-		pos += (long) (1440.0 * at->at_widths[k + i] / 2.54);
+		pos += (long) (1440.0 * at.at_widths[k + i] / 2.54);
 	else
 	    pos += (nc * 14400L * (long)A2M_RTF_TCOLN) / 254L;
 
 	if(A2M_RTF_HELP == 0) {
-	    if(i + nc >= at->at_nc) fprintf(A2M_fdrtf, "\\brdrth\\clbrdrr\\clbrdrl");  /* JMP 05-01-02 */
+	    if(i + nc >= at.at_nc) fprintf(A2M_fdrtf, "\\brdrth\\clbrdrr\\clbrdrl");  /* JMP 05-01-02 */
 	    if(hline || fl == line)          fprintf(A2M_fdrtf, "\\clbrdrt");
 	    if(ll == line)          fprintf(A2M_fdrtf, "\\clbrdrb");
 	    }
@@ -734,26 +734,26 @@ int A2mRtfCellxs(A2MTBL * at, int line, int hbf, int hline)
 }
 
 /*NH*/
-int A2mRtfCalcFirstLine(A2MTBL * at, int hbf)
+int A2mRtfCalcFirstLine(A2MTBL& at, int hbf)
 {
     int     i;
 
-    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
-	if(at->at_tls[i].atl_hbf != hbf) continue;
-	if(at->at_tls[i].atl_type) continue;
+    for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
+	if(at.at_tls[i].atl_hbf != hbf) continue;
+	if(at.at_tls[i].atl_type) continue;
 	return(i);
 	}
     return(-1);
 }
 
 /*NH*/
-int A2mRtfCalcLastLine(A2MTBL * at, int hbf)
+int A2mRtfCalcLastLine(A2MTBL& at, int hbf)
 {
     int     i, last = -1;
 
-    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
-	if(at->at_tls[i].atl_hbf != hbf) continue;
-	if(at->at_tls[i].atl_type) continue;
+    for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
+	if(at.at_tls[i].atl_hbf != hbf) continue;
+	if(at.at_tls[i].atl_type) continue;
 	last = i;
 	}
     return(last);

@@ -260,12 +260,12 @@ int A2MGRF::plot()
 		switch(gxy->xy_type) {
 			case 'L' :  A2mGrfPlotXy(gxy->xy_axis, gxy->xy_type,
 				gxy->xy_nobs, gxy->xy_vals, pen);
-				A2mGrfLabel(i, gxy->xy_type, gxy->xy_title, pen);
+				A2mGrfLabel(i, gxy->xy_type, *gxy->xy_title, pen);
 				pen++;
 				break;
 			case 'B' :  A2mGrfPlotXy(gxy->xy_axis, gxy->xy_type,
 				gxy->xy_nobs, gxy->xy_vals, brush);
-				A2mGrfLabel(i, gxy->xy_type, gxy->xy_title, brush);
+				A2mGrfLabel(i, gxy->xy_type, *gxy->xy_title, brush);
 				if(A2M_GR_MULTIBAR > 0) {
 					if(gxy->xy_axis == 0) A2MGRFMULTI_Y_STACK = 1;
 					else                              A2MGRFMULTI_Z_STACK = 1;
@@ -493,16 +493,16 @@ int A2MGRF::grid_line(int type, double left, double right, double span, A2MPAR *
     if(text != NULL) {
 	if(U_is_in(ag_grid[dir], "Tt") && A2M_GALIGN == 'M') {
 	    if(xt + m <= maxi)
-	       A2mGrfPar(axis, xt + m, yt, text, align, "Black");
+	       A2mGrfPar(axis, xt + m, yt, *text, align, "Black");
 	}
 	else
-	    A2mGrfPar(axis, xt, yt, text, align, "Black");
+	    A2mGrfPar(axis, xt, yt, *text, align, "Black");
 	}
 
     return(0);
 }
 
-int A2mGrfPar(int axis, double x1, double y1, A2MPAR *par, char *align, char *color)
+int A2mGrfPar(int axis, double x1, double y1, A2MPAR& par, char *align, char *color)
 {
     char    *ptr;
     double  y_origin, y_scale;
@@ -518,7 +518,7 @@ int A2mGrfPar(int axis, double x1, double y1, A2MPAR *par, char *align, char *co
 
     A2mDEVGrfPar(axis, (x1 - GR_X_origin) * GR_X_scale,
 		 (y1 - y_origin) * y_scale,
-		 par, align, color);
+		 &par, align, color);
 
     return(0);
 }
@@ -769,12 +769,12 @@ int A2MPAR::is_empty()
 	return(1); // Empty Par
 }
 
-int A2mGrfLabel(int nbr, int type, A2MPAR *title, int props)
+int A2mGrfLabel(int nbr, int type, A2MPAR& title, int props)
 {
 	int         i, line, col;
 	double      x, y, width;
 
-	if(title->is_empty()) return(0); // GB 17/03/2009
+	if(title.is_empty()) return(0); // GB 17/03/2009
 
 	line = nbr%3;
 	col = nbr/3;
@@ -814,7 +814,7 @@ int A2mGrfLabel(int nbr, int type, A2MPAR *title, int props)
 		    break;
     }
 
-    A2mDEVGrfPar(-1, x + 3.0*A2M_FONTSIZE, y, title, "Left", "Black");
+    A2mDEVGrfPar(-1, x + 3.0*A2M_FONTSIZE, y, &title, "Left", "Black");
 
     return(0);
 }

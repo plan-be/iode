@@ -22,7 +22,7 @@ char   *A2M_FRM_BASEFONT = "Arial"; /* JMP 05-01-2017 */
 
 /* Private */
 int A2mFrColorCatalog(void);
-int A2mFrPrintNewPage(A2MPAGE *apg);
+int A2mFrPrintNewPage(A2MPAGE& apg);
 char    *A2M_FRCOLORS[] = {
     "Black",
     "White",
@@ -232,13 +232,13 @@ int A2mFrPrintObj(A2MOBJ * ao)
         A2mFrPrintPar((A2MPAR *)ao->ao_ptr, 0, 0, 0, 0, -1, 0L);
 
     if(ao->ao_type == A2M_TBL)
-        A2mFrPrintTbl((A2MTBL *)ao->ao_ptr);
+        A2mFrPrintTbl(*(A2MTBL *)ao->ao_ptr);
 
     if(ao->ao_type == A2M_GRF)
-        A2mFrPrintGrf((A2MGRF *)ao->ao_ptr);
+        A2mFrPrintGrf(*(A2MGRF *)ao->ao_ptr);
 
     if(ao->ao_type == A2M_PAGE)
-        A2mFrPrintNewPage((A2MPAGE *)ao->ao_ptr);
+        A2mFrPrintNewPage(*(A2MPAGE *)ao->ao_ptr);
 
     delete ao;
     return(0);
@@ -271,28 +271,28 @@ int A2mFrEnd(char * outfile)
 }
 
 /*NH*/
-int A2mFrPrintNewPage(A2MPAGE *apg)
+int A2mFrPrintNewPage(A2MPAGE& apg)
 {
     fprintf(A2M_fdfrw, " <Para <Pgf <PgfTag `newpage'>> <ParaLine <String ` '> >>\n");
     /* JMP 17-01-02 */
     return(0);
 }
 /*NH*/
-int A2mFrCalcBlc(A2MPAR * ap)
+int A2mFrCalcBlc(A2MPAR& ap)
 {
     /* GB 03/05/04 */
     int     i;
     U_ch    *txt;
 
-    if(ap->ap_strs == 0 || ap->ap_strs[0] == 0) return(0);
-    txt = ap->ap_strs[0]->as_txt;
+    if(ap.ap_strs == 0 || ap.ap_strs[0] == 0) return(0);
+    txt = ap.ap_strs[0]->as_txt;
     if(txt == 0) return(0);
     for(i = 0 ; txt[i] == ' ' ; i++);
     if(txt[i] == 0) return(0);
     return(i); /* JMP 07-04-08 */
 
-    U_ljust_text(ap->ap_strs[0]->as_txt);
-    SCR_strip(ap->ap_strs[0]->as_txt);
+    U_ljust_text(ap.ap_strs[0]->as_txt);
+    SCR_strip(ap.ap_strs[0]->as_txt);
     return(i);
 }
 
@@ -341,7 +341,7 @@ int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, 
 
     fprintf(fd, "> <ParaLine ");
     for(i = 0 ; ap->ap_strs[i] ; i++)
-        A2mFrPrintStr(fd, ap, i);
+        A2mFrPrintStr(fd, *ap, i);
 
     if(var) fprintf(fd, "\n    <Variable <VariableName `%s'>>\n", var);
 
@@ -355,9 +355,9 @@ int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, 
 }
 
 /*NH*/
-int A2mFrPrintStr(FILE * fd, A2MPAR * ap, int n)
+int A2mFrPrintStr(FILE * fd, A2MPAR& ap, int n)
 {
-    A2MSTR  *as = ap->ap_strs[n];
+    A2MSTR  *as = ap.ap_strs[n];
     int     i;
 
     A2mFrPrintAttr(fd, ap, n);
@@ -607,15 +607,15 @@ int A2mFrAFrame(FILE * fd, char * rfilename, int type)
 }
 
 /*NH*/
-int A2mFrPrintAttr(FILE * fd, A2MPAR * ap, int n)
+int A2mFrPrintAttr(FILE * fd, A2MPAR& ap, int n)
 {
     A2MFNT  fnt, fntp;
     A2MSTR  *asp = 0, *as;
 
-    as = ap->ap_strs[n];
-    if(n) asp = ap->ap_strs[n - 1];
-    ap->set_font(as, &fnt);
-    ap->set_font(asp, &fntp);
+    as = ap.ap_strs[n];
+    if(n) asp = ap.ap_strs[n - 1];
+    ap.set_font(as, fnt);
+    ap.set_font(asp, fntp);
 
     if(fnt.af_underline != fntp.af_underline) {
         if(fnt.af_underline) fprintf(fd, " <Font <FUnderline Yes>>");
@@ -656,11 +656,11 @@ int A2mFrPrintAttr(FILE * fd, A2MPAR * ap, int n)
 }
 
 /*NH*/
-int A2mFrPrintTbl(A2MTBL * at)
+int A2mFrPrintTbl(A2MTBL& at)
 {
     /* 1. fdfrw */
-    if(at->at_title && A2M_FRM_TTITLE == 0)
-        A2mFrPrintPar(at->at_title, 0, 0, A2M_TBLID, 0, -1, 0L);
+    if(at.at_title && A2M_FRM_TTITLE == 0)
+        A2mFrPrintPar(at.at_title, 0, 0, A2M_TBLID, 0, -1, 0L);
     else {
         fprintf(A2M_fdfrw, " <Para <Pgf <PgfTag `Table'>>\n"); /* JMP 25-02-99 */
         fprintf(A2M_fdfrw, "  <ParaLine <ATbl %d>>\n", A2M_TBLID);
@@ -670,15 +670,15 @@ int A2mFrPrintTbl(A2MTBL * at)
     /* 2. fdtbl */
     fprintf(A2M_fdtbl, " <Tbl <TblID %d>\n", A2M_TBLID++);
 
-    if(!at->at_tag.empty()) fprintf(A2M_fdtbl, " <TblTag `%s'>",  at->at_tag.c_str());
+    if(!at.at_tag.empty()) fprintf(A2M_fdtbl, " <TblTag `%s'>",  at.at_tag.c_str());
     else           fprintf(A2M_fdtbl, " <TblTag `Format A'>");
 
-    fprintf(A2M_fdtbl, " <TblNumColumns %d>\n", at->at_nc);
+    fprintf(A2M_fdtbl, " <TblNumColumns %d>\n", at.at_nc);
     A2mFrPrintTblFmt(A2M_fdtbl, at);
-    if(at->at_title && A2M_FRM_TTITLE) {
+    if(at.at_title && A2M_FRM_TTITLE) {
         fprintf(A2M_fdtbl, " <TblTitle\n");
         fprintf(A2M_fdtbl, "    <TblTitleContent\n");
-        A2mFrPrintPar(at->at_title, 1, 0, 0, 0, -1, (U_ch *)"Table Continuation");
+        A2mFrPrintPar(at.at_title, 1, 0, 0, 0, -1, (U_ch *)"Table Continuation");
         fprintf(A2M_fdtbl, "    > # end of TblTitleContent\n");
         fprintf(A2M_fdtbl, "   > # end of TblTitle\n");
     }
@@ -688,7 +688,7 @@ int A2mFrPrintTbl(A2MTBL * at)
 
     fprintf(A2M_fdtbl, " >\n");
 
-    if(at->at_footnote) A2mFrPrintPar(at->at_footnote, 0, 0, 0, 0, -1, 0L);
+    if(at.at_footnote) A2mFrPrintPar(at.at_footnote, 0, 0, 0, 0, -1, 0L);
     return(0);
 }
 
@@ -723,9 +723,9 @@ char *A2mFrRuling(int line)
 
 
 /*NH*/
-int A2mFrPrintTblFmt(FILE * fd, A2MTBL * at)
+int A2mFrPrintTblFmt(FILE * fd, A2MTBL& at)
 {
-    int     i, b = at->at_border;
+    int     i, b = at.at_border;
 
     if(b < 0) b = A2M_FRM_TBORDER;
 
@@ -736,39 +736,39 @@ int A2mFrPrintTblFmt(FILE * fd, A2MTBL * at)
     fprintf(fd, "   <TblBlockSize 10>\n");                  /* JMP 02-04-98 */
     fprintf(fd, "   <TblAlignment TblLRuling>\n");             /* JMP 02-04-98 */
 
-    if(!at->at_widths.empty()) {
-        for(i = 0 ; i < at->at_nc ; i++)
-            fprintf(A2M_fdtbl, " <TblColumn <TblColumnNum %d> <TblColumnWidth %lf cm>>\n", i, at->at_widths[i]); /* JMP 30-07-98 */
+    if(!at.at_widths.empty()) {
+        for(i = 0 ; i < at.at_nc ; i++)
+            fprintf(A2M_fdtbl, " <TblColumn <TblColumnNum %d> <TblColumnWidth %lf cm>>\n", i, at.at_widths[i]); /* JMP 30-07-98 */
     }
     else {
         fprintf(A2M_fdtbl, " <TblColumn <TblColumnNum 0> <TblColumnWidthA 0 %d mm>>\n", A2M_FRM_TCOL1);
-        for(i = 1 ; i < at->at_nc ; i++) {
-            if(at->at_nc == 2)
+        for(i = 1 ; i < at.at_nc ; i++) {
+            if(at.at_nc == 2)
                 fprintf(A2M_fdtbl, " <TblColumn <TblColumnNum 1> <TblColumnWidthA 0 %d mm>>\n", A2M_FRM_TCOL1);
             else
                 fprintf(A2M_fdtbl, " <TblColumn <TblColumnNum %d> <TblColumnWidthP 1>>\n", i);
         }
     }
 
-    if(at->at_shadbrush[0]) {
-        fprintf(fd, "   <TblHFFill %d>\n", A2mFrCalcShading(at->at_shadbrush[0]));
+    if(at.at_shadbrush[0]) {
+        fprintf(fd, "   <TblHFFill %d>\n", A2mFrCalcShading(at.at_shadbrush[0]));
         fprintf(fd, "   <TblHFSeparation 4>\n");
         if(A2M_FRM_TCOLOR)
-            fprintf(fd, "   <TblHFColor `%s'>\n", A2M_FRCOLORS[at->at_shadcol[0]]);
+            fprintf(fd, "   <TblHFColor `%s'>\n", A2M_FRCOLORS[at.at_shadcol[0]]);
         else
             fprintf(fd, "   <TblHFColor `None'>\n");
     }
-    if(at->at_shadbrush[1]) {
-        fprintf(fd, "   <TblBodyFill %d>\n", A2mFrCalcShading(at->at_shadbrush[1]));
+    if(at.at_shadbrush[1]) {
+        fprintf(fd, "   <TblBodyFill %d>\n", A2mFrCalcShading(at.at_shadbrush[1]));
         fprintf(fd, "   <TblBodySeparation 4>\n");
         if(A2M_FRM_TCOLOR)
-            fprintf(fd, "   <TblBodyColor `%s'>\n", A2M_FRCOLORS[at->at_shadcol[1]]);
+            fprintf(fd, "   <TblBodyColor `%s'>\n", A2M_FRCOLORS[at.at_shadcol[1]]);
         else
             fprintf(fd, "   <TblBodyColor `None'>\n");
-        fprintf(fd, "   <TblXFill %d>\n", A2mFrCalcShading(at->at_shadbrush[1]));
+        fprintf(fd, "   <TblXFill %d>\n", A2mFrCalcShading(at.at_shadbrush[1]));
         fprintf(fd, "   <TblXSeparation 4>\n");
         if(A2M_FRM_TCOLOR)
-            fprintf(fd, "   <TblXColor `%s'>\n", A2M_FRCOLORS[at->at_shadcol[1]]);
+            fprintf(fd, "   <TblXColor `%s'>\n", A2M_FRCOLORS[at.at_shadcol[1]]);
         else
             fprintf(fd, "   <TblXColor `None'>\n");
     }
@@ -787,20 +787,20 @@ int A2mFrPrintTblFmt(FILE * fd, A2MTBL * at)
 }
 
 /*NH*/
-int A2mFrTblNbLines(A2MTBL * at, int hbf)
+int A2mFrTblNbLines(A2MTBL& at, int hbf)
 {
     int     nb = 0, i;
 
-    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
-        if(at->at_tls[i].atl_hbf != hbf) continue;
-        if(at->at_tls[i].atl_type) continue;
+    for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
+        if(at.at_tls[i].atl_hbf != hbf) continue;
+        if(at.at_tls[i].atl_type) continue;
         nb++;
     }
     return(nb);
 }
 
 /*NH*/
-int A2mFrPrintTblLines(A2MTBL * at, int hbf)
+int A2mFrPrintTblLines(A2MTBL& at, int hbf)
 {
     A2MTC   *tc;
     int     i, j, line = 0, just;
@@ -819,15 +819,15 @@ int A2mFrPrintTblLines(A2MTBL * at, int hbf)
             break;
     }
 
-    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
-        if(at->at_tls[i].atl_hbf != hbf) continue;
-        if(at->at_tls[i].atl_type) {
+    for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
+        if(at.at_tls[i].atl_hbf != hbf) continue;
+        if(at.at_tls[i].atl_type) {
             line = 1;
             continue;
         }
         fprintf(A2M_fdtbl, "   <Row\n");
-        for(j = 0 ; j < at->at_nc ; j++) {
-            tc = &at->at_tls[i].atl_tcs[j];
+        for(j = 0 ; j < at.at_nc ; j++) {
+            tc = &at.at_tls[i].atl_tcs[j];
             fprintf(A2M_fdtbl, "    <Cell ");
             if(tc->atc_ncells > 1) fprintf(A2M_fdtbl, " <CellColumns %d>",
                                                tc->atc_ncells);
@@ -1133,61 +1133,61 @@ int A2mFrCatalogPar(void)
 
     fprintf(A2M_fdfrm, "<PgfCatalog\n");
     for(i = 0 ; i < (int)A2M_PPRS.size() ; i++)
-        A2mFrCatalog1Par(A2M_fdfrm, &A2M_PPRS[i]);
+        A2mFrCatalog1Par(A2M_fdfrm, A2M_PPRS[i]);
 
     fprintf(A2M_fdfrm, "> # End of PgfCatalog\n");
     return(0);
 }
 
 /*NH*/
-int A2mFrCatalog1Par(FILE * fd, A2MPPR * pp)
+int A2mFrCatalog1Par(FILE * fd, A2MPPR& pp)
 {
     int     i;
 
     fprintf(fd, " <Pgf\n");
-    fprintf(fd, "  <PgfTag `%s'>\n", pp->pp_tag.c_str());
-    fprintf(fd, "  <PgfAlignment %s>\n", A2mFrAlignment(pp->pp_just));
-    fprintf(fd, "  <PgfPlacement %s>\n", A2mFrPlacement(pp->pp_newpage));
-    fprintf(fd, "  <PgfSpBefore  %d pt>\n", pp->pp_spaceb);
-    fprintf(fd, "  <PgfSpAfter  %d pt>\n", pp->pp_spacea);
-    fprintf(fd, "  <PgfWithNext %s>\n", A2mFrNoYes(pp->pp_keepwn));
+    fprintf(fd, "  <PgfTag `%s'>\n", pp.pp_tag.c_str());
+    fprintf(fd, "  <PgfAlignment %s>\n", A2mFrAlignment(pp.pp_just));
+    fprintf(fd, "  <PgfPlacement %s>\n", A2mFrPlacement(pp.pp_newpage));
+    fprintf(fd, "  <PgfSpBefore  %d pt>\n", pp.pp_spaceb);
+    fprintf(fd, "  <PgfSpAfter  %d pt>\n", pp.pp_spacea);
+    fprintf(fd, "  <PgfWithNext %s>\n", A2mFrNoYes(pp.pp_keepwn));
     fprintf(fd, "  <PgfFont\n");
-    fprintf(fd, "   <FFamily `%s'>\n", A2mFrFontFamily(pp->pp_fnt.af_family));
-    if(pp->pp_fnt.af_bold)      fprintf(fd, "   <FWeight `Bold'>\n");
+    fprintf(fd, "   <FFamily `%s'>\n", A2mFrFontFamily(pp.pp_fnt.af_family));
+    if(pp.pp_fnt.af_bold)      fprintf(fd, "   <FWeight `Bold'>\n");
     else                        fprintf(fd, "   <FWeight `Regular'>\n");
-    if(pp->pp_fnt.af_italic)    fprintf(fd, "   <FAngle `Oblique'>\n");
+    if(pp.pp_fnt.af_italic)    fprintf(fd, "   <FAngle `Oblique'>\n");
     else                        fprintf(fd, "   <FAngle `Regular'>\n");
-    if(pp->pp_fnt.af_underline) fprintf(fd, "   <FUnderlining FSingle>\n");
+    if(pp.pp_fnt.af_underline) fprintf(fd, "   <FUnderlining FSingle>\n");
     else                        fprintf(fd, "   <FUnderlining FNoUnderlining>\n");
-    fprintf(fd, "   <FSize  %d pt>\n", pp->pp_fnt.af_size);
-    fprintf(fd, "   <FColor `%s'>\n", A2M_FRCOLORS[pp->pp_fnt.af_color]);
+    fprintf(fd, "   <FSize  %d pt>\n", pp.pp_fnt.af_size);
+    fprintf(fd, "   <FColor `%s'>\n", A2M_FRCOLORS[pp.pp_fnt.af_color]);
     fprintf(fd, "  > # end of PgfFont\n");
     fprintf(fd, "  <PgfLineSpacing Fixed>\n");
-    if(pp->pp_bullet) {
-        fprintf(fd, "  <PgfFIndent  %d pt>\n", pp->pp_lmarg);
-        fprintf(fd, "  <PgfLIndent  %d pt>\n", pp->pp_lmarg + 8);
+    if(pp.pp_bullet) {
+        fprintf(fd, "  <PgfFIndent  %d pt>\n", pp.pp_lmarg);
+        fprintf(fd, "  <PgfLIndent  %d pt>\n", pp.pp_lmarg + 8);
         fprintf(fd, "  <PgfAutoNum Yes>\n");
         fprintf(fd, "  <PgfNumFormat `\\xa5 \\\\t'>\n");
         fprintf(fd, "  <PgfNumTabs 1>\n");
         fprintf(fd, "  <TabStop\n");
-        fprintf(fd, "   <TSX  %d pt>\n", pp->pp_lmarg + 8);
+        fprintf(fd, "   <TSX  %d pt>\n", pp.pp_lmarg + 8);
         fprintf(fd, "   <TSType Left>\n");
         fprintf(fd, "   <TSLeaderStr ` '>\n");
         fprintf(fd, "  > # end of TabStop\n");
     }
-    else if(pp->pp_number) {
-        fprintf(fd, "  <PgfFIndent  %d pt>\n", pp->pp_lmarg);
-        fprintf(fd, "  <PgfLIndent  %d pt>\n", pp->pp_lmarg + 16);
+    else if(pp.pp_number) {
+        fprintf(fd, "  <PgfFIndent  %d pt>\n", pp.pp_lmarg);
+        fprintf(fd, "  <PgfLIndent  %d pt>\n", pp.pp_lmarg + 16);
         fprintf(fd, "  <PgfAutoNum Yes>\n");
         fprintf(fd, "  <PgfNumFormat `< \\>");
-        for(i = 1 ; i < pp->pp_number - 1 ; i++) fprintf(fd, "<n\\>.");
-        if(pp->pp_number > 1) fprintf(fd, "<n+\\> \\\\t'>\n");
+        for(i = 1 ; i < pp.pp_number - 1 ; i++) fprintf(fd, "<n\\>.");
+        if(pp.pp_number > 1) fprintf(fd, "<n+\\> \\\\t'>\n");
         else                  fprintf(fd, " \\\\t'>\n");
     }
     else {
         fprintf(fd, "  <PgfAutoNum No>\n");
-        fprintf(fd, "  <PgfLIndent  %d pt>\n", pp->pp_lmarg);
-        fprintf(fd, "  <PgfFIndent  %d pt>\n", pp->pp_lmarg);
+        fprintf(fd, "  <PgfLIndent  %d pt>\n", pp.pp_lmarg);
+        fprintf(fd, "  <PgfFIndent  %d pt>\n", pp.pp_lmarg);
     }
 
     fprintf(fd, " > # end of Pgf\n");
@@ -1251,10 +1251,10 @@ int A2mFrmReadIni(char * filename)
 /***************** GRAPHICS ***********************/
 
 /*NH*/
-int A2mFrPrintGrf(A2MGRF * agrf)
+int A2mFrPrintGrf(A2MGRF& agrf)
 {
     A2M_GRF_DEV = &A2M_FR_GRF_DEV;
-    agrf->print();
+    agrf.print();
     return(0);
 }
 
@@ -1428,7 +1428,7 @@ int A2mFrGrfPar(int axis, double x, double y, A2MPAR *par, char *align, char *co
     fprintf(fd, "  <Font <FTag `%s'> <FColor `%s'>>", par->ap_tag.c_str(), color);
     fprintf(fd, "  <TLAlignment %s> <TLOrigin %5.2f %5.2f>", align,
             x,  GR_HEIGHT - y);
-    for(i = 0 ; par->ap_strs[i] ; i++) A2mFrPrintStr(fd, par, i);
+    for(i = 0 ; par->ap_strs[i] ; i++) A2mFrPrintStr(fd, *par, i);
     fprintf(fd, ">\n");
     return(0);
 }

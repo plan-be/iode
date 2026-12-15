@@ -423,7 +423,7 @@ A2MOBJ *A2MFILE::read_topic()
     A2M_CURTOPIC = atp->atp_nb = (short)CppReadLong(af_cpp);
     atp->atp_level = (short)CppReadLong(af_cpp);
     CppSkipSpaces(af_cpp);
-    read_topic_keyws(atp);
+    read_topic_keyws(*atp);
     CppSkipToEol(af_cpp);
     return(ao);
 }
@@ -432,17 +432,17 @@ A2MOBJ *A2MFILE::read_topic()
  *  @brief Reads the keywords of a topic up to the end of the line and sets atp_keyws,
  *         atp_keywsu (uppercase) and atp_lg.
  */
-void A2MFILE::read_topic_keyws(A2MTOP *atp)
+void A2MFILE::read_topic_keyws(A2MTOP& atp)
 {
     U_ch    *keyws = CppReadToChars(af_cpp, (U_ch *)"\n");
 
     if(keyws == 0) keyws = SCR_stracpy((U_ch *)"");
     SCR_strip(keyws);
-    atp->atp_keyws = (char *)keyws;
+    atp.atp_keyws = (char *)keyws;
     SCR_upper(keyws);
-    atp->atp_keywsu = (char *)keyws;
+    atp.atp_keywsu = (char *)keyws;
     SCR_free(keyws);
-    atp->atp_lg = (short)atp->atp_keyws.size();
+    atp.atp_lg = (short)atp.atp_keyws.size();
 }
 
 /*NH*/
@@ -457,7 +457,7 @@ A2MOBJ *A2MFILE::read_topic_alias()
 
     atp->atp_nb = A2M_CURTOPIC;
     CppSkipSpaces(af_cpp);
-    read_topic_keyws(atp);
+    read_topic_keyws(*atp);
     CppSkipToEol(af_cpp);
     return(ao);
 }
@@ -618,7 +618,7 @@ char *A2M_TBLHBF[] = {
 };
 
 /*NH*/
-int A2MFILE::read_tbl_line(A2MTBL * at, int pos)
+int A2MFILE::read_tbl_line(A2MTBL& at, int pos)
 {
     U_ch    chars[3], *cell, str[51];
     A2MTC   *tc;
@@ -626,17 +626,17 @@ int A2MFILE::read_tbl_line(A2MTBL * at, int pos)
     int     ch, col = 0, tag;
 
     sprintf((char *)chars, "\n%c", A2M_SEPCH);
-    at->add_line(0, pos);
+    at.add_line(0, pos);
 
     while(1) {
-        if(col >= at->at_nc) {
-            at->set_nc(col + 1);
+        if(col >= at.at_nc) {
+            at.set_nc(col + 1);
             /*   A2mPrintError(af, "Too many columns");
                CppSkipToEol(af->af_cpp);
                return;
             */
         }
-        tc = &at->at_tls.back().atl_tcs[col];
+        tc = &at.at_tls.back().atl_tcs[col];
 
         ch = CppGetc(af_cpp);
 
@@ -698,7 +698,7 @@ int A2MFILE::read_tbl_line(A2MTBL * at, int pos)
 }
 
 /*NH*/
-int A2MFILE::read_tbl_width(A2MTBL * at)
+int A2MFILE::read_tbl_width(A2MTBL& at)
 {
     U_ch    str[51];
     int     j, i = 0;
@@ -713,21 +713,21 @@ int A2MFILE::read_tbl_width(A2MTBL * at)
         CppSkipSpaces(af_cpp);
         CppReadString(af_cpp, str, 255);
         if(str[0] == 0) break;
-        if(at->at_widths.empty())
-            at->at_widths.assign(at->at_nc, 0.0);
+        if(at.at_widths.empty())
+            at.at_widths.assign(at.at_nc, 0.0);
 
-        at->at_widths[i] = atof((char *)str);
-        if(at->at_widths[i] == 0) at->at_widths[i] = 1.0;
+        at.at_widths[i] = atof((char *)str);
+        if(at.at_widths[i] == 0) at.at_widths[i] = 1.0;
         i++;
-        if(i >= at->at_nc) break;
+        if(i >= at.at_nc) break;
     }
 
     if(i == 0) {                   /* JMP 18-02-99 */
-        at->at_widths.clear();     /* JMP 18-02-99 */
+        at.at_widths.clear();     /* JMP 18-02-99 */
     }
     else {
-        for(j = i; j < at->at_nc ; j++)
-            at->at_widths[j] = at->at_widths[i - 1];
+        for(j = i; j < at.at_nc ; j++)
+            at.at_widths[j] = at.at_widths[i - 1];
     }
 
     CppSkipToEol(af_cpp); /* \n */
@@ -803,7 +803,7 @@ A2MOBJ *A2MFILE::read_tbl()
             CppReadWord(af_cpp, str, 50);
             SCR_lower(str);
             if(read_cmd_no_obj((char *)str)) ; /* No action */
-            else if(strcmp("twidth", (char *)str) == 0) read_tbl_width(at);
+            else if(strcmp("twidth", (char *)str) == 0) read_tbl_width(*at);
 
             else if(strcmp("ttitle", (char *)str) == 0)     read_par_line(&(at->at_title));
             else if(strcmp("tfootnote", (char *)str) == 0)  read_par_line(&(at->at_footnote));
@@ -845,7 +845,7 @@ A2MOBJ *A2MFILE::read_tbl()
 
         /* &nC....&.... */
         else if(ch == A2M_SEPCH)
-            read_tbl_line(at, pos);
+            read_tbl_line(*at, pos);
 
         else if(ch == '\n') ; /* Skip empty lines */
 
@@ -1168,18 +1168,18 @@ int A2MFILE::read_gr_ty(A2MGXY *** gxys, int axis)
 }
 
 /*NH JMP 20-02-98 */
-int A2MFILE::read_gr_box(A2MGRF * ag)
+int A2MFILE::read_gr_box(A2MGRF& ag)
 {
     char    str[256];
     int     br, pct;
 
-    ag->ag_box = (short)CppReadLong(af_cpp);
+    ag.ag_box = (short)CppReadLong(af_cpp);
     CppSkipSpaces(af_cpp);
     CppReadWord(af_cpp, (U_ch *)str, 255);
-    ag->ag_fillcolor = U_pos(str[0], (U_ch *)"Bwrgbcmy");
-    if(ag->ag_fillcolor < 0) {
+    ag.ag_fillcolor = U_pos(str[0], (U_ch *)"Bwrgbcmy");
+    if(ag.ag_fillcolor < 0) {
         print_error((U_ch *)"Undefined Color");
-        ag->ag_fillcolor = 0;
+        ag.ag_fillcolor = 0;
     }
 
     pct = CppReadLong(af_cpp);
@@ -1190,7 +1190,7 @@ int A2MFILE::read_gr_box(A2MGRF * ag)
     else if(pct >= 3)   br = 4;
     else if(pct >  0)   br = 3;
     else                br = 0;
-    ag->ag_fillbrush = br;
+    ag.ag_fillbrush = br;
 
     CppSkipToEol(af_cpp);
     return(0);
@@ -1328,7 +1328,7 @@ A2MOBJ *A2MFILE::read_graph()
                 read_gr_ty(&(ag->ag_gxy), 1);
 
             else if(strcmp("gbox", (char *)str) == 0)
-                read_gr_box(ag);
+                read_gr_box(*ag);
 
             else if(strcmp("ge", (char *)str) == 0) {
                 CppSkipToEol(af_cpp);
@@ -2097,13 +2097,13 @@ fin:
 
 
 /*NH*/
-int A2mAdd1Topic(A2MOBJ *ao)
+int A2mAdd1Topic(A2MOBJ& ao)
 {
     A2MTOP  *atp;
 
-    atp = (A2MTOP *)ao->ao_ptr;
+    atp = (A2MTOP *)ao.ao_ptr;
     A2M_TOPICS.push_back(atp);
-    ao->ao_ptr = 0;
+    ao.ao_ptr = 0;
     return(0);
 }
 
@@ -2142,12 +2142,12 @@ int A2MFILE::read_all_topics()
             }
             else if(strcmp(str, "topic") == 0) {
                 ao = read_topic();
-                A2mAdd1Topic(ao);
+                A2mAdd1Topic(*ao);
                 delete ao;
             }
             else if(strcmp(str, "topicalias") == 0) {
                 ao = read_topic_alias();
-                A2mAdd1Topic(ao);
+                A2mAdd1Topic(*ao);
                 delete ao;
             }
             else if(strcmp(str, "bminidoc") == 0) {
@@ -2230,7 +2230,7 @@ U_ch *A2mHHTopic(U_ch *line)
         if(atp->atp_linkauto == 0) continue;
 
 //        if(A2mHHKeepKw(A2M_TOPICS[i]) == 0) continue;
-        if(A2mHHReplace1(rtxt, txt, txtu, atp)) {
+        if(A2mHHReplace1(rtxt, txt, txtu, *atp)) {
             strcpy((char *)txt, (char *)rtxt);
             strcpy((char *)txtu, (char *)txt);
             SCR_upper(txtu);
@@ -2289,9 +2289,9 @@ int A2mHHCalcPosA(U_ch * txt, int shift, int pos, int * posH)
     return(-1);
 }
 /*NH*/
-int A2mHHReplace1(U_ch* res, U_ch* txt, U_ch* txtu, A2MTOP* atp)
+int A2mHHReplace1(U_ch* res, U_ch* txt, U_ch* txtu, A2MTOP& atp)
 {
-    U_ch    *keyw = (U_ch *)atp->atp_keyws.c_str(), *line = txt;
+    U_ch    *keyw = (U_ch *)atp.atp_keyws.c_str(), *line = txt;
     int     ch, pos, shift = 0, posH, rc = 0;
     int     lgkw = (int)strlen((char *)keyw);
     U_ch    esch[3], escH[3], buf[128];
@@ -2300,9 +2300,9 @@ int A2mHHReplace1(U_ch* res, U_ch* txt, U_ch* txtu, A2MTOP* atp)
     strcpy((char *)escH, " H");
     escH[0] = esch[0] = A2M_ESCCH;
 
-    if(atp->atp_linkcase == 0) {
+    if(atp.atp_linkcase == 0) {
         line = txtu;
-        keyw = (U_ch *)atp->atp_keywsu.c_str();
+        keyw = (U_ch *)atp.atp_keywsu.c_str();
     }
 
     res[0] = 0;
@@ -2314,7 +2314,7 @@ int A2mHHReplace1(U_ch* res, U_ch* txt, U_ch* txtu, A2MTOP* atp)
         }
 
         /* Check partiel */
-        if(atp->atp_linkpart == 0) {
+        if(atp.atp_linkpart == 0) {
             if(((shift + pos > 0 && lettre(txt[shift + pos - 1])) &&
                     !(shift + pos > 1 && txt[shift + pos - 2] == A2M_ESCCH)) ||
                     (lettre(txt[shift + pos + lgkw]))) {
@@ -2355,7 +2355,7 @@ int A2mHHReplace1(U_ch* res, U_ch* txt, U_ch* txtu, A2MTOP* atp)
         ch = txt[shift + pos + lgkw];
         txt[shift + pos + lgkw] = 0;
         strcat((char *)res, (char *)esch);
-        sprintf((char *)buf, "<%d>", atp->atp_nb);
+        sprintf((char *)buf, "<%d>", atp.atp_nb);
         strcat((char *)res, (char *)buf);
         strcat((char *)res, (char *)txt + shift + pos);
         strcat((char *)res, (char *)escH);
