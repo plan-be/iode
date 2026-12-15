@@ -853,7 +853,7 @@ int A2mMDAnchor(char* ref)
     aa_nb = A2mFindAnchor(ref);
     if(aa_nb < 0) return(-1);
     for(i = 0 ; i < (int)A2M_ANCHORS[aa_nb].aa_aos.size() ; i++)
-        A2mMDPrintObj(A2M_ANCHORS[aa_nb].aa_aos[i], 0);
+        A2mMDPrintObj(A2M_ANCHORS[aa_nb].aa_aos[i].get(), 0);
 
     return(0);
 }

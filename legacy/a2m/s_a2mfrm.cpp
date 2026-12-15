@@ -660,7 +660,7 @@ int A2mFrPrintTbl(A2MTBL& at)
 {
     /* 1. fdfrw */
     if(at.at_title && A2M_FRM_TTITLE == 0)
-        A2mFrPrintPar(at.at_title, 0, 0, A2M_TBLID, 0, -1, 0L);
+        A2mFrPrintPar(at.at_title.get(), 0, 0, A2M_TBLID, 0, -1, 0L);
     else {
         fprintf(A2M_fdfrw, " <Para <Pgf <PgfTag `Table'>>\n"); /* JMP 25-02-99 */
         fprintf(A2M_fdfrw, "  <ParaLine <ATbl %d>>\n", A2M_TBLID);
@@ -678,7 +678,7 @@ int A2mFrPrintTbl(A2MTBL& at)
     if(at.at_title && A2M_FRM_TTITLE) {
         fprintf(A2M_fdtbl, " <TblTitle\n");
         fprintf(A2M_fdtbl, "    <TblTitleContent\n");
-        A2mFrPrintPar(at.at_title, 1, 0, 0, 0, -1, (U_ch *)"Table Continuation");
+        A2mFrPrintPar(at.at_title.get(), 1, 0, 0, 0, -1, (U_ch *)"Table Continuation");
         fprintf(A2M_fdtbl, "    > # end of TblTitleContent\n");
         fprintf(A2M_fdtbl, "   > # end of TblTitle\n");
     }
@@ -688,7 +688,7 @@ int A2mFrPrintTbl(A2MTBL& at)
 
     fprintf(A2M_fdtbl, " >\n");
 
-    if(at.at_footnote) A2mFrPrintPar(at.at_footnote, 0, 0, 0, 0, -1, 0L);
+    if(at.at_footnote) A2mFrPrintPar(at.at_footnote.get(), 0, 0, 0, 0, -1, 0L);
     return(0);
 }
 
@@ -835,7 +835,7 @@ int A2mFrPrintTblLines(A2MTBL& at, int hbf)
             just = tc->atc_center;                                      /* JMP 28-01-99 */
             if(tc->atc_center == 5) just = -1; /* JMP 28-01-99 */
             if(tc->atc_center >= 6) just -= 6; /* JMP 17-03-00 */
-            A2mFrPrintPar(tc->atc_par, 1, 6, 0, 0, just, 0L);
+            A2mFrPrintPar(tc->atc_par.get(), 1, 6, 0, 0, just, 0L);
             fprintf(A2M_fdtbl, "     >\n");
             if(line) fprintf(A2M_fdtbl, "     <CellTRuling `Thin'>\n");
             fprintf(A2M_fdtbl, "    >\n");
@@ -1265,7 +1265,7 @@ int A2mFrGrfInit(A2MGRF * ag)
              *fdfrm = A2M_fdfrm;
     double  width = ag->ag_size[0],
             height = ag->ag_size[1];
-    A2MPAR  *prTitle = ag->ag_title;
+    A2MPAR  *prTitle = ag->ag_title.get();
 
     A2mFrGrfPrepare();
     if(prTitle)
@@ -1290,7 +1290,7 @@ int A2mFrGrfInit(A2MGRF * ag)
 int A2mFrGrfEnd(A2MGRF * ag)
 {
     FILE    *fd = A2M_fdfrm;
-    A2MPAR  *prFootnote = ag->ag_footnote;
+    A2MPAR  *prFootnote = ag->ag_footnote.get();
 
     fprintf(fd, " > # end frame %d\n", A2M_FRAMEID++);
     A2mFrPrintPar(prFootnote, 0, 0, 0, 0, -1, 0L);

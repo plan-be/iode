@@ -1172,7 +1172,7 @@ int A2mHtmlPrintTbl(A2MTBL& at)
     if(b < 0) b = A2M_HTML_TBORDER;
     for(i = 0 ; i < A2M_LEVEL ; i++) fprintf(A2M_fdhtm, "</UL>\n");
     A2M_LEVEL = 0;
-    if(A2M_HTML_TTITLE == 0) A2mHtmlPrintPar(at.at_title, 0, 0);
+    if(A2M_HTML_TTITLE == 0) A2mHtmlPrintPar(at.at_title.get(), 0, 0);
 
     // <TABLE>
     if(A2M_HTML_TABLECLASS == 0)
@@ -1189,7 +1189,7 @@ int A2mHtmlPrintTbl(A2MTBL& at)
         fprintf(A2M_fdhtm, "  <TH%s", A2mHtmlClass(A2M_HTML_THCLASS, "A2mTH"));
         if(at.at_nc > 1) fprintf(A2M_fdhtm, " COLSPAN=%d", at.at_nc);
         fprintf(A2M_fdhtm, ">\n");
-        A2mHtmlPrintPar(at.at_title, 1, 0);
+        A2mHtmlPrintPar(at.at_title.get(), 1, 0);
         fprintf(A2M_fdhtm, "&nbsp;</p></TH>\n </TR></THEAD>\n");
     }
 
@@ -1261,12 +1261,12 @@ int A2mHtmlPrintTbl(A2MTBL& at)
                 fprintf(A2M_fdhtm, " class=\"%s %s\"", baseclass, cellclass);
 
             // NOWRAP
-            if(tc->atc_center == 6 || A2mHtmlGetNowrap(tc->atc_par))
+            if(tc->atc_center == 6 || A2mHtmlGetNowrap(tc->atc_par.get()))
                 fprintf(A2M_fdhtm, " NOWRAP"); /* JMP 24-01-2004 */
 
             fprintf(A2M_fdhtm, ">");
 
-            A2mHtmlPrintPar(tc->atc_par, 1, j);
+            A2mHtmlPrintPar(tc->atc_par.get(), 1, j);
             /*            if(tc->atc_par == 0 || strncmp(tc->atc_par->ap_tag, "CellDecimal", 11))
             fprintf(A2M_fdhtm, "&nbsp;</%s>\n", tdh);
             else
@@ -1281,7 +1281,7 @@ int A2mHtmlPrintTbl(A2MTBL& at)
     fprintf(A2M_fdhtm, "</TABLE>\n");
 
     A2M_LEVEL = 0;
-    A2mHtmlPrintPar(at.at_footnote, 0, 0);
+    A2mHtmlPrintPar(at.at_footnote.get(), 0, 0);
     return(0);
 }
 
@@ -1297,7 +1297,7 @@ int A2mHtmlPrintGrf(A2MGRF& ag)
 {
     int         w, h;
     char        buf[256];
-    A2MPAR      *prTitle = ag.ag_title;
+    A2MPAR      *prTitle = ag.ag_title.get();
     extern  int A2M_SWF_NOGIF;
 
     // Cas GIF
@@ -1368,7 +1368,7 @@ int A2mHtmlAnchor(char* ref)
     aa_nb = A2mFindAnchor(ref);
     if(aa_nb < 0) return(-1);
     for(i = 0 ; i < (int)A2M_ANCHORS[aa_nb].aa_aos.size() ; i++)
-        A2mHtmlPrintObj(A2M_ANCHORS[aa_nb].aa_aos[i], 0);
+        A2mHtmlPrintObj(A2M_ANCHORS[aa_nb].aa_aos[i].get(), 0);
 
     return(0);
 }

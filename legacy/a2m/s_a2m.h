@@ -12,6 +12,7 @@
 
 #include <string>
 #include <vector>
+#include <memory>
 #include <algorithm>
 
 /******** DEFINES **************/
@@ -176,7 +177,7 @@ struct A2MPAR {
  *  @brief Table cell.
  */
 struct A2MTC {
-    A2MPAR  *atc_par = 0;
+    std::unique_ptr<A2MPAR> atc_par;
     short   atc_ncells = 0,
             atc_center = 0; /* L=0, C=1, R=2, D=3, J=4, <tag>=5 */
     short   atc_w = 0;
@@ -197,8 +198,8 @@ struct A2MTL {
  */
 struct A2MTBL {
     std::string at_tag;             /* Table tag, if defined (empty if not) */
-    A2MPAR  *at_title = 0;          /* Title */
-    A2MPAR  *at_footnote = 0;       /* Footnote */
+    std::unique_ptr<A2MPAR> at_title;       /* Title */
+    std::unique_ptr<A2MPAR> at_footnote;    /* Footnote */
     std::vector<A2MTL> at_tls;      /* Body lines */
     short   at_nc = 0;
     std::vector<double> at_widths;  /* User defined col widths (cm), empty if not defined */
@@ -279,11 +280,11 @@ struct A2MGXY {
  *         (see A2MGRFDEV and A2M_GRF_DEV).
  */
 struct A2MGRF {
-    A2MPAR  *ag_title = 0;
-    A2MPAR  *ag_footnote = 0;
-    A2MPAR  *ag_header = 0;
-    A2MPAR  *ag_footer = 0;
-    A2MPAR  *ag_legends[3] = {};    /* Axes titles x, y, z */
+    std::unique_ptr<A2MPAR> ag_title;
+    std::unique_ptr<A2MPAR> ag_footnote;
+    std::unique_ptr<A2MPAR> ag_header;
+    std::unique_ptr<A2MPAR> ag_footer;
+    std::unique_ptr<A2MPAR> ag_legends[3];  /* Axes titles x, y, z */
 
     double  ag_size[2] = {};        /* Graph size in cm */
     double  ag_mins[3] = {};
@@ -379,7 +380,7 @@ struct A2MPAGE {
 
 struct A2MANCHOR {
     std::string aa_name;
-    std::vector<A2MOBJ*> aa_aos;
+    std::vector<std::unique_ptr<A2MOBJ>> aa_aos;
 };
 
 struct A2MGOTO {
@@ -428,7 +429,7 @@ struct A2MFILE {
     A2MOBJ *read_par();
     int read_tbl_line(A2MTBL& at, int pos);
     int read_tbl_width(A2MTBL& at);
-    int read_par_line(A2MPAR **ap);
+    int read_par_line(std::unique_ptr<A2MPAR>& ap);
     A2MOBJ *read_tbl();
     int read_gr_txt(U_ch **txt);
     double read_1dbl();
@@ -562,7 +563,7 @@ inline int A2M_TSHADING_BRUSH[2] = {7, 5};
 inline int A2M_NUMBERS = 1;
 inline int A2M_LFON = 0;
 inline int A2M_BLON = 0;
-inline std::vector<A2MTOP*> A2M_TOPICS;  /* JMP 17-05-99 */
+inline std::vector<std::unique_ptr<A2MTOP>> A2M_TOPICS;  /* JMP 17-05-99 */
 inline int A2M_TOPS_CASE = 1; /* JMP 21-05-99 */
 inline int A2M_TOPS_AUTO = 1; /* JMP 21-05-99 */
 inline int A2M_TOPS_PARTIAL = 0; /* JMP 21-05-99 */

@@ -67,17 +67,17 @@ int A2MGRF::draw_legend()
 
     if(ag_legends[0]) {
 		x = GR_WIDTH-A2M_Margins[0]; y = A2M_Margins[1]- 2*A2M_FONTSIZE;
-		A2mDEVGrfPar(-1, x, y, ag_legends[0], "Right", "Black");
+		A2mDEVGrfPar(-1, x, y, ag_legends[0].get(), "Right", "Black");
 	}
 
 	if(ag_legends[1]) {
 		x = A2M_Margins[0]; y = GR_HEIGHT - A2M_FONTSIZE;
-		A2mDEVGrfPar(-1, x, y, ag_legends[1], "Left", "Black");
+		A2mDEVGrfPar(-1, x, y, ag_legends[1].get(), "Left", "Black");
 	}
 
 	if(ag_legends[2]) {
 		x = GR_WIDTH-A2M_Margins[0]; y = GR_HEIGHT - A2M_FONTSIZE;
-		A2mDEVGrfPar(-1, x, y, ag_legends[2], "Right", "Black");
+		A2mDEVGrfPar(-1, x, y, ag_legends[2].get(), "Right", "Black");
     }
     return(0);
 
@@ -367,7 +367,6 @@ int A2MGRF::plot_grid(double *left, double *right, double *incr, int *nbdec)
 	int      i, k, l, level, clevel;
 	double   j, start, stop;
 	char     fmt[10], label[80];
-	A2MPAR   *ap;
 	A2MLAB   **labs;
 	A2MGRID  **grids;
 
@@ -388,9 +387,8 @@ int A2MGRF::plot_grid(double *left, double *right, double *incr, int *nbdec)
 		for(j = start; j <= stop; j += incr[i]) {
 			if(clevel == level) clevel = 0;
 			sprintf(label, fmt, j);
-			ap = new A2MPAR("Graph", label);
-			grid_line(ag_grid[i], left[k], right[k], j, ap, i, right[i], clevel % level); // GB 22/04/04
-			delete ap;
+			A2MPAR  par("Graph", label);
+			grid_line(ag_grid[i], left[k], right[k], j, &par, i, right[i], clevel % level); // GB 22/04/04
 			clevel ++;
 		}
 		A2mGrfEndObj();
