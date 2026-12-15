@@ -54,74 +54,63 @@ La signification des paramétres dépend de la destination :
     A2mMemEnd(af);
 &TX
 
-&RT Un pointeur vers un descripteur de fichier a2m ou 0 en cas d'erreur.
+&RT 0 si la destination est ouverte, -1 en cas d'erreur.
 
 &SA A2mMemFlush(), A2mMemRecord(), A2mMemEnd()
 ========================================================================= */
 
-A2MFILE *A2MFILE::mem_begin(
-int     dest,
-U_ch    *outfile,
-int     ask
-)
+int A2MFILE::mem_begin(int dest, const std::string& outfile, int ask)
 {
-    A2MFILE     *af = 0;
-
-    af = new A2MFILE("", 2);
-    if(!af->is_open()) {
-        delete af;
-        return(0);
-    }
-    if(outfile) af->af_outfile = (char *)outfile;
-    af->af_dest = dest;
+    if(!is_open()) return(-1);
+    af_outfile = outfile;
+    af_dest = dest;
 
     switch(dest) {
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
         case A2M_DESTGDIPRT :
-            if(A2mGdiPrinterInit(0L, ask, af->af_outfile)) goto err;
-            A2mGdiSetCatalog(af->af_pprs);
+            if(A2mGdiPrinterInit(0L, ask, af_outfile)) goto err;
+            A2mGdiSetCatalog(af_pprs);
             break;
 #ifndef NOEMF // Suppression des EMF/WMF pour iodew
         case A2M_DESTGDIEMF :
-            if(A2mGdiEMFInit(af->af_outfile, 120, 90)) goto err;
-            A2mGdiSetCatalog(af->af_pprs);
+            if(A2mGdiEMFInit(af_outfile, 120, 90)) goto err;
+            A2mGdiSetCatalog(af_pprs);
             break;
         case A2M_DESTGDIWMF :
-            if(A2mGdiWMFInit(af->af_outfile, 120, 90)) goto err;
-            A2mGdiSetCatalog(af->af_pprs);
+            if(A2mGdiWMFInit(af_outfile, 120, 90)) goto err;
+            A2mGdiSetCatalog(af_pprs);
             break;
 #endif
 #endif            
         case A2M_DESTRTF :
-            if(A2mRtfInit(af->af_outfile, ask)) goto err;
+            if(A2mRtfInit(af_outfile, ask)) goto err;
             break;
         case A2M_DESTHTML :
-            if(A2mHtmlInit(af->af_outfile, ask)) goto err; /* JMP 29-04-99 */
+            if(A2mHtmlInit(af_outfile, ask)) goto err; /* JMP 29-04-99 */
             break;
         case A2M_DESTFRM :
-            if(A2mFrInit(af->af_outfile)) goto err;
+            if(A2mFrInit(af_outfile)) goto err;
             break;
         case A2M_DESTA2M :
             if(ask)
-                af->af_fda2m.reset(fopen(af->af_outfile.c_str(), "a+"));
+                af_fda2m.reset(fopen(af_outfile.c_str(), "a+"));
             else
-                af->af_fda2m.reset(fopen(af->af_outfile.c_str(), "w+"));
-            if(!af->af_fda2m) goto err;
+                af_fda2m.reset(fopen(af_outfile.c_str(), "w+"));
+            if(!af_fda2m) goto err;
             break;
         case A2M_DESTCSV :
-            if(A2mCsvInit(af->af_outfile)) goto err;
+            if(A2mCsvInit(af_outfile)) goto err;
             break;
         case A2M_DESTTCHRT :
-            if(A2mChrtInit(af->af_outfile)) goto err;
+            if(A2mChrtInit(af_outfile)) goto err;
             break;
         case A2M_DESTDUMMY : break;
-        default : return(af);
+        default : return(0);
         }
 
-    return(af);
-err:
-    delete af;
     return(0);
+err:
+    return(-1);
 }
 
 /* ======================================================================
@@ -288,10 +277,10 @@ déterminée lors de la création du descripteur af.
 &SA A2mMemBegin(), A2mMemFlush(), A2mMemRecord()
 ========================================================================= */
 
-int A2MFILE::mem_end(A2MFILE * af)
+int A2MFILE::mem_end()
 {
-    af->mem_flush();
-    switch(af->af_dest) {
+    mem_flush();
+    switch(af_dest) {
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
         case A2M_DESTGDIPRT :
             A2mGdiPrintObj((A2MOBJ *)0);
@@ -309,16 +298,16 @@ int A2MFILE::mem_end(A2MFILE * af)
 #endif
 #endif
         case A2M_DESTRTF :
-            A2mRtfEnd(af->af_outfile, *af->af_pprs);
+            A2mRtfEnd(af_outfile, *af_pprs);
             break;
         case A2M_DESTHTML :
             A2mHtmlEnd();
             break;
         case A2M_DESTFRM :
-            A2mFrEnd(af->af_outfile, *af->af_pprs);
+            A2mFrEnd(af_outfile, *af_pprs);
             break;
         case A2M_DESTA2M :
-            af->af_fda2m.reset();
+            af_fda2m.reset();
             break;
         case A2M_DESTCSV :
             A2mCsvEnd();
@@ -331,7 +320,6 @@ int A2MFILE::mem_end(A2MFILE * af)
             break;
         }
 
-    delete af;
     return(0);
 }
 
