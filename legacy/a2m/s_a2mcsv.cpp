@@ -125,10 +125,10 @@ int A2mCsvPrintObj(A2MOBJ * ao)
 	    A2mCsvPrintPar((A2MPAR *)ao->ao_ptr, 0, 0);
 
     if(ao->ao_type == A2M_TBL)
-	    A2mCsvPrintTbl((A2MTBL *)ao->ao_ptr);
+	    A2mCsvPrintTbl(*(A2MTBL *)ao->ao_ptr);
 
     if(ao->ao_type == A2M_GRF)
-	    A2mCsvPrintGrf((A2MGRF *)ao->ao_ptr);
+	    A2mCsvPrintGrf(*(A2MGRF *)ao->ao_ptr);
 
     delete ao;
     return(0);
@@ -149,7 +149,7 @@ int A2mCsvPrintPar(A2MPAR * ap, int tbl, int tcol)
 	}
 
     for(i = 0 ; ap->ap_strs[i] ; i++)
-	A2mCsvPrintStr(ap, i);
+	A2mCsvPrintStr(*ap, i);
 
     fprintf(A2M_fdcsv, "\"");
     if(tbl == 0) fprintf(A2M_fdcsv, "\n");
@@ -159,14 +159,14 @@ int A2mCsvPrintPar(A2MPAR * ap, int tbl, int tcol)
 }
 
 /*NH*/
-int A2mCsvPrintStr(A2MPAR * ap, int n)
+int A2mCsvPrintStr(A2MPAR& ap, int n)
 {
-    A2MSTR  *as = ap->ap_strs[n];
+    A2MSTR  *as = ap.ap_strs[n];
     int     i;
     char    buf[65];
 
-    if(A2M_NUMBERS && n == 0 && ap->ap_ppr.pp_number >= 1) {
-	A2mCalcNumbering(ap->ap_ppr.pp_number - 1, (U_ch *)buf);
+    if(A2M_NUMBERS && n == 0 && ap.ap_ppr.pp_number >= 1) {
+	A2mCalcNumbering(ap.ap_ppr.pp_number - 1, (U_ch *)buf);
 	for(i = 0 ; buf[i] ; i++) A2mCsvPrintChar(buf[i]);
 	}
 
@@ -200,32 +200,32 @@ int A2mCsvPrintChar(int ch)
 }
 
 /*NH*/
-int A2mCsvPrintTbl(A2MTBL * at)
+int A2mCsvPrintTbl(A2MTBL& at)
 {
     A2MTC   *tc;
     int     i, j;
 
-    A2mCsvPrintPar(at->at_title, 0, 0);
+    A2mCsvPrintPar(at.at_title, 0, 0);
 
-    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
-	if(at->at_tls[i].atl_type) {
+    for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
+	if(at.at_tls[i].atl_type) {
 	    fprintf(A2M_fdcsv, "\n");
 	    continue;
 	    }
-	for(j = 0 ; j < at->at_nc ; j++) {
-	    tc = &at->at_tls[i].atl_tcs[j];
+	for(j = 0 ; j < at.at_nc ; j++) {
+	    tc = &at.at_tls[i].atl_tcs[j];
 	    A2mCsvPrintPar(tc->atc_par, 1, j);
 	    }
 
 	fprintf(A2M_fdcsv, "\n");
 	}
 
-    A2mCsvPrintPar(at->at_footnote, 0, 0);
+    A2mCsvPrintPar(at.at_footnote, 0, 0);
     return(0);
 }
 
 /*NH*/
-int A2mCsvPrintGrf(A2MGRF * ag)
+int A2mCsvPrintGrf(A2MGRF& ag)
 {
     fprintf(A2M_fdcsv, "\"*** GRAPH ***\"\n");
     return(0);

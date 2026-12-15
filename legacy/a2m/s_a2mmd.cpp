@@ -246,26 +246,26 @@ int A2mMDPrintObj(A2MOBJ* ao, int del)
     sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
     A2mMessage(msg);
     if(ao->ao_type == A2M_PAR)
-        A2mMDPrintPar((A2MPAR *)ao->ao_ptr, 0, 0);
+        A2mMDPrintPar(*(A2MPAR *)ao->ao_ptr, 0, 0);
 
     if(ao->ao_type == A2M_TOPIC)
-        A2mMDPrintTopic((A2MTOP *)ao->ao_ptr, 0);
+        A2mMDPrintTopic(*(A2MTOP *)ao->ao_ptr, 0);
 
     if(ao->ao_type == A2M_TOPICALIAS) /* JMP 09-09-99 */
-        A2mMDPrintTopic((A2MTOP *)ao->ao_ptr, 1);
+        A2mMDPrintTopic(*(A2MTOP *)ao->ao_ptr, 1);
 
     if(ao->ao_type == A2M_TBL)
-        A2mMDPrintTbl((A2MTBL *)ao->ao_ptr);
+        A2mMDPrintTbl(*(A2MTBL *)ao->ao_ptr);
 
     if(ao->ao_type == A2M_GRF)
-        A2mMDPrintGrf((A2MGRF *)ao->ao_ptr);
+        A2mMDPrintGrf(*(A2MGRF *)ao->ao_ptr);
 
     if(del) delete ao;
     return(0);
 }
 
 /*NH*/
-int A2mMDPrintTopic(A2MTOP *atp, int alias)
+int A2mMDPrintTopic(A2MTOP& atp, int alias)
 {
 //    char    buf[256];
 //    int     i;
@@ -284,14 +284,14 @@ int A2mMDPrintTopic(A2MTOP *atp, int alias)
 }
 
 /*NH*/
-int A2mMDCalcBlc(A2MPAR* ap)
+int A2mMDCalcBlc(A2MPAR& ap)
 {
     int     i;
     U_ch    *txt;
 
-    if(ap->ap_strs == 0 || ap->ap_strs[0] == 0) return(0);
+    if(ap.ap_strs == 0 || ap.ap_strs[0] == 0) return(0);
 
-    txt = ap->ap_strs[0]->as_txt;
+    txt = ap.ap_strs[0]->as_txt;
     if(txt == 0) return(0);
     for(i = 0 ; txt[i] == ' ' ; i++);
     if(txt[i] == 0) return(0);
@@ -344,15 +344,15 @@ U_ch* A2mMDCalcResetAttrSTATIC()
 }
 
 /*NH*/
-U_ch* A2mMDCalcAttrSTATIC(A2MPAR* ap, int n, A2MFNT* fntt)
+U_ch* A2mMDCalcAttrSTATIC(A2MPAR& ap, int n, A2MFNT& fntt)
 {
     A2MFNT  fnt, fntp;
     static U_ch buf[80];
 
-    ap->set_font(ap->ap_strs[n], &fnt);
+    ap.set_font(ap.ap_strs[n], fnt);
 
-    if(n) ap->set_font(ap->ap_strs[n - 1], &fntp);
-    else memcpy(&fntp, fntt, sizeof(A2MFNT));
+    if(n) ap.set_font(ap.ap_strs[n - 1], fntp);
+    else memcpy(&fntp, &fntt, sizeof(A2MFNT));
 
     /* RESET */
     buf[0] = 0;
@@ -469,7 +469,7 @@ U_ch* A2mMDCalcAttrSTATIC(A2MPAR* ap, int n, A2MFNT* fntt)
 
 
 /*NH*/
-int A2mMDPrintAttr(A2MPAR* ap, int n, A2MFNT* fntt)
+int A2mMDPrintAttr(A2MPAR& ap, int n, A2MFNT& fntt)
 {
     char*   txt;
     
@@ -543,19 +543,19 @@ int A2mMDPrintFNotes(void)
     return(0);
 }
 
-U_ch* A2mMDCalcStr(A2MPAR* ap, int n, A2MFNT  *fntt, int tbl, int code)
+U_ch* A2mMDCalcStr(A2MPAR& ap, int n, A2MFNT& fntt, int tbl, int code)
 {
-    A2MSTR          *as = ap->ap_strs[n];
+    A2MSTR          *as = ap.ap_strs[n];
     int             i;
     char            buf[256];
     U_ch            *txt = 0;
     static  char    *lasthref;
     
-    if(fntt) {
+    if(&fntt) {
         txt = SCR_strafcat(txt, A2mMDCalcAttrSTATIC(ap, n, fntt));
     }    
-    if(A2M_NUMBERS && n == 0 && ap->ap_ppr.pp_number >= 1) {
-        A2mCalcNumbering(ap->ap_ppr.pp_number - 1, (U_ch *)buf);
+    if(A2M_NUMBERS && n == 0 && ap.ap_ppr.pp_number >= 1) {
+        A2mCalcNumbering(ap.ap_ppr.pp_number - 1, (U_ch *)buf);
         for(i = 0 ; buf[i] ; i++) {
             txt = SCR_strafcat(txt, A2mMDCalcCharSTATIC(buf[i], code));
         }    
@@ -625,13 +625,13 @@ U_ch* A2mMDCalcStr(A2MPAR* ap, int n, A2MFNT  *fntt, int tbl, int code)
 }
  
 
-U_ch* A2mMDCalcStrs(A2MPAR* ap, A2MFNT* fnt, int tbl, int code) 
+U_ch* A2mMDCalcStrs(A2MPAR& ap, A2MFNT* fnt, int tbl, int code) 
 {
     int     i;
     U_ch*   txt = 0;
     
-    for(i = 0 ; ap->ap_strs[i] ; i++) {
-        txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDCalcStr(ap, i, fnt, tbl, code));
+    for(i = 0 ; ap.ap_strs[i] ; i++) {
+        txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDCalcStr(ap, i, *fnt, tbl, code));
     }
     txt = SCR_strafcat(txt, A2mMDCalcResetAttrSTATIC());
     
@@ -650,7 +650,7 @@ U_ch *A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
         return(SCR_stracpy((U_ch *)""));
     }
     ap->ap_ppr.set_props(ap->ap_tag);
-    A2mMDFindTag(&(ap->ap_ppr), tag);
+    A2mMDFindTag(ap->ap_ppr, tag);
 
     level = ap->ap_ppr.pp_lmarg - 16;
     if(level < 0) level = 0;
@@ -659,7 +659,7 @@ U_ch *A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
     if(level > 6) level = 6; /* JMP 11-09-99 */
     A2M_MD_LEVEL = level;
 
-    A2mMDCalcTagFnt(tag, &fntd);
+    A2mMDCalcTagFnt(tag, fntd);
     memset(&A2M_MD_CURFONT, 0, sizeof(A2MFNT));
 
     if(tbl == 0 || !ap->ap_tag.empty()) {
@@ -674,7 +674,7 @@ U_ch *A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
                 if(i > 0) bullets = SCR_strafcat(bullets, (U_ch *)"  ");
             }    
             
-            tit = A2mMDCalcStrs(ap, &fntd, tbl, 0);
+            tit = A2mMDCalcStrs(*ap, &fntd, tbl, 0);
             
             // bullets = pour la TOC à la fin
             bullets = SCR_strafcat(bullets, (U_ch *)"- [");
@@ -699,21 +699,21 @@ U_ch *A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
         
         else if(tag[0] == 'L') {
             txt = SCR_strafcat(txt, (U_ch *)"- ");
-            txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDCalcStrs(ap, &fntd, tbl, 0));
+            txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDCalcStrs(*ap, &fntd, tbl, 0));
             txt = SCR_strafcat(txt, (U_ch *)"\n");
             A2M_MD_PREV = 'L';
         }    
 
         else if(strcmp(tag, "PRE") == 0) {
             txt = SCR_strafcat(txt, (U_ch *)"```\n");
-            txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDCalcStrs(ap, NULL, tbl, 1));
+            txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDCalcStrs(*ap, NULL, tbl, 1));
             txt = SCR_strafcat(txt, (U_ch *)"\n```");
             if(!tbl) txt = SCR_strafcat(txt, (U_ch *)"\n\n");
             A2M_MD_PREV = 'C';
 
         }    
         else {
-            txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDCalcStrs(ap, &fntd, tbl, 0));
+            txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDCalcStrs(*ap, &fntd, tbl, 0));
             if(!tbl) txt = SCR_strafcat(txt, (U_ch *)"\n\n");
             A2M_MD_PREV = 'P';
 
@@ -724,11 +724,11 @@ U_ch *A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
 }
 
 /*NH*/
-int A2mMDPrintPar(A2MPAR* ap, int tbl, int tcol)
+int A2mMDPrintPar(A2MPAR& ap, int tbl, int tcol)
 {
     char*   txt;
     
-    txt = (char *)A2mMDCalcPar(ap, tbl, tcol);
+    txt = (char *)A2mMDCalcPar(&ap, tbl, tcol);
     fprintf(A2M_fdmd, "%s", txt);
     SCR_free(txt);
     
@@ -736,13 +736,13 @@ int A2mMDPrintPar(A2MPAR* ap, int tbl, int tcol)
 }
 
 /*NH*/
-int A2mMDFindTag(A2MPPR* pp, char* tag)
+int A2mMDFindTag(A2MPPR& pp, char* tag)
 {
     A2M_MD_GREEK = 0;
-    if(pp->pp_html)                      sprintf(tag, "H%d", pp->pp_html);
-    else if(pp->pp_bullet)               strcpy(tag, "LI");
-    else if(pp->pp_fnt.af_family == 'C') strcpy(tag, "PRE");
-    else if(pp->pp_fnt.af_family == 'G') A2M_MD_GREEK = 1;
+    if(pp.pp_html)                      sprintf(tag, "H%d", pp.pp_html);
+    else if(pp.pp_bullet)               strcpy(tag, "LI");
+    else if(pp.pp_fnt.af_family == 'C') strcpy(tag, "PRE");
+    else if(pp.pp_fnt.af_family == 'G') A2M_MD_GREEK = 1;
     else strcpy(tag, "P");
 
     return(0);
@@ -750,72 +750,72 @@ int A2mMDFindTag(A2MPPR* pp, char* tag)
 
 
 /*NH*/
-int A2mMDCalcTagFnt(char* tag, A2MFNT* fnt)
+int A2mMDCalcTagFnt(char* tag, A2MFNT& fnt)
 {
-    memset(fnt, 0, sizeof(A2MFNT));
+    memset(&fnt, 0, sizeof(A2MFNT));
 
-    fnt->af_size = 12;
-    fnt->af_family = 'T';
+    fnt.af_size = 12;
+    fnt.af_family = 'T';
 
     if(tag[0] == 'H') {
-        fnt->af_size = 20 - 2 * atoi(tag + 1);
-        fnt->af_bold = 1;
+        fnt.af_size = 20 - 2 * atoi(tag + 1);
+        fnt.af_bold = 1;
     }
 
     if(strcmp(tag, "PRE") == 0) {
-        fnt->af_size = 10;
-        fnt->af_family = 'C';
+        fnt.af_size = 10;
+        fnt.af_family = 'C';
     }
 
     return(0);
 }
 
 
-int A2mMDGetCenter(A2MPAR *ap)
+int A2mMDGetCenter(A2MPAR& ap)
 {
     A2MPAR  tmpap;
 
-    tmpap.ap_ppr.set_props(ap->ap_tag);
+    tmpap.ap_ppr.set_props(ap.ap_tag);
     return(tmpap.ap_ppr.pp_just);
 }
 
 
 /*NH*/
-int A2mMDPrintTbl(A2MTBL* at)
+int A2mMDPrintTbl(A2MTBL& at)
 {
     A2MTC   *tc;
     int     i, j, firstline = 1;
-    int     b = at->at_border;
+    int     b = at.at_border;
 
     A2M_MD_LEVEL = 0;
 
     // TITLE
-    if(A2M_MD_TTITLE && at->at_title && at->at_title->ap_strs) {
+    if(A2M_MD_TTITLE && at.at_title && at.at_title->ap_strs) {
         // TH
         fprintf(A2M_fdmd, "\n**");
-        A2mMDPrintPar(at->at_title, 1, 0);
+        A2mMDPrintPar(*at.at_title, 1, 0);
         fprintf(A2M_fdmd, "**\n\n");
     }
 
     // BODY
-    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
+    for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
         // <TD> or <TH> ? + Classe par défaut en fonction thead ou pas
         
         // Ligne dans le tableau 
-        if(at->at_tls[i].atl_type != 0) continue; // .tl, .theader, ...
+        if(at.at_tls[i].atl_type != 0) continue; // .tl, .theader, ...
 
         // Boucle sur les cells
-        for(j = 0 ; j < at->at_nc ; j++) {
-            tc = &at->at_tls[i].atl_tcs[j];
+        for(j = 0 ; j < at.at_nc ; j++) {
+            tc = &at.at_tls[i].atl_tcs[j];
             fprintf(A2M_fdmd, "|");
-            A2mMDPrintPar(tc->atc_par, 1, j);
+            A2mMDPrintPar(*tc->atc_par, 1, j);
         }
         fprintf(A2M_fdmd, "|\n");
         
         // Si premiçre ligne => |----|
         if(firstline == 1) {
-            for(j = 0 ; j < at->at_nc ; j++) {
-                tc = &at->at_tls[i].atl_tcs[j];
+            for(j = 0 ; j < at.at_nc ; j++) {
+                tc = &at.at_tls[i].atl_tcs[j];
                 switch(tc->atc_center) {
                 case 1:
                     fprintf(A2M_fdmd, "|:----:");
@@ -839,7 +839,7 @@ int A2mMDPrintTbl(A2MTBL* at)
 }
 
 /*NH*/
-int A2mMDPrintGrf(A2MGRF* ag)
+int A2mMDPrintGrf(A2MGRF& ag)
 {
     return(0);
 }

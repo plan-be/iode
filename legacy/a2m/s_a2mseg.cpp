@@ -179,25 +179,25 @@ int A2MFNT::set_props(U_ch * ctag)
     return(0);
 }
 
-int A2MPAR::set_font(A2MSTR * as, A2MFNT * fnt)
+int A2MPAR::set_font(A2MSTR * as, A2MFNT& fnt)
 {
     A2MFNT  *asfnt;
 
-    memcpy(fnt, &(ap_ppr.pp_fnt), sizeof(A2MFNT));
+    memcpy(&fnt, &(ap_ppr.pp_fnt), sizeof(A2MFNT));
     if(as == 0) return(0);
 
     asfnt = &(as->as_fnt);
-    fnt->set_props(as->as_ctag);
+    fnt.set_props(as->as_ctag);
 
-    fnt->af_size += asfnt->af_asize;
-    if(asfnt->af_color    ) fnt->af_color    = asfnt->af_color;
-    if(asfnt->af_family   ) fnt->af_family   = asfnt->af_family   ;
-    if(asfnt->af_italic   ) fnt->af_italic   = asfnt->af_italic   ;
-    if(asfnt->af_bold     ) fnt->af_bold     = asfnt->af_bold     ;
-    if(asfnt->af_underline) fnt->af_underline= asfnt->af_underline;
-    if(asfnt->af_strike   ) fnt->af_strike   = asfnt->af_strike   ;
-    if(asfnt->af_pos      ) fnt->af_pos      = asfnt->af_pos      ;
-    if(asfnt->af_caps     ) fnt->af_caps     = asfnt->af_caps     ;
+    fnt.af_size += asfnt->af_asize;
+    if(asfnt->af_color    ) fnt.af_color    = asfnt->af_color;
+    if(asfnt->af_family   ) fnt.af_family   = asfnt->af_family   ;
+    if(asfnt->af_italic   ) fnt.af_italic   = asfnt->af_italic   ;
+    if(asfnt->af_bold     ) fnt.af_bold     = asfnt->af_bold     ;
+    if(asfnt->af_underline) fnt.af_underline= asfnt->af_underline;
+    if(asfnt->af_strike   ) fnt.af_strike   = asfnt->af_strike   ;
+    if(asfnt->af_pos      ) fnt.af_pos      = asfnt->af_pos      ;
+    if(asfnt->af_caps     ) fnt.af_caps     = asfnt->af_caps     ;
 
     return(0);
 }
@@ -217,13 +217,13 @@ int A2MPAR::split_strs()
 
     if(A2M_NUMBERS && ap_ppr.pp_number) {
 	A2mCalcNumbering(ap_ppr.pp_number - 1, buf);
-	set_font(ap_strs[0], &fnt);
-	A2MSTR::split_str(&as2, &n, buf, &fnt);
+	set_font(ap_strs[0], fnt);
+	A2MSTR::split_str(&as2, &n, buf, fnt);
 	}
 
     for(i = 0 ; ap_strs[i] ; i++) {
 	as = ap_strs[i];
-	set_font(as, &fnt);
+	set_font(as, fnt);
 	switch(as->as_type) {
 	    case A2M_NEWLINE :
 		A2MSTR::add_par_str_alloc(&as2, &n);
@@ -238,10 +238,10 @@ int A2MPAR::split_strs()
 		as2[n - 1]->as_txt  = SCR_stracpy(as->as_txt);
 		break;
 	    case A2M_TAB     :
-		A2MSTR::split_str(&as2, &n, (U_ch *)" ", &fnt);
+		A2MSTR::split_str(&as2, &n, (U_ch *)" ", fnt);
 		break;
 	    case A2M_TEXT    :
-		A2MSTR::split_str(&as2, &n, as->as_txt, &fnt);
+		A2MSTR::split_str(&as2, &n, as->as_txt, fnt);
 		break;
 	    }
 	}
@@ -253,7 +253,7 @@ int A2MPAR::split_strs()
     return(0);
 }
 
-int A2MSTR::split_str(A2MSTR *** pas2, int * pn, U_ch * txt, A2MFNT * fnt)
+int A2MSTR::split_str(A2MSTR *** pas2, int * pn, U_ch * txt, A2MFNT& fnt)
 {
     A2MSTR  *as;
     int     i = 0;
@@ -265,7 +265,7 @@ int A2MSTR::split_str(A2MSTR *** pas2, int * pn, U_ch * txt, A2MFNT * fnt)
 	    as = (*pas2)[*pn - 1];
 	    as->as_txt = SCR_stracpy(txt);
 	    as->as_type = A2M_TEXT;
-	    memcpy(&(as->as_fnt), fnt, sizeof(A2MFNT));
+	    memcpy(&(as->as_fnt), &fnt, sizeof(A2MFNT));
 	    return(0);
 	    }
 	else if(U_is_in(txt[i], " ,+;*")) {
@@ -274,7 +274,7 @@ int A2MSTR::split_str(A2MSTR *** pas2, int * pn, U_ch * txt, A2MFNT * fnt)
 	    as->as_txt = (U_ch *)SCR_malloc(i + 2);
 	    memcpy(as->as_txt, txt, i + 1);
 	    as->as_type = A2M_TEXT;
-	    memcpy(&(as->as_fnt), fnt, sizeof(A2MFNT));
+	    memcpy(&(as->as_fnt), &fnt, sizeof(A2MFNT));
 	    txt += i + 1;
 	    i = 0;
 
