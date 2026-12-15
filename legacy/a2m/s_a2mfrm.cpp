@@ -37,15 +37,14 @@ char    *A2M_FRCOLORS[] = {
 
 /*NH*/
 /*NH*/
-FILE *A2mFrOpenFile(const std::string& outfile, const std::string& ext)
+// opens outfile (with the extension ext if not empty) for writing; null on error
+std::unique_ptr<FILE, A2MFCLOSE> A2mFrOpenFile(const std::string& outfile, const std::string& ext)
 {
-    FILE    *fd;
     char    buf[256];
 
     SCR_strlcpy((U_ch *)buf, (U_ch *)outfile.c_str(), 255);
     if(!ext.empty()) SCR_change_ext(buf, (char *)outfile.c_str(), (char *)ext.c_str());
-    fd = fopen(buf, "w+");
-    return(fd);
+    return std::unique_ptr<FILE, A2MFCLOSE>(fopen(buf, "w+"));
 }
 
 /*NH*/
@@ -199,7 +198,6 @@ int A2mFrInit(const std::string& outfile)
 {
     extern int A2M_CUROBJ;
 
-    A2M_fdfrm = A2M_fdtbl = A2M_fdfrw = 0;
     A2M_TBLID = A2M_FRAMEID = 1;
     A2M_CUROBJ = 1;
     A2MGRFOBJID = 1; // JMP 06/07/2022
@@ -207,12 +205,12 @@ int A2mFrInit(const std::string& outfile)
     A2M_fdfrm = A2mFrOpenFile(outfile, "");
     A2M_fdtbl = A2mFrOpenFile(outfile, "frt");
     A2M_fdfrw = A2mFrOpenFile(outfile, "frw");
-    if(A2M_fdtbl == 0 || A2M_fdfrw == 0 || A2M_fdfrm == 0) return(-2);
+    if(!A2M_fdtbl || !A2M_fdfrw || !A2M_fdfrm) return(-2);
 
-    fprintf(A2M_fdfrm, "<MIFFile 3.0> # created by SCR4/AL1\n");
+    fprintf(A2M_fdfrm.get(), "<MIFFile 3.0> # created by SCR4/AL1\n");
     A2mFrFontCatalog();
     A2mFrColorCatalog();
-    fprintf(A2M_fdfrm, "<AFrames\n");
+    fprintf(A2M_fdfrm.get(), "<AFrames\n");
     return(0);
 }
 
@@ -244,25 +242,18 @@ int A2mFrPrintObj(std::unique_ptr<A2MOBJ> ao)
 /*NH*/
 int A2mFrEnd(const std::string& outfile, const A2MPPRCAT& pprs)
 {
-    fclose(A2M_fdfrw);
-    fclose(A2M_fdtbl);
-    A2M_fdtbl = A2M_fdfrw = 0;
+    A2M_fdfrw.reset();
+    A2M_fdtbl.reset();
 
-    fprintf(A2M_fdfrm, ">\n");
+    fprintf(A2M_fdfrm.get(), ">\n");
     A2mFrCatalogPar(pprs);
-    fprintf(A2M_fdfrm, "<Tbls\n");
-    A2mFrCatFile(A2M_fdfrm, outfile, "frt");
-    fprintf(A2M_fdfrm, ">\n");
-    fprintf(A2M_fdfrm, "<TextFlow\n");
-    A2mFrCatFile(A2M_fdfrm, outfile, "frw");
-    fprintf(A2M_fdfrm, ">\n"); /* JMP 04-12-06 */
-    fclose(A2M_fdfrm);
-    A2M_fdfrm = 0;
-
-    if(A2M_fdtbl) fclose(A2M_fdtbl);
-    if(A2M_fdfrw) fclose(A2M_fdfrw);
-    if(A2M_fdfrm) fclose(A2M_fdfrm);
-    A2M_fdfrm = A2M_fdtbl = A2M_fdfrw = 0;
+    fprintf(A2M_fdfrm.get(), "<Tbls\n");
+    A2mFrCatFile(A2M_fdfrm.get(), outfile, "frt");
+    fprintf(A2M_fdfrm.get(), ">\n");
+    fprintf(A2M_fdfrm.get(), "<TextFlow\n");
+    A2mFrCatFile(A2M_fdfrm.get(), outfile, "frw");
+    fprintf(A2M_fdfrm.get(), ">\n"); /* JMP 04-12-06 */
+    A2M_fdfrm.reset();
     A2mFrUnlinkFiles(outfile);
     return(0);
 }
@@ -270,7 +261,7 @@ int A2mFrEnd(const std::string& outfile, const A2MPPRCAT& pprs)
 /*NH*/
 int A2mFrPrintNewPage(A2MPAGE& apg)
 {
-    fprintf(A2M_fdfrw, " <Para <Pgf <PgfTag `newpage'>> <ParaLine <String ` '> >>\n");
+    fprintf(A2M_fdfrw.get(), " <Para <Pgf <PgfTag `newpage'>> <ParaLine <String ` '> >>\n");
     /* JMP 17-01-02 */
     return(0);
 }
@@ -294,8 +285,8 @@ int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, 
 
     if(ap == 0 || ap->ap_strs.empty()) return(0);
     ap->set_ppr();
-    if(dest) fd = A2M_fdtbl;
-    else     fd = A2M_fdfrw;
+    if(dest) fd = A2M_fdtbl.get();
+    else     fd = A2M_fdfrw.get();
 
     if(shift) fprintf(fd, "     ");
     fprintf(fd, " <Para <Pgf <PgfTag `%s'> ", ap->ap_tag.c_str());
@@ -522,76 +513,76 @@ int A2mFrAFrame(FILE * fd, const std::string& rfilename, int type)
 
     if(U_index((U_ch *)filename, (U_ch *)".gif") > 0 || U_index((U_ch *)filename, (U_ch *)".GIF") > 0) isgif = 1;
     if(U_index((U_ch *)filename, (U_ch *)".pdf") > 0 || U_index((U_ch *)filename, (U_ch *)".PDF") > 0) ispdf = 1;
-    fprintf(A2M_fdfrm, " <Frame\n  <ID %d>\n", A2M_FRAMEID);
-    if(A2M_FRM_PENWIDTH > 0.0) fprintf(A2M_fdfrm, "  <Pen 15>  <PenWidth %lf pt>\n", A2M_FRM_PENWIDTH); /* JMP 18-02-99 */
-    fprintf(A2M_fdfrm, "  <Fill 15>\n  <Separation 0>\n"); /* JMP 18-02-99 */
+    fprintf(A2M_fdfrm.get(), " <Frame\n  <ID %d>\n", A2M_FRAMEID);
+    if(A2M_FRM_PENWIDTH > 0.0) fprintf(A2M_fdfrm.get(), "  <Pen 15>  <PenWidth %lf pt>\n", A2M_FRM_PENWIDTH); /* JMP 18-02-99 */
+    fprintf(A2M_fdfrm.get(), "  <Fill 15>\n  <Separation 0>\n"); /* JMP 18-02-99 */
 
     /*    if(isgif)
-    	fprintf(A2M_fdfrm, "  <BRect  1.29103\" 5.18056\" 5.91794\" 3.23\">\n");
+    	fprintf(A2M_fdfrm.get(), "  <BRect  1.29103\" 5.18056\" 5.91794\" 3.23\">\n");
         else
-    	fprintf(A2M_fdfrm, "  <BRect  1.29103\" 5.18056\" 5.91794\" 3.23\">\n");
+    	fprintf(A2M_fdfrm.get(), "  <BRect  1.29103\" 5.18056\" 5.91794\" 3.23\">\n");
     /* JMP 18-02-99 */
     if(type != A2M_ANCHOR) { /* JMP 18-05-11 */
-        fprintf(A2M_fdfrm, "  <BRect  1.0cm 1.0cm %lfcm %lfcm>\n",      /* JMP 18-02-99 */
+        fprintf(A2M_fdfrm.get(), "  <BRect  1.0cm 1.0cm %lfcm %lfcm>\n",      /* JMP 18-02-99 */
                 A2M_FRM_BRECT[0], A2M_FRM_BRECT[1]); /* JMP 18-02-99 */
 
-        fprintf(A2M_fdfrm, "  <FrameType Below>\n  <NSOffset 0.00\">\n");       /* JMP 18-05-11 */
-        fprintf(A2M_fdfrm, "  <BLOffset -3.06\">\n  <AnchorAlign Center>\n");   /* JMP 18-05-11 */
-        fprintf(A2M_fdfrm, "  <Cropped Yes>\n");                                /* JMP 18-05-11 */
+        fprintf(A2M_fdfrm.get(), "  <FrameType Below>\n  <NSOffset 0.00\">\n");       /* JMP 18-05-11 */
+        fprintf(A2M_fdfrm.get(), "  <BLOffset -3.06\">\n  <AnchorAlign Center>\n");   /* JMP 18-05-11 */
+        fprintf(A2M_fdfrm.get(), "  <Cropped Yes>\n");                                /* JMP 18-05-11 */
     }
     else
-        fprintf(A2M_fdfrm, "  <FrameType Inline>\n  <NSOffset 0.00\">\n"); /* JMP 18-05-11 */
+        fprintf(A2M_fdfrm.get(), "  <FrameType Inline>\n  <NSOffset 0.00\">\n"); /* JMP 18-05-11 */
 
     if(type == A2M_IMAGEF || type == A2M_IMAGEFR)
-        fprintf(A2M_fdfrm, "  <Float Yes >\n");
+        fprintf(A2M_fdfrm.get(), "  <Float Yes >\n");
 
     if(filename[0] != 0) {
-        fprintf(A2M_fdfrm, "  <ImportObject\n");
-        if(A2M_FRM_PENWIDTH > 0.0) fprintf(A2M_fdfrm, "   <Pen 0>\n"); /* JMP 18-02-99 */
-        fprintf(A2M_fdfrm, "   <ImportObFile `%s'>\n", filename);
-        /* fprintf(A2M_fdfrm, "   <BRect  0.29231\" 0.375\" 5.33333\" 2.5\">\n"); /* JMP 18-02-99 */
-        /* fprintf(A2M_fdfrm, "   <BRect  0.29231\" 0.375\" %lf\" %lf\">\n",
+        fprintf(A2M_fdfrm.get(), "  <ImportObject\n");
+        if(A2M_FRM_PENWIDTH > 0.0) fprintf(A2M_fdfrm.get(), "   <Pen 0>\n"); /* JMP 18-02-99 */
+        fprintf(A2M_fdfrm.get(), "   <ImportObFile `%s'>\n", filename);
+        /* fprintf(A2M_fdfrm.get(), "   <BRect  0.29231\" 0.375\" 5.33333\" 2.5\">\n"); /* JMP 18-02-99 */
+        /* fprintf(A2M_fdfrm.get(), "   <BRect  0.29231\" 0.375\" %lf\" %lf\">\n",
         			A2M_FRM_BRECT[0] - 0.6, A2M_FRM_BRECT[1] - 0.73);
         /* JMP 25-02-99 */
         if(1 || type == A2M_IMAGER || type == A2M_IMAGEFR) // JMP 8/1/2017
-            //fprintf(A2M_fdfrm, "   <BRect  0.75 cm 0.95 cm %lf cm %lf cm>\n",
-            fprintf(A2M_fdfrm, "   <BRect  0.75 cm 0.65 cm %lf cm %lf cm>\n",
+            //fprintf(A2M_fdfrm.get(), "   <BRect  0.75 cm 0.95 cm %lf cm %lf cm>\n",
+            fprintf(A2M_fdfrm.get(), "   <BRect  0.75 cm 0.65 cm %lf cm %lf cm>\n",
                     A2M_FRM_BRECT[0] - 1.5, A2M_FRM_BRECT[1] - 1.2);
         else
-            fprintf(A2M_fdfrm, "   <BRect  0.75 cm 0.2 cm %lf cm %lf cm>\n",
+            fprintf(A2M_fdfrm.get(), "   <BRect  0.75 cm 0.2 cm %lf cm %lf cm>\n",
                     A2M_FRM_BRECT[0] - 1.5, A2M_FRM_BRECT[1] - 0.4);
 
         if(isgif) {
-            fprintf(A2M_fdfrm, "   <ImportObUpdater `GIF'>\n");
-            fprintf(A2M_fdfrm, "   <BitMapDpi %d>\n", A2M_FRM_DPI); /* JMP 18-02-99 */
+            fprintf(A2M_fdfrm.get(), "   <ImportObUpdater `GIF'>\n");
+            fprintf(A2M_fdfrm.get(), "   <BitMapDpi %d>\n", A2M_FRM_DPI); /* JMP 18-02-99 */
         }
         else if(ispdf) {
-            fprintf(A2M_fdfrm, "   <ImportObUpdater `PDF'>\n"); /* JMP 03-03-99 */
-            fprintf(A2M_fdfrm, "   <BitMapDpi 0>\n");           /* JMP 18-02-99 */
-            fprintf(A2M_fdfrm, "   <ImportObFixedSize Yes>\n"); /* JMP 03-03-99 */
+            fprintf(A2M_fdfrm.get(), "   <ImportObUpdater `PDF'>\n"); /* JMP 03-03-99 */
+            fprintf(A2M_fdfrm.get(), "   <BitMapDpi 0>\n");           /* JMP 18-02-99 */
+            fprintf(A2M_fdfrm.get(), "   <ImportObFixedSize Yes>\n"); /* JMP 03-03-99 */
         }
         else {
-            fprintf(A2M_fdfrm, "   <BitMapDpi %d>\n", A2M_FRM_DPI); /* JMP 18-02-99 */
+            fprintf(A2M_fdfrm.get(), "   <BitMapDpi %d>\n", A2M_FRM_DPI); /* JMP 18-02-99 */
         }
-        fprintf(A2M_fdfrm, "  > # end import\n");
+        fprintf(A2M_fdfrm.get(), "  > # end import\n");
     }
 
     /*    if(A2M_FRM_REF) { */                          /* JMP 14-12-97 */
     if(1 || type == A2M_IMAGER || type == A2M_IMAGEFR) { /* JMP remis le 25-02-99 */ // JMP 8/1/2017
-        fprintf(A2M_fdfrm, "  <TextLine\n");
-        //fprintf(A2M_fdfrm, "   <TLOrigin  %lf cm 0.6 cm>\n", A2M_FRM_BRECT[0] / 2.0);
-        fprintf(A2M_fdfrm, "   <TLOrigin  %lf cm 0.4 cm>\n", A2M_FRM_BRECT[0] / 2.0);
-        fprintf(A2M_fdfrm, "   <TLAlignment Center >\n");
-        fprintf(A2M_fdfrm, "   <Angle 0>\n");
-        fprintf(A2M_fdfrm, "   <Font\n");
-        fprintf(A2M_fdfrm, "    <FTag `Figure'>\n");
-        fprintf(A2M_fdfrm, "   > # end of Font\n");
-        fprintf(A2M_fdfrm, "   <String `FIGURE %d'>\n", A2M_FRAMEID);
-        fprintf(A2M_fdfrm, "  > # end of TextLine\n");
+        fprintf(A2M_fdfrm.get(), "  <TextLine\n");
+        //fprintf(A2M_fdfrm.get(), "   <TLOrigin  %lf cm 0.6 cm>\n", A2M_FRM_BRECT[0] / 2.0);
+        fprintf(A2M_fdfrm.get(), "   <TLOrigin  %lf cm 0.4 cm>\n", A2M_FRM_BRECT[0] / 2.0);
+        fprintf(A2M_fdfrm.get(), "   <TLAlignment Center >\n");
+        fprintf(A2M_fdfrm.get(), "   <Angle 0>\n");
+        fprintf(A2M_fdfrm.get(), "   <Font\n");
+        fprintf(A2M_fdfrm.get(), "    <FTag `Figure'>\n");
+        fprintf(A2M_fdfrm.get(), "   > # end of Font\n");
+        fprintf(A2M_fdfrm.get(), "   <String `FIGURE %d'>\n", A2M_FRAMEID);
+        fprintf(A2M_fdfrm.get(), "  > # end of TextLine\n");
 
     } /* JMP 25-02-99 */
 
-    fprintf(A2M_fdfrm, " > # end frame %d\n", A2M_FRAMEID++);
+    fprintf(A2M_fdfrm.get(), " > # end frame %d\n", A2M_FRAMEID++);
     return(0);
 }
 
@@ -652,31 +643,31 @@ int A2mFrPrintTbl(A2MTBL& at)
     if(at.at_title && A2M_FRM_TTITLE == 0)
         A2mFrPrintPar(at.at_title.get(), 0, 0, A2M_TBLID, 0, -1, "");
     else {
-        fprintf(A2M_fdfrw, " <Para <Pgf <PgfTag `Table'>>\n"); /* JMP 25-02-99 */
-        fprintf(A2M_fdfrw, "  <ParaLine <ATbl %d>>\n", A2M_TBLID);
-        fprintf(A2M_fdfrw, " >\n");
+        fprintf(A2M_fdfrw.get(), " <Para <Pgf <PgfTag `Table'>>\n"); /* JMP 25-02-99 */
+        fprintf(A2M_fdfrw.get(), "  <ParaLine <ATbl %d>>\n", A2M_TBLID);
+        fprintf(A2M_fdfrw.get(), " >\n");
     }
 
     /* 2. fdtbl */
-    fprintf(A2M_fdtbl, " <Tbl <TblID %d>\n", A2M_TBLID++);
+    fprintf(A2M_fdtbl.get(), " <Tbl <TblID %d>\n", A2M_TBLID++);
 
-    if(!at.at_tag.empty()) fprintf(A2M_fdtbl, " <TblTag `%s'>",  at.at_tag.c_str());
-    else           fprintf(A2M_fdtbl, " <TblTag `Format A'>");
+    if(!at.at_tag.empty()) fprintf(A2M_fdtbl.get(), " <TblTag `%s'>",  at.at_tag.c_str());
+    else           fprintf(A2M_fdtbl.get(), " <TblTag `Format A'>");
 
-    fprintf(A2M_fdtbl, " <TblNumColumns %d>\n", at.at_nc);
-    A2mFrPrintTblFmt(A2M_fdtbl, at);
+    fprintf(A2M_fdtbl.get(), " <TblNumColumns %d>\n", at.at_nc);
+    A2mFrPrintTblFmt(A2M_fdtbl.get(), at);
     if(at.at_title && A2M_FRM_TTITLE) {
-        fprintf(A2M_fdtbl, " <TblTitle\n");
-        fprintf(A2M_fdtbl, "    <TblTitleContent\n");
+        fprintf(A2M_fdtbl.get(), " <TblTitle\n");
+        fprintf(A2M_fdtbl.get(), "    <TblTitleContent\n");
         A2mFrPrintPar(at.at_title.get(), 1, 0, 0, 0, -1, "Table Continuation");
-        fprintf(A2M_fdtbl, "    > # end of TblTitleContent\n");
-        fprintf(A2M_fdtbl, "   > # end of TblTitle\n");
+        fprintf(A2M_fdtbl.get(), "    > # end of TblTitleContent\n");
+        fprintf(A2M_fdtbl.get(), "   > # end of TblTitle\n");
     }
     A2mFrPrintTblLines(at, 0); /* Heading */
     A2mFrPrintTblLines(at, 1); /* Body */
     A2mFrPrintTblLines(at, 2); /* Footing */
 
-    fprintf(A2M_fdtbl, " >\n");
+    fprintf(A2M_fdtbl.get(), " >\n");
 
     if(at.at_footnote) A2mFrPrintPar(at.at_footnote.get(), 0, 0, 0, 0, -1, "");
     return(0);
@@ -728,15 +719,15 @@ int A2mFrPrintTblFmt(FILE * fd, A2MTBL& at)
 
     if(!at.at_widths.empty()) {
         for(i = 0 ; i < at.at_nc ; i++)
-            fprintf(A2M_fdtbl, " <TblColumn <TblColumnNum %d> <TblColumnWidth %lf cm>>\n", i, at.at_widths[i]); /* JMP 30-07-98 */
+            fprintf(A2M_fdtbl.get(), " <TblColumn <TblColumnNum %d> <TblColumnWidth %lf cm>>\n", i, at.at_widths[i]); /* JMP 30-07-98 */
     }
     else {
-        fprintf(A2M_fdtbl, " <TblColumn <TblColumnNum 0> <TblColumnWidthA 0 %d mm>>\n", A2M_FRM_TCOL1);
+        fprintf(A2M_fdtbl.get(), " <TblColumn <TblColumnNum 0> <TblColumnWidthA 0 %d mm>>\n", A2M_FRM_TCOL1);
         for(i = 1 ; i < at.at_nc ; i++) {
             if(at.at_nc == 2)
-                fprintf(A2M_fdtbl, " <TblColumn <TblColumnNum 1> <TblColumnWidthA 0 %d mm>>\n", A2M_FRM_TCOL1);
+                fprintf(A2M_fdtbl.get(), " <TblColumn <TblColumnNum 1> <TblColumnWidthA 0 %d mm>>\n", A2M_FRM_TCOL1);
             else
-                fprintf(A2M_fdtbl, " <TblColumn <TblColumnNum %d> <TblColumnWidthP 1>>\n", i);
+                fprintf(A2M_fdtbl.get(), " <TblColumn <TblColumnNum %d> <TblColumnWidthP 1>>\n", i);
         }
     }
 
@@ -799,13 +790,13 @@ int A2mFrPrintTblLines(A2MTBL& at, int hbf)
 
     switch(hbf) {
         case 0 :
-            fprintf(A2M_fdtbl, "  <TblH\n");
+            fprintf(A2M_fdtbl.get(), "  <TblH\n");
             break;
         case 1 :
-            fprintf(A2M_fdtbl, "  <TblBody\n");
+            fprintf(A2M_fdtbl.get(), "  <TblBody\n");
             break;
         case 2 :
-            fprintf(A2M_fdtbl, "  <TblF\n");
+            fprintf(A2M_fdtbl.get(), "  <TblF\n");
             break;
     }
 
@@ -815,25 +806,25 @@ int A2mFrPrintTblLines(A2MTBL& at, int hbf)
             line = 1;
             continue;
         }
-        fprintf(A2M_fdtbl, "   <Row\n");
+        fprintf(A2M_fdtbl.get(), "   <Row\n");
         for(j = 0 ; j < at.at_nc ; j++) {
             tc = &at.at_tls[i].atl_tcs[j];
-            fprintf(A2M_fdtbl, "    <Cell ");
-            if(tc->atc_ncells > 1) fprintf(A2M_fdtbl, " <CellColumns %d>",
+            fprintf(A2M_fdtbl.get(), "    <Cell ");
+            if(tc->atc_ncells > 1) fprintf(A2M_fdtbl.get(), " <CellColumns %d>",
                                                tc->atc_ncells);
-            fprintf(A2M_fdtbl, "\n     <CellContent\n");
+            fprintf(A2M_fdtbl.get(), "\n     <CellContent\n");
             just = tc->atc_center;                                      /* JMP 28-01-99 */
             if(tc->atc_center == 5) just = -1; /* JMP 28-01-99 */
             if(tc->atc_center >= 6) just -= 6; /* JMP 17-03-00 */
             A2mFrPrintPar(tc->atc_par.get(), 1, 6, 0, 0, just, "");
-            fprintf(A2M_fdtbl, "     >\n");
-            if(line) fprintf(A2M_fdtbl, "     <CellTRuling `Thin'>\n");
-            fprintf(A2M_fdtbl, "    >\n");
+            fprintf(A2M_fdtbl.get(), "     >\n");
+            if(line) fprintf(A2M_fdtbl.get(), "     <CellTRuling `Thin'>\n");
+            fprintf(A2M_fdtbl.get(), "    >\n");
         }
-        fprintf(A2M_fdtbl, "   >\n");
+        fprintf(A2M_fdtbl.get(), "   >\n");
         line = 0;
     }
-    fprintf(A2M_fdtbl, "  >\n");
+    fprintf(A2M_fdtbl.get(), "  >\n");
     return(0);
 }
 
@@ -842,216 +833,216 @@ int A2mFrFontCatalog(void)
 {
     int     pts = 10;
     
-    fprintf(A2M_fdfrm, "<FontCatalog\n");
-    fprintf(A2M_fdfrm, " <Font\n");
-    fprintf(A2M_fdfrm, "  <FTag `Courier'>\n");
-    fprintf(A2M_fdfrm, "  <FFamily `Courier New'>\n");
-    fprintf(A2M_fdfrm, "  <FSize  %d pt>\n", pts);
-    fprintf(A2M_fdfrm, "  <FWeight `Regular'>\n");
-    fprintf(A2M_fdfrm, "  <FAngle `Regular'>\n");
-    fprintf(A2M_fdfrm, " > # end of Font\n");
-    fprintf(A2M_fdfrm, " <Font\n");
-    fprintf(A2M_fdfrm, "  <FTag `Symbol'>\n");
-    fprintf(A2M_fdfrm, "  <FFamily `Symbol'>\n");
-    fprintf(A2M_fdfrm, "  <FSize  %d pt>\n", pts);
-    fprintf(A2M_fdfrm, "  <FWeight `Regular'>\n");
-    fprintf(A2M_fdfrm, "  <FAngle `Regular'>\n");
-    fprintf(A2M_fdfrm, " > # end of Font\n");
-    fprintf(A2M_fdfrm, " <Font\n");
-    fprintf(A2M_fdfrm, "  <FTag `Figure'>\n");
-    //fprintf(A2M_fdfrm, "  <FFamily `%s'>\n", A2M_FRM_BASEFONT);
-    fprintf(A2M_fdfrm, "  <FFamily `Cambria'>\n");
-    fprintf(A2M_fdfrm, "  <FWeight `Bold'>\n");
-    fprintf(A2M_fdfrm, "  <FSize  9.0 pt>\n");
-    fprintf(A2M_fdfrm, "  <FWeight `Regular'>\n");
-    fprintf(A2M_fdfrm, "  <FAngle `Regular'>\n");
-    fprintf(A2M_fdfrm, " > # end of Font\n");
-    fprintf(A2M_fdfrm, " <Font\n");
-    fprintf(A2M_fdfrm, "  <FTag `Graph'>\n");
-    fprintf(A2M_fdfrm, "  <FFamily `%s'>\n", A2M_FRM_BASEFONT);
-    fprintf(A2M_fdfrm, "  <FSize  8.0 pt>\n");
-    fprintf(A2M_fdfrm, "  <FWeight `Regular'>\n");
-    fprintf(A2M_fdfrm, "  <FAngle `Regular'>\n");
-    fprintf(A2M_fdfrm, " > # end of Font\n");
-    fprintf(A2M_fdfrm, " <Font\n");
-    fprintf(A2M_fdfrm, "  <FTag `GraphLegend'>\n");
-    fprintf(A2M_fdfrm, "  <FFamily `%s'>\n", A2M_FRM_BASEFONT);
-    fprintf(A2M_fdfrm, "  <FSize  8.0 pt>\n");
-    fprintf(A2M_fdfrm, "  <FItalic Yes>\n");
-    fprintf(A2M_fdfrm, "  <FWeight `Regular'>\n");
-    fprintf(A2M_fdfrm, " > # end of Font\n");
-    fprintf(A2M_fdfrm, " <Font\n");
-    fprintf(A2M_fdfrm, "  <FTag `GraphLabel'>\n");
-    fprintf(A2M_fdfrm, "  <FFamily `%s'>\n", A2M_FRM_BASEFONT);
-    fprintf(A2M_fdfrm, "  <FSize  8.0 pt>\n");
-    fprintf(A2M_fdfrm, "  <FWeight `Regular'>\n");
-    fprintf(A2M_fdfrm, "  <FAngle `Regular'>\n");
-    fprintf(A2M_fdfrm, " > # end of Font\n");
-    fprintf(A2M_fdfrm, " <Font\n");
-    fprintf(A2M_fdfrm, "  <FTag `GraphFooter'>\n");
-    fprintf(A2M_fdfrm, "  <FFamily `%s'>\n", A2M_FRM_BASEFONT);
-    fprintf(A2M_fdfrm, "  <FBold Yes>\n");
-    fprintf(A2M_fdfrm, "  <FSize  8.0 pt>\n");
-    fprintf(A2M_fdfrm, "  <FAngle `Regular'>\n");
-    fprintf(A2M_fdfrm, " > # end of Font\n");
-    fprintf(A2M_fdfrm, " <Font\n");
-    fprintf(A2M_fdfrm, "  <FTag `GraphHeader'>\n");
-    fprintf(A2M_fdfrm, "  <FFamily `%s'>\n", A2M_FRM_BASEFONT);
-    fprintf(A2M_fdfrm, "  <FBold Yes>\n");
-    fprintf(A2M_fdfrm, "  <FSize  8.0 pt>\n");
-    fprintf(A2M_fdfrm, "  <FAngle `Regular'>\n");
-    fprintf(A2M_fdfrm, " > # end of Font\n");
-    fprintf(A2M_fdfrm, ">\n");
+    fprintf(A2M_fdfrm.get(), "<FontCatalog\n");
+    fprintf(A2M_fdfrm.get(), " <Font\n");
+    fprintf(A2M_fdfrm.get(), "  <FTag `Courier'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FFamily `Courier New'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FSize  %d pt>\n", pts);
+    fprintf(A2M_fdfrm.get(), "  <FWeight `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FAngle `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Font\n");
+    fprintf(A2M_fdfrm.get(), " <Font\n");
+    fprintf(A2M_fdfrm.get(), "  <FTag `Symbol'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FFamily `Symbol'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FSize  %d pt>\n", pts);
+    fprintf(A2M_fdfrm.get(), "  <FWeight `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FAngle `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Font\n");
+    fprintf(A2M_fdfrm.get(), " <Font\n");
+    fprintf(A2M_fdfrm.get(), "  <FTag `Figure'>\n");
+    //fprintf(A2M_fdfrm.get(), "  <FFamily `%s'>\n", A2M_FRM_BASEFONT);
+    fprintf(A2M_fdfrm.get(), "  <FFamily `Cambria'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FWeight `Bold'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FSize  9.0 pt>\n");
+    fprintf(A2M_fdfrm.get(), "  <FWeight `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FAngle `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Font\n");
+    fprintf(A2M_fdfrm.get(), " <Font\n");
+    fprintf(A2M_fdfrm.get(), "  <FTag `Graph'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FFamily `%s'>\n", A2M_FRM_BASEFONT);
+    fprintf(A2M_fdfrm.get(), "  <FSize  8.0 pt>\n");
+    fprintf(A2M_fdfrm.get(), "  <FWeight `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FAngle `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Font\n");
+    fprintf(A2M_fdfrm.get(), " <Font\n");
+    fprintf(A2M_fdfrm.get(), "  <FTag `GraphLegend'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FFamily `%s'>\n", A2M_FRM_BASEFONT);
+    fprintf(A2M_fdfrm.get(), "  <FSize  8.0 pt>\n");
+    fprintf(A2M_fdfrm.get(), "  <FItalic Yes>\n");
+    fprintf(A2M_fdfrm.get(), "  <FWeight `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Font\n");
+    fprintf(A2M_fdfrm.get(), " <Font\n");
+    fprintf(A2M_fdfrm.get(), "  <FTag `GraphLabel'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FFamily `%s'>\n", A2M_FRM_BASEFONT);
+    fprintf(A2M_fdfrm.get(), "  <FSize  8.0 pt>\n");
+    fprintf(A2M_fdfrm.get(), "  <FWeight `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FAngle `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Font\n");
+    fprintf(A2M_fdfrm.get(), " <Font\n");
+    fprintf(A2M_fdfrm.get(), "  <FTag `GraphFooter'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FFamily `%s'>\n", A2M_FRM_BASEFONT);
+    fprintf(A2M_fdfrm.get(), "  <FBold Yes>\n");
+    fprintf(A2M_fdfrm.get(), "  <FSize  8.0 pt>\n");
+    fprintf(A2M_fdfrm.get(), "  <FAngle `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Font\n");
+    fprintf(A2M_fdfrm.get(), " <Font\n");
+    fprintf(A2M_fdfrm.get(), "  <FTag `GraphHeader'>\n");
+    fprintf(A2M_fdfrm.get(), "  <FFamily `%s'>\n", A2M_FRM_BASEFONT);
+    fprintf(A2M_fdfrm.get(), "  <FBold Yes>\n");
+    fprintf(A2M_fdfrm.get(), "  <FSize  8.0 pt>\n");
+    fprintf(A2M_fdfrm.get(), "  <FAngle `Regular'>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Font\n");
+    fprintf(A2M_fdfrm.get(), ">\n");
     return(0);
 }
 
 /*NH*/
 int A2mFrColorCatalog(void)
 {
-    fprintf(A2M_fdfrm, "<ColorCatalog                            \n");
-    fprintf(A2M_fdfrm, " <Color                                  \n");
-    fprintf(A2M_fdfrm, "  <ColorTag `Black'>                     \n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  0.000000>                  \n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  0.000000>               \n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  0.000000>                \n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  100.000000>               \n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsBlack>          \n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsReserved>       \n");
-    fprintf(A2M_fdfrm, " > # end of Color                        \n");
-    fprintf(A2M_fdfrm, " <Color                                  \n");
-    fprintf(A2M_fdfrm, "  <ColorTag `White'>                     \n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  0.000000>                  \n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  0.000000>               \n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  0.000000>                \n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  0.000000>                 \n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsWhite>          \n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsReserved>       \n");
-    fprintf(A2M_fdfrm, " > # end of Color                        \n");
-    fprintf(A2M_fdfrm, " <Color                                  \n");
-    fprintf(A2M_fdfrm, "  <ColorTag `Red'>                       \n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  0.000000>                  \n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  100.000000>             \n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  100.000000>              \n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  0.000000>                 \n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsRed>            \n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsReserved>       \n");
-    fprintf(A2M_fdfrm, " > # end of Color                        \n");
-    fprintf(A2M_fdfrm, " <Color                                  \n");
-    fprintf(A2M_fdfrm, "  <ColorTag `Green'>                     \n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  100.000000>                \n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  0.000000>               \n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  100.000000>              \n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  0.000000>                 \n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsGreen>          \n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsReserved>       \n");
-    fprintf(A2M_fdfrm, " > # end of Color                        \n");
-    fprintf(A2M_fdfrm, " <Color                                  \n");
-    fprintf(A2M_fdfrm, "  <ColorTag `Blue'>                      \n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  100.000000>                \n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  100.000000>             \n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  0.000000>                \n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  0.000000>                 \n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsBlue>           \n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsReserved>       \n");
-    fprintf(A2M_fdfrm, " > # end of Color                        \n");
-    fprintf(A2M_fdfrm, " <Color                                     \n");
-    fprintf(A2M_fdfrm, "  <ColorTag `Cyan'>                         \n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  100.000000>                   \n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  0.000000>                  \n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  0.000000>                   \n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  0.000000>                    \n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsCyan>              \n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsReserved>          \n");
-    fprintf(A2M_fdfrm, " > # end of Color                           \n");
-    fprintf(A2M_fdfrm, " <Color\n");
-    fprintf(A2M_fdfrm, "  <ColorTag `Magenta'>\n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  100.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsMagenta>\n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsReserved>\n");
-    fprintf(A2M_fdfrm, " > # end of Color\n");
-    fprintf(A2M_fdfrm, " <Color\n");
-    fprintf(A2M_fdfrm, "  <ColorTag `Yellow'>\n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  100.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsYellow>\n");
-    fprintf(A2M_fdfrm, "  <ColorAttribute ColorIsReserved>\n");
-    fprintf(A2M_fdfrm, " > # end of Color\n");
-    fprintf(A2M_fdfrm, " <Color\n");
-    fprintf(A2M_fdfrm, "  <ColorTag `Grid'>\n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  15.000000>\n");
-    fprintf(A2M_fdfrm, " > # end of Color\n");
-    fprintf(A2M_fdfrm, " <Color\n");
-    fprintf(A2M_fdfrm, "  <ColorTag `C1'>\n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  31.764709>\n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  8.627457>\n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  50.588242>\n");
-    fprintf(A2M_fdfrm, " > # end of Color\n");
-    fprintf(A2M_fdfrm, " <Color\n");
-    fprintf(A2M_fdfrm, "  <ColorTag `C2'>\n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  74.509811>\n");
-    fprintf(A2M_fdfrm, " > # end of Color\n");
-    fprintf(A2M_fdfrm, " <Color\n");
-    fprintf(A2M_fdfrm, "  <ColorTag `C3'>\n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  45.098053>\n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  83.529419>\n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  3.921570>\n");
-    fprintf(A2M_fdfrm, " > # end of Color\n");
-    fprintf(A2M_fdfrm, " <Color\n");
-    fprintf(A2M_fdfrm, "  <ColorTag `C4'>\n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  57.254913>\n");
-    fprintf(A2M_fdfrm, " > # end of Color\n");
-    fprintf(A2M_fdfrm, " <Color\n");
-    fprintf(A2M_fdfrm, "  <ColorTag `C5'>\n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  45.098053>\n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  83.529419>\n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  3.921570>\n");
-    fprintf(A2M_fdfrm, " > # end of Color\n");
-    fprintf(A2M_fdfrm, " <Color\n");
-    fprintf(A2M_fdfrm, "  <ColorTag `C7'>\n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  39.607849>\n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  5.882355>\n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  17.647064>\n");
-    fprintf(A2M_fdfrm, " > # end of Color\n");
-    fprintf(A2M_fdfrm, " <Color\n");
-    fprintf(A2M_fdfrm, "  <ColorTag `C6'>\n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  9.803925>\n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  5.098038>\n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  25.490204>\n");
-    fprintf(A2M_fdfrm, " > # end of Color\n");
-    fprintf(A2M_fdfrm, " <Color\n");
-    fprintf(A2M_fdfrm, "  <ColorTag `C8'>\n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  21.960785>\n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  76.862747>\n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  0.000000>\n");
-    fprintf(A2M_fdfrm, " > # end of Color\n");
-    fprintf(A2M_fdfrm, " <Color\n");
-    fprintf(A2M_fdfrm, "  <ColorTag `C9'>\n");
-    fprintf(A2M_fdfrm, "  <ColorCyan  24.705887>\n");
-    fprintf(A2M_fdfrm, "  <ColorMagenta  12.156860>\n");
-    fprintf(A2M_fdfrm, "  <ColorYellow  0.000000>\n");
-    fprintf(A2M_fdfrm, "  <ColorBlack  64.705887>\n");
-    fprintf(A2M_fdfrm, " > # end of Color\n");
-    fprintf(A2M_fdfrm, "> # end of ColorCatalog\n");
+    fprintf(A2M_fdfrm.get(), "<ColorCatalog                            \n");
+    fprintf(A2M_fdfrm.get(), " <Color                                  \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `Black'>                     \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  0.000000>                  \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  0.000000>               \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  0.000000>                \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  100.000000>               \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsBlack>          \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsReserved>       \n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color                        \n");
+    fprintf(A2M_fdfrm.get(), " <Color                                  \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `White'>                     \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  0.000000>                  \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  0.000000>               \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  0.000000>                \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  0.000000>                 \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsWhite>          \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsReserved>       \n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color                        \n");
+    fprintf(A2M_fdfrm.get(), " <Color                                  \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `Red'>                       \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  0.000000>                  \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  100.000000>             \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  100.000000>              \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  0.000000>                 \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsRed>            \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsReserved>       \n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color                        \n");
+    fprintf(A2M_fdfrm.get(), " <Color                                  \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `Green'>                     \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  100.000000>                \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  0.000000>               \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  100.000000>              \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  0.000000>                 \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsGreen>          \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsReserved>       \n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color                        \n");
+    fprintf(A2M_fdfrm.get(), " <Color                                  \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `Blue'>                      \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  100.000000>                \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  100.000000>             \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  0.000000>                \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  0.000000>                 \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsBlue>           \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsReserved>       \n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color                        \n");
+    fprintf(A2M_fdfrm.get(), " <Color                                     \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `Cyan'>                         \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  100.000000>                   \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  0.000000>                  \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  0.000000>                   \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  0.000000>                    \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsCyan>              \n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsReserved>          \n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color                           \n");
+    fprintf(A2M_fdfrm.get(), " <Color\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `Magenta'>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  100.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsMagenta>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsReserved>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color\n");
+    fprintf(A2M_fdfrm.get(), " <Color\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `Yellow'>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  100.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsYellow>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorAttribute ColorIsReserved>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color\n");
+    fprintf(A2M_fdfrm.get(), " <Color\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `Grid'>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  15.000000>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color\n");
+    fprintf(A2M_fdfrm.get(), " <Color\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `C1'>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  31.764709>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  8.627457>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  50.588242>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color\n");
+    fprintf(A2M_fdfrm.get(), " <Color\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `C2'>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  74.509811>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color\n");
+    fprintf(A2M_fdfrm.get(), " <Color\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `C3'>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  45.098053>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  83.529419>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  3.921570>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color\n");
+    fprintf(A2M_fdfrm.get(), " <Color\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `C4'>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  57.254913>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color\n");
+    fprintf(A2M_fdfrm.get(), " <Color\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `C5'>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  45.098053>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  83.529419>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  3.921570>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color\n");
+    fprintf(A2M_fdfrm.get(), " <Color\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `C7'>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  39.607849>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  5.882355>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  17.647064>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color\n");
+    fprintf(A2M_fdfrm.get(), " <Color\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `C6'>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  9.803925>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  5.098038>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  25.490204>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color\n");
+    fprintf(A2M_fdfrm.get(), " <Color\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `C8'>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  21.960785>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  76.862747>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color\n");
+    fprintf(A2M_fdfrm.get(), " <Color\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorTag `C9'>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorCyan  24.705887>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorMagenta  12.156860>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorYellow  0.000000>\n");
+    fprintf(A2M_fdfrm.get(), "  <ColorBlack  64.705887>\n");
+    fprintf(A2M_fdfrm.get(), " > # end of Color\n");
+    fprintf(A2M_fdfrm.get(), "> # end of ColorCatalog\n");
 
     return(0);
 }
@@ -1121,11 +1112,11 @@ int A2mFrCatalogPar(const A2MPPRCAT& pprs)
 {
     int     i;
 
-    fprintf(A2M_fdfrm, "<PgfCatalog\n");
+    fprintf(A2M_fdfrm.get(), "<PgfCatalog\n");
     for(i = 0 ; i < pprs.size() ; i++)
-        A2mFrCatalog1Par(A2M_fdfrm, pprs[i]);
+        A2mFrCatalog1Par(A2M_fdfrm.get(), pprs[i]);
 
-    fprintf(A2M_fdfrm, "> # End of PgfCatalog\n");
+    fprintf(A2M_fdfrm.get(), "> # End of PgfCatalog\n");
     return(0);
 }
 
@@ -1251,8 +1242,8 @@ int A2mFrPrintGrf(A2MGRF& agrf)
 /*NH*/
 int A2mFrGrfInit(A2MGRF& ag)
 {
-    FILE    *fdfrw = A2M_fdfrw,
-             *fdfrm = A2M_fdfrm;
+    FILE    *fdfrw = A2M_fdfrw.get(),
+             *fdfrm = A2M_fdfrm.get();
     double  width = ag.ag_size[0],
             height = ag.ag_size[1];
     A2MPAR  *prTitle = ag.ag_title.get();
@@ -1279,7 +1270,7 @@ int A2mFrGrfInit(A2MGRF& ag)
 /*NH*/
 int A2mFrGrfEnd(A2MGRF& ag)
 {
-    FILE    *fd = A2M_fdfrm;
+    FILE    *fd = A2M_fdfrm.get();
     A2MPAR  *prFootnote = ag.ag_footnote.get();
 
     fprintf(fd, " > # end frame %d\n", A2M_FRAMEID++);
@@ -1290,7 +1281,7 @@ int A2mFrGrfEnd(A2MGRF& ag)
 int A2mFrGrfPen(const A2MPEN& pen)
 {
     int     i;
-    FILE    *fd = A2M_fdfrm;
+    FILE    *fd = A2M_fdfrm.get();
 
     fprintf(fd, "<PenWidth %3.1lf pt> <ObColor `%s'> ", pen.p_width, pen.p_color);
     if(pen.p_nbsegments == 0) fprintf(fd, "<DashedPattern <DashedStyle Solid>>");
@@ -1306,7 +1297,7 @@ int A2mFrGrfPen(const A2MPEN& pen)
 /*NH*/
 int A2mFrGrfBrush(const A2MBRUSH& brush)
 {
-    FILE    *fd = A2M_fdfrm;
+    FILE    *fd = A2M_fdfrm.get();
 
     fprintf(fd, "<DashedPattern <DashedStyle Solid>>");
     fprintf(fd, "<Fill %d> <ObColor `%s'> ", brush.b_fill, brush.b_color);
@@ -1317,7 +1308,7 @@ int A2mFrGrfBrush(const A2MBRUSH& brush)
 int A2mFrGrfLine(int axis, double x1, double y1, double x2, double y2, int props)
 {
     A2MPEN  pen;
-    FILE    *fd = A2M_fdfrm;
+    FILE    *fd = A2M_fdfrm.get();
 
     switch(axis) {
         case -1 :
@@ -1350,7 +1341,7 @@ int A2mFrGrfLine(int axis, double x1, double y1, double x2, double y2, int props
 /*NH*/
 int A2mFrGrfText(int axis, double x, double y, const std::string& string, const std::string& align, const std::string& color)
 {
-    FILE    *fd = A2M_fdfrm;
+    FILE    *fd = A2M_fdfrm.get();
     double  y_0;
 
     if(axis == 0) y_0 = GR_Y_0;
@@ -1369,7 +1360,7 @@ int A2mFrGrfLabel(int nbr, int type, A2MPAR * title, int props)
 {
     int         i, line, col;
     double      x, y, width;
-    FILE        *fd = A2M_fdfrm;
+    FILE        *fd = A2M_fdfrm.get();
 
     line = nbr%3;
     col = nbr/3;
@@ -1399,7 +1390,7 @@ int A2mFrGrfLabel(int nbr, int type, A2MPAR * title, int props)
 int A2mFrGrfPar(int axis, double x, double y, A2MPAR& par, const std::string& align, const std::string& color)
 {
     int         i;
-    FILE        *fd = A2M_fdfrm;
+    FILE        *fd = A2M_fdfrm.get();
 
     switch(axis) {
         case -1 :
@@ -1426,7 +1417,7 @@ int A2mFrGrfPar(int axis, double x, double y, A2MPAR& par, const std::string& al
 /*NH*/
 int A2mFrGrfGroupObj(void)
 {
-    FILE    *fd = A2M_fdfrm;
+    FILE    *fd = A2M_fdfrm.get();
 
     fprintf(fd, "<Group <GroupID %d> <ID %d>>\n", GR_graph_id, GR_obj_id);
     return(0);
@@ -1435,7 +1426,7 @@ int A2mFrGrfGroupObj(void)
 /*NH*/
 int A2mFrGrfGroup(void)
 {
-    FILE    *fd = A2M_fdfrm;
+    FILE    *fd = A2M_fdfrm.get();
 
     fprintf(fd, "<Group <ID %d>>\n", GR_graph_id);
     return(0);
@@ -1446,7 +1437,7 @@ int A2mFrGrfGroup(void)
 int A2mFrGrfBox(int axis, double x, double y, double w, double h, int props)
 {
     A2MBRUSH    brush;
-    FILE        *fd = A2M_fdfrm;
+    FILE        *fd = A2M_fdfrm.get();
     double      t, y_0 = 0;
 
     switch(axis) {
@@ -1481,7 +1472,7 @@ int A2mFrGrfPolyLine(int axis, std::span<const double> vals, int props)
     int     i;
     int     nobs = (int)vals.size() / 2;
     A2MPEN  pen;
-    FILE    *fd = A2M_fdfrm;
+    FILE    *fd = A2M_fdfrm.get();
     double  y_0;
 
     if(axis == 0) y_0 = GR_Y_0;
