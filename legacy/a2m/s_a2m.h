@@ -539,7 +539,11 @@ struct A2MOBJ
 
     A2MOBJ& operator=(const A2MOBJ&) = delete;
 
-    ~A2MOBJ();
+    A2MOBJ(A2MOBJ&&) = default;
+
+    A2MOBJ& operator=(A2MOBJ&&) = default;
+
+    ~A2MOBJ() = default;
 
     /// Content of the object if it is a T (A2MPAR, A2MTBL...), null otherwise
     template<class T> T *get() const
@@ -552,7 +556,7 @@ struct A2MOBJ
 struct A2MANCHOR 
 {
     std::string aa_name;
-    std::vector<std::unique_ptr<A2MOBJ>> aa_aos;
+    std::vector<A2MOBJ> aa_aos;
 };
 
 /**

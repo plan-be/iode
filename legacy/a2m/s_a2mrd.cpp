@@ -209,10 +209,6 @@ A2MOBJ::A2MOBJ(int type, const std::shared_ptr<A2MPPRCAT>& pprs)
     }
 }
 
-A2MOBJ::~A2MOBJ()
-{
-}
-
 /*NH*/
 std::string A2MFILE::read_var()
 {
@@ -2246,6 +2242,7 @@ int A2MFILE::read_anchor(int save)
     int         ch, nl = 0;
     U_ch        str[128];
     A2MOBJ      *ao;
+    bool        eof;
 
     if(save) {
         A2M_ANCHORS.emplace_back();
@@ -2259,8 +2256,9 @@ int A2MFILE::read_anchor(int save)
     A2M_IN_ANCHOR++;
     while(1) {
         ao = read_obj();
-        if(save) A2M_ANCHORS[aa_i].aa_aos.emplace_back(ao);
-        else     delete ao;
+        eof = (ao == 0);
+        if(save && ao) A2M_ANCHORS[aa_i].aa_aos.push_back(std::move(*ao));
+        delete ao;
 
         while(1) {
             ch = CppGetc(af_cpp);
@@ -2279,7 +2277,7 @@ int A2MFILE::read_anchor(int save)
             }
         }
 
-        if(ao == 0) break;
+        if(eof) break;
     }
     A2M_IN_ANCHOR--;
     return(0);
