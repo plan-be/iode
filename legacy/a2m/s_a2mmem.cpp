@@ -59,21 +59,17 @@ La signification des paramétres dépend de la destination :
 &SA A2mMemFlush(), A2mMemRecord(), A2mMemEnd()
 ========================================================================= */
 
-#ifdef __cplusplus
 A2MFILE *A2mMemBegin(
 int     dest,
 U_ch    *outfile,
 int     ask
 )
-#else
-A2MFILE *A2mMemBegin(int dest, U_ch *outfile, int ask)
-#endif
 {
     A2MFILE     *af = 0;
 
     af = A2mOpen("", 2);
     if(af == 0) return(af);
-    af->af_outfile = SCR_stracpy(outfile);
+    af->af_outfile = (char *)SCR_stracpy(outfile);
     af->af_dest = dest;
 
     switch(dest) {
@@ -91,26 +87,26 @@ A2MFILE *A2mMemBegin(int dest, U_ch *outfile, int ask)
 #endif
 #endif            
         case A2M_DESTRTF :
-            if(A2mRtfInit(outfile, ask)) goto err;
+            if(A2mRtfInit((char *)outfile, ask)) goto err;
             break;
         case A2M_DESTHTML :
-            if(A2mHtmlInit(outfile, ask)) goto err; /* JMP 29-04-99 */
+            if(A2mHtmlInit((char *)outfile, ask)) goto err; /* JMP 29-04-99 */
             break;
         case A2M_DESTFRM :
-            if(A2mFrInit(outfile)) goto err;
+            if(A2mFrInit((char *)outfile)) goto err;
             break;
         case A2M_DESTA2M :
             if(ask)
-                af->af_fda2m = fopen(outfile, "a+");
+                af->af_fda2m = fopen((char *)outfile, "a+");
             else
-                af->af_fda2m = fopen(outfile, "w+");
+                af->af_fda2m = fopen((char *)outfile, "w+");
             if(af->af_fda2m == 0) goto err;
             break;
         case A2M_DESTCSV :
-            if(A2mCsvInit(outfile)) goto err;
+            if(A2mCsvInit((char *)outfile)) goto err;
             break;
         case A2M_DESTTCHRT :
-            if(A2mChrtInit(outfile)) goto err;
+            if(A2mChrtInit((char *)outfile)) goto err;
             break;
         case A2M_DESTDUMMY : break;
         default : return(af);
@@ -191,11 +187,11 @@ int A2mMemRecordFile(A2MFILE * af, U_ch * filename)
     U_ch    buf[512];
 
     if(af->af_dest == A2M_DESTDUMMY) return(0);
-    fd = fopen(filename, "r");
+    fd = fopen((char *)filename, "r");
     if(fd == 0) return(-1);
     while(1) {
         if(SCR_read_line(fd, buf, 511) < 0) break;
-        strcat(buf, "\n");
+        strcat((char *)buf, "\n");
         if(af->af_dest == A2M_DESTA2M)
             fprintf(af->af_fda2m, "%s", buf);
         else

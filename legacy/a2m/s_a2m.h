@@ -1,6 +1,5 @@
 ﻿/* The A2M script language was created and developed by Jean-Marc Paul. */
-#ifndef _S_A2M_H_
-#define _S_A2M_H_
+#pragma once
 
 #include <scr4.h>
 
@@ -78,11 +77,7 @@
 #define GR_BLACK        -1
 
 /* Device specifics */
-#ifdef __cplusplus
-extern int (**A2M_GRF_FNS)(...);
-#else
 extern int (**A2M_GRF_FNS)();
-#endif
 
 #define A2mDEVGrfInit(ag) \
     (((int (*)(A2MGRF *))A2M_GRF_FNS[0])(ag))
@@ -330,9 +325,6 @@ typedef struct _a2mmargins_ {
 
 
 /************** VARIABLES ********************/
-#ifdef __cplusplus 
-extern "C" {
-#endif    
     /* Public (Modifiables par programme) */
     extern int  A2M_TFONTSIZE, A2M_FONTSIZE, A2M_FONTINCR, A2M_FONTFAMILY,
             A2M_TFONTFAMILY; /* JMP 26-02-98 */
@@ -428,12 +420,6 @@ extern "C" {
     extern int     A2M_TBLID, A2M_FRAMEID, A2MGRFID, A2M_FONTSIZE, A2MGRFOBJID;
     extern double  A2MGRFDIM[3], A2MGRF0[3], A2MGRFSCALE[3], A2MGRFORIG[3];
     extern FILE    *A2M_fdfrm, *A2M_fdtbl, *A2M_fdfrw;
-#ifdef __cplusplus     
-}
-#endif
 
 /************ FUNCTIONS PROTOTYPES *******************/
 #include "s_proa2m.h"
-
-#endif
-

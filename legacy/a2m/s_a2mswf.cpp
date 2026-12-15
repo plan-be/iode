@@ -22,9 +22,7 @@ int     SWF_ANIMATE, SWF_DEBUG, SWF_ROUNDED, SWF_BORDER, SWF_GRADIENT, SWF_EXPOR
 	SWF_ANCHORS, SWF_FONTSIZE;
 
 
-char *A2mPerReal2a(rper, nbper)
-double  rper;
-int     nbper;
+char *A2mPerReal2a(double rper, int nbper)
 {
     int     sper, year;
     static char buf[25];
@@ -52,7 +50,7 @@ int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF* grf, int cnt)
     title = 0;
     if(grf->ag_title) 
         title = grf->ag_title->ap_strs[0]->as_txt;
-    if(title == 0) title = "No title";
+    if(title == 0) title = (U_ch *)"No title";
 
     //if(grf->ag_footnote) 
     //    footnote = grf->ag_footnote->ap_strs[0]->as_txt;
@@ -212,43 +210,43 @@ int A2mSWFIni()
     A2mGetModulePath(filename);
     strcat(filename, "\\swf.ini");
 
-    if(IniReadTxtParm(filename, "SWF", "JSPATH", buf, 255) == 0)
-	strcpy(SWF_JSPATH, buf);
-    else strcpy(SWF_JSPATH, "https://www.plan.be/FusionChartsXT/FusionCharts.js");
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"JSPATH", (U_ch *)buf, 255) == 0)
+	strcpy((char *)SWF_JSPATH, buf);
+    else strcpy((char *)SWF_JSPATH, "https://www.plan.be/FusionChartsXT/FusionCharts.js");
 
-    if(IniReadTxtParm(filename, "SWF", "JSEXPORTPATH", buf, 255) == 0)
-	strcpy(SWF_JSEXPORTPATH, buf);
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"JSEXPORTPATH", (U_ch *)buf, 255) == 0)
+	strcpy((char *)SWF_JSEXPORTPATH, buf);
     else SWF_JSEXPORTPATH[0] = 0;
 
-    if(IniReadTxtParm(filename, "SWF", "PHPEXPORTPATH", buf, 255) == 0)
-	strcpy(SWF_PHPEXPORTPATH, buf);
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"PHPEXPORTPATH", (U_ch *)buf, 255) == 0)
+	strcpy((char *)SWF_PHPEXPORTPATH, buf);
     else SWF_PHPEXPORTPATH[0] = 0;
 
-    if(IniReadTxtParm(filename, "SWF", "GRAPHPATH", buf, 255) == 0)
-	strcpy(SWF_GRAPHPATH, buf);
-    else strcpy(SWF_GRAPHPATH, "/FusionCharts/Charts");
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"GRAPHPATH", (U_ch *)buf, 255) == 0)
+	strcpy((char *)SWF_GRAPHPATH, buf);
+    else strcpy((char *)SWF_GRAPHPATH, "/FusionCharts/Charts");
 
-    if(IniReadTxtParm(filename, "SWF", "PALETTE", buf, 255) == 0)
-	strcpy(SWF_PALETTE, buf);
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"PALETTE", (U_ch *)buf, 255) == 0)
+	strcpy((char *)SWF_PALETTE, buf);
     else SWF_PALETTE[0] = 0;
 
-    if(IniReadTxtParm(filename, "SWF", "FONTNAME", buf, 255) == 0)
-	strcpy(SWF_FONTNAME, buf);
-    else strcpy(SWF_FONTNAME, "Verdana");
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"FONTNAME", (U_ch *)buf, 255) == 0)
+	strcpy((char *)SWF_FONTNAME, buf);
+    else strcpy((char *)SWF_FONTNAME, "Verdana");
 
-    if(IniReadTxtParm(filename, "SWF", "FONTCOLOR", buf, 255) == 0)
-	strcpy(SWF_FONTCOLOR, buf);
-    else strcpy(SWF_FONTCOLOR,"FFFFFF");
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"FONTCOLOR", (U_ch *)buf, 255) == 0)
+	strcpy((char *)SWF_FONTCOLOR, buf);
+    else strcpy((char *)SWF_FONTCOLOR,"FFFFFF");
 
-    IniReadNumParm(filename, "SWF", "ANIMATE", &SWF_ANIMATE);
-    IniReadNumParm(filename, "SWF", "DEBUG", &SWF_DEBUG);
-    IniReadNumParm(filename, "SWF", "ROUNDED", &SWF_ROUNDED);
-    IniReadNumParm(filename, "SWF", "GRADIENT", &SWF_GRADIENT);
-    IniReadNumParm(filename, "SWF", "BORDER", &SWF_BORDER);
-    IniReadNumParm(filename, "SWF", "MAXANCHORS", &SWF_ANCHORS);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"ANIMATE", &SWF_ANIMATE);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"DEBUG", &SWF_DEBUG);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"ROUNDED", &SWF_ROUNDED);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"GRADIENT", &SWF_GRADIENT);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"BORDER", &SWF_BORDER);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"MAXANCHORS", &SWF_ANCHORS);
     SWF_FONTSIZE = 10;
-    IniReadNumParm(filename, "SWF", "FONTSIZE", &SWF_FONTSIZE);
-    IniReadNumParm(filename, "SWF", "EXPORTENABLED", &SWF_EXPORTENABLED);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"FONTSIZE", &SWF_FONTSIZE);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"EXPORTENABLED", &SWF_EXPORTENABLED);
     
     return(0);
 }

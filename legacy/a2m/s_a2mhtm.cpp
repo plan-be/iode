@@ -2,7 +2,7 @@
 #include "s_a2m.h"
 #include "scr4/ini/s_ini.h"
 
-int SCR_dumpf_file(FILE *fd, char *filename);
+extern "C" int SCR_dumpf_file(FILE *fd, char *filename);
 int A2mHtmlPrintFdTxt(FILE *fd, U_ch *txt);
 
 /********************* Parameters *************************/
@@ -522,7 +522,7 @@ int A2mHtmlPrintPar(A2MPAR * ap, int tbl, int tcol)
         if(tbl) fprintf(A2M_fdhtm, "&nbsp;"); /* JMP 31-12-98 */
         return(0);
     }
-    A2mSetParProps(ap->ap_tag, &(ap->ap_ppr));
+    A2mSetParProps((char *)ap->ap_tag, &(ap->ap_ppr));
     A2mHtmlFindTag(&(ap->ap_ppr), tag);
 
     level = ap->ap_ppr.pp_lmarg - 16;
@@ -636,7 +636,7 @@ int A2mHtmlPrintStr(A2MPAR * ap, int n, A2MFNT * fntt, int tbl)
 
     A2mHtmlPrintAttr(ap, n, fntt);
     if(A2M_NUMBERS && n == 0 && ap->ap_ppr.pp_number >= 1) {
-        A2mCalcNumbering(ap->ap_ppr.pp_number - 1, buf);
+        A2mCalcNumbering(ap->ap_ppr.pp_number - 1, (U_ch *)buf);
         for(i = 0 ; buf[i] ; i++) A2mHtmlPrintChar(A2M_fdhtm, buf[i]);
     }
 
@@ -650,13 +650,13 @@ int A2mHtmlPrintStr(A2MPAR * ap, int n, A2MFNT * fntt, int tbl)
     case A2M_IMAGER:
     case A2M_IMAGEF:
     case A2M_IMAGE :
-        A2mHtmlAFrame(as->as_txt);
+        A2mHtmlAFrame((char *)as->as_txt);
         return(0);
     case A2M_ANCHOR :
-        A2mHtmlAnchor(as->as_txt);
+        A2mHtmlAnchor((char *)as->as_txt);
         return(0);
     case A2M_FNOTE :
-        A2mHtmlFNote(as->as_txt);
+        A2mHtmlFNote((char *)as->as_txt);
         return(0);
     case A2M_BHREF:
         fprintf(A2M_fdhtm, "<A HREF=\"%s\">", as->as_txt);
@@ -674,7 +674,7 @@ int A2mHtmlPrintStr(A2MPAR * ap, int n, A2MFNT * fntt, int tbl)
         return(0);
     case A2M_TOPIC  :                              /* JMP 29-04-99 */
         if(A2M_HTML_HELP) {
-            A2M_HTML_TOPIC = atoi(as->as_txt);
+            A2M_HTML_TOPIC = atoi((char *)as->as_txt);
             fprintf(A2M_fdhtm, "<A HREF=\"T%04d.htm\">", A2M_HTML_TOPIC);
         }
         else
@@ -1155,7 +1155,7 @@ int A2mHtmlGetCenter(A2MPAR *ap)
 {
     A2MPAR  tmpap;
 
-    A2mSetParProps(ap->ap_tag, &(tmpap.ap_ppr));
+    A2mSetParProps((char *)ap->ap_tag, &(tmpap.ap_ppr));
     return(tmpap.ap_ppr.pp_just);
 }
 
@@ -1165,17 +1165,17 @@ int A2mHtmlGetNowrap(A2MPAR *ap)
     A2MPAR  tmpap;
 
     if(ap == 0) return(0);
-    A2mSetParProps(ap->ap_tag, &(tmpap.ap_ppr));
+    A2mSetParProps((char *)ap->ap_tag, &(tmpap.ap_ppr));
     return(tmpap.ap_ppr.pp_nowrap);
 }
 
 /*NH*/
-char *A2mHtmlClass(char *class, char *dftclass)
+char *A2mHtmlClass(char *cls, char *dftclass)
 {
     static char res[256];
 
-    if(class == 0)               sprintf(res, " class=\"%s\"", dftclass);
-    else if(strlen(class) > 0)   sprintf(res, " class=\"%s\"", class);
+    if(cls == 0)               sprintf(res, " class=\"%s\"", dftclass);
+    else if(strlen(cls) > 0)   sprintf(res, " class=\"%s\"", cls);
     else                         res[0] = 0;
 
     return(res);
@@ -1330,7 +1330,7 @@ int A2mHtmlPrintGrf(A2MGRF * ag)
         else        fprintf(A2M_fdhtm, "<P>Figure %d</P>\n", A2M_GIF_CNT);
         fprintf(A2M_fdhtm, "</TD></TR><TR><TD>");
         sprintf(buf, "img%d.gif", A2M_GIF_CNT);
-        A2mGIF_HTML(ag, buf);
+        A2mGIF_HTML(ag, (U_ch *)buf);
         A2mHtmlAFrame(buf);
         fprintf(A2M_fdhtm, "</TD></TR></TABLE>");
         A2M_GIF_CNT++;
@@ -1369,9 +1369,9 @@ int A2mHtmlAFrame(char * filename)
 
     strcpy(buf, filename);
 
-    if(A2M_HTML_GIFTOBMP && U_index(buf, ".gif") > 0)
+    if(A2M_HTML_GIFTOBMP && U_index((U_ch *)buf, (U_ch *)".gif") > 0)
         SCR_change_ext(buf, filename, "bmp");
-    if(A2M_HTML_GIFTOPNG && U_index(buf, ".gif") > 0) /* JMP 23-08-2015 */
+    if(A2M_HTML_GIFTOPNG && U_index((U_ch *)buf, (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
         SCR_change_ext(buf, filename, "png");         /* JMP 23-08-2015 */
 
     fprintf(A2M_fdhtm, "<IMG SRC=\"%s\" ALIGN=MIDDLE ", buf);
@@ -1452,20 +1452,20 @@ int A2mHtmlReadIni(char * filename)
     U_ch    buf[256];
 
     A2mReadA2mIni(filename);
-    if(IniReadTxtParm(filename, "HTML", "BODY", buf, 255) == 0)
-        A2M_HTML_BODY = SCR_stracpy(buf);
-    if(IniReadTxtParm(filename, "HTML", "TITLE", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"HTML", (U_ch *)"BODY", buf, 255) == 0)
+        A2M_HTML_BODY = (char *)SCR_stracpy(buf);
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"HTML", (U_ch *)"TITLE", buf, 255) == 0)
         A2M_HTML_TITLE = SCR_stracpy(buf);
-    if(IniReadTxtParm(filename, "HTML", "FONTFAMILY", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"HTML", (U_ch *)"FONTFAMILY", buf, 255) == 0)
         A2M_FONTFAMILY = buf[0];
 
-    IniReadNumParm(filename, "HTML", "FONTSIZE",       &A2M_FONTSIZE);
-    IniReadNumParm(filename, "HTML", "FONTINCR",       &A2M_FONTINCR);
-    IniReadNumParm(filename, "HTML", "TABLEFONTSIZE",  &A2M_TFONTSIZE);
-    IniReadNumParm(filename, "HTML", "NUMBERING",      &A2M_NUMBERS);
-    IniReadNumParm(filename, "HTML", "TABLEBORDER",    &A2M_HTML_TBORDER);
-    IniReadNumParm(filename, "HTML", "TABLECOLOR",     &A2M_HTML_TCOLOR);
-    IniReadNumParm(filename, "HTML", "TOC",            &A2M_HTML_TOC);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"HTML", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"HTML", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"HTML", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"HTML", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"HTML", (U_ch *)"TABLEBORDER",    &A2M_HTML_TBORDER);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"HTML", (U_ch *)"TABLECOLOR",     &A2M_HTML_TCOLOR);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"HTML", (U_ch *)"TOC",            &A2M_HTML_TOC);
     return(0);
 }
 
@@ -1556,7 +1556,7 @@ int A2mHtmlPrintTopicCnt(A2MTOP *atp)
     if(atp) {
         A2M_HTML_TOCTXT   = SCR_stracpy(atp->atp_keyws);
         if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi(A2M_HTML_TOCTXT, A2M_HTML_TOCTXT);
-        SCR_replace(A2M_HTML_TOCTXT, "\"", "'");
+        SCR_replace(A2M_HTML_TOCTXT, (U_ch *)"\"", (U_ch *)"'");
         A2M_HTML_TOCPLEVEL = A2M_HTML_TOCLEVEL;
         A2M_HTML_TOCLEVEL = clevel;
         A2M_HTML_TOCNB    = atp->atp_nb;
@@ -1569,7 +1569,7 @@ int A2mHtmlPrintTopicKey(A2MTOP* atp)
 {
     fprintf(A2M_fdhhk, "<LI><OBJECT type=\"text/sitemap\">\n");
     fprintf(A2M_fdhhk, "    <param name=\"Name\" value=\"");
-    SCR_replace(atp->atp_keyws, "\"", "'");
+    SCR_replace(atp->atp_keyws, (U_ch *)"\"", (U_ch *)"'");
     A2mHtmlPrintKeyTxt(atp->atp_keyws);
     fprintf(A2M_fdhhk, "\">\n    <param name=\"Local\" value=\"");
     fprintf(A2M_fdhhk, "T%04d.htm", A2M_HTML_TOCNB);

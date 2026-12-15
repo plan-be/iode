@@ -224,6 +224,9 @@ typedef struct _wddlg_ {
 } WDDLG;
 
 /* ======================= VARIABLES =============================== */
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 extern U_ch     *WSCRQueryEnd, *WSCRMainTitle; /* JMP 04-02-97 */
 extern HANDLE   hInst, hPrevInst, hAccel;
@@ -255,6 +258,10 @@ extern int         WprChENLARGED, WprChCONDENSED;
 extern char *WSCR_FONTNAME;
 extern int  WSCR_FONTSIZE;
 
+
+#ifdef __cplusplus
+}
+#endif
 
 /* ====== FNS PROTOTYPES =========================== */
 #include "wsys/s_prowin.h"

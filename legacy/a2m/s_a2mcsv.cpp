@@ -143,7 +143,7 @@ int A2mCsvPrintPar(A2MPAR * ap, int tbl, int tcol)
     int     i;
 
     if(ap == 0 || ap->ap_strs == 0) return(0);
-    A2mSetParProps(ap->ap_tag, &(ap->ap_ppr));
+    A2mSetParProps((char *)ap->ap_tag, &(ap->ap_ppr));
 
     fprintf(A2M_fdcsv, "\"");
     if(ap->ap_ppr.pp_bullet) {
@@ -169,13 +169,13 @@ int A2mCsvPrintStr(A2MPAR * ap, int n)
     char    buf[65];
 
     if(A2M_NUMBERS && n == 0 && ap->ap_ppr.pp_number >= 1) {
-	A2mCalcNumbering(ap->ap_ppr.pp_number - 1, buf);
+	A2mCalcNumbering(ap->ap_ppr.pp_number - 1, (U_ch *)buf);
 	for(i = 0 ; buf[i] ; i++) A2mCsvPrintChar(buf[i]);
 	}
 
     switch(as->as_type) {
 	case A2M_TEXT :
-	    if(A2M_CSV_NA && strcmp(as->as_txt, "-.-") == 0)
+	    if(A2M_CSV_NA && strcmp((char *)as->as_txt, "-.-") == 0)
 		fprintf(A2M_fdcsv, "#N/A");
 	    else {
 		for(i = 0 ; as->as_txt[i] ; i++)
@@ -274,12 +274,12 @@ int A2mCsvReadIni(char * filename)
     U_ch    buf[256];
 
     A2mReadA2mIni(filename);
-    if(IniReadTxtParm(filename, "CSV", "SEP", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"CSV", (U_ch *)"SEP", buf, 255) == 0)
 	A2M_CSV_SEP = buf[0];
-    if(IniReadTxtParm(filename, "CSV", "QUOTE", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"CSV", (U_ch *)"QUOTE", buf, 255) == 0)
 	A2M_CSV_QUOTE = buf[0];
 
-    IniReadNumParm(filename, "CSV", "NUMBERING",      &A2M_NUMBERS);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"CSV", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
     return(0);
 }
 

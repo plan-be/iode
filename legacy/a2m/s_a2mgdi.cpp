@@ -37,8 +37,8 @@ int A2M_GDI_BMARG = 12;
 /*NH*/
 int A2mGdiPrinterInit(HWND hWndOwner, int Dlg, U_ch* JobTitle)
 {
-    if(JobTitle == 0) JobTitle = "A2M";
-    if(WprPrinterInit(hWndOwner, Dlg, JobTitle)) return(-1);
+    if(JobTitle == 0) JobTitle = (U_ch *)"A2M";
+    if(WprPrinterInit(hWndOwner, Dlg, (char *)JobTitle)) return(-1);
 
     A2mGdiAllInit();
     return(0);
@@ -181,7 +181,7 @@ int A2mToGdiPrinter(HWND hWndOwner, int Dlg, U_ch* JobTitle, U_ch* a2mfile)
     A2MFILE *af;
     A2MOBJ  *ao;
 
-    af = A2mOpen(a2mfile, 0);
+    af = A2mOpen((char *)a2mfile, 0);
     if(af == 0) return(-1);
 
     if(JobTitle == 0) JobTitle = a2mfile;
@@ -625,7 +625,7 @@ int A2mGdiCalcSizes(A2MPAR* ap)
     if(ap->ap_h == 0) {
 	long lineH = 0;
 	A2mGdiSetFont(&(ap->ap_ppr.pp_fnt));
-	WprGetStringWidth("I", &wmin, &lineH);
+	WprGetStringWidth((U_ch *)"I", &wmin, &lineH);
 	ap->ap_h = (short)lineH;
 	}
     return(0);
@@ -1014,7 +1014,7 @@ int A2mPageTitle(U_ch* txt, int yt, int yr, int just)
 
     if(txt == 0 || txt[0] == 0) return(0);
 
-    sprintf(buf, txt, A2M_GDI_CURPAGE, A2M_GDI_CURPAGE, A2M_GDI_CURPAGE);
+    sprintf((char *)buf, (char *)txt, A2M_GDI_CURPAGE, A2M_GDI_CURPAGE, A2M_GDI_CURPAGE);
     ap = A2mNewPar("PageNum");
     A2mSupdbl(buf, 1);
     ap->ap_strs = A2mAddParLine(ap->ap_strs, buf);
@@ -1081,23 +1081,23 @@ int A2mGdiReadIni(char * filename)
 
 
     A2mReadA2mIni(filename);
-    if(IniReadTxtParm(filename, "GDI", "PGHEAD", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"PGHEAD", buf, 255) == 0)
 	A2M_PGHEAD = SCR_stracpy(buf);
-    if(IniReadTxtParm(filename, "GDI", "PGFOOT", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"PGFOOT", buf, 255) == 0)
 	A2M_PGFOOT = SCR_stracpy(buf);
-    if(IniReadTxtParm(filename, "GDI", "FONTFAMILY", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"FONTFAMILY", buf, 255) == 0)
 	A2M_FONTFAMILY = buf[0];
 
-    IniReadNumParm(filename, "GDI", "FONTSIZE",       &A2M_FONTSIZE);
-    IniReadNumParm(filename, "GDI", "FONTINCR",       &A2M_FONTINCR);
-    IniReadNumParm(filename, "GDI", "TABLEFONTSIZE",  &A2M_TFONTSIZE);
-    IniReadNumParm(filename, "GDI", "NUMBERING",      &A2M_NUMBERS);
-    IniReadNumParm(filename, "GDI", "LMARGIN",        &A2M_GDI_LMARG);
-    IniReadNumParm(filename, "GDI", "RMARGIN",        &A2M_GDI_RMARG);
-    IniReadNumParm(filename, "GDI", "TMARGIN",        &A2M_GDI_TMARG);
-    IniReadNumParm(filename, "GDI", "BMARGIN",        &A2M_GDI_BMARG);
-    IniReadNumParm(filename, "GDI", "COLOR",          &A2M_GDI_COLOR);
-    IniReadNumParm(filename, "GDI", "TABLEBORDER",    &A2M_GDI_TBORDER);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"LMARGIN",        &A2M_GDI_LMARG);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"RMARGIN",        &A2M_GDI_RMARG);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"TMARGIN",        &A2M_GDI_TMARG);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"BMARGIN",        &A2M_GDI_BMARG);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"COLOR",          &A2M_GDI_COLOR);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"TABLEBORDER",    &A2M_GDI_TBORDER);
 
     return(0);
 }
@@ -1215,10 +1215,7 @@ int A2mGdiGrfText(int axis, double x, double y, char * string, char * align, cha
 */
 
 /*NH*/
-int A2mGdiGrfPar(axis, x, y, par, align, color)
-double  x, y;
-char    *align, *color;
-A2MPAR  *par;
+int A2mGdiGrfPar(int axis, double x, double y, A2MPAR *par, char *align, char *color)
 {
     int     gx1, gy1;
 
@@ -1301,7 +1298,7 @@ int A2mGdiGrfPolyLine(int axis, int nobs, double * vals, int props)
 
     for(i = 0; i < nobs; i++)
 	A2mGdiTsf(GR_X_0 + vals[i * 2], y_0 + vals[i * 2 + 1],
-		  lvals + i * 2, lvals + i * 2 + 1);
+		  (int *)(lvals + i * 2), (int *)(lvals + i * 2 + 1));
     WprPolyline(lvals, nobs);
     SCR_free(lvals);
     return(0);

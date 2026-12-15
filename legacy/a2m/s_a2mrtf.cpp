@@ -255,9 +255,9 @@ void A2mRtfPrintPgHeadFoot(U_ch * txt, int type)
 {
     char    buf[1024];
     if(txt) {
-	if(strlen(txt) > 512) txt[512] = 0;
-	strcpy(buf, txt);
-	SCR_replace(buf, "%d", "{\\field{\\fldinst page}}");
+	if(strlen((char *)txt) > 512) txt[512] = 0;
+	strcpy(buf, (char *)txt);
+	SCR_replace((U_ch *)buf, (U_ch *)"%d", (U_ch *)"{\\field{\\fldinst page}}");
 
 	if(type) fprintf(A2M_fdrtf, "{\\footer{\\pard\\plain \\s1\\sb60\\sa60\\f2\\fs18\\qc %s \\par}}\n", buf);
 	else     fprintf(A2M_fdrtf, "{\\header{\\pard\\plain \\s2\\sb60\\sa60\\f2\\fs18\\qc %s \\par}}\n", buf);
@@ -486,15 +486,14 @@ int A2mRtfPrintPage(A2MPAGE* ap, int tbl)
 }
 
 /*NH*/
-int A2mRtfSetParProps(ap, tbl)
-A2MPAR  *ap;
+int A2mRtfSetParProps(A2MPAR *ap, int tbl)
 {
     A2MPPR  *pp = &(ap->ap_ppr);
     int     parnb;
 
-    A2mSetParProps(ap->ap_tag, pp);
+    A2mSetParProps((char *)ap->ap_tag, pp);
 
-    parnb = 1 + A2mFindPpr(ap->ap_tag);
+    parnb = 1 + A2mFindPpr((char *)ap->ap_tag);
     if(parnb <= 0) parnb = 1;
     fprintf(A2M_fdrtf, "\\pard\\plain\\s%d ", parnb);
     if(tbl) {
@@ -545,10 +544,10 @@ int A2mRtfPrintStr(A2MPAR * ap, int n)
     char    buf[65];
 
     if(A2M_NUMBERS && n == 0 && ap->ap_ppr.pp_number >= 1) {
-	A2mCalcNumbering(ap->ap_ppr.pp_number - 1, buf);
+	A2mCalcNumbering(ap->ap_ppr.pp_number - 1, (U_ch *)buf);
 	fprintf(A2M_fdrtf, "{");
 	A2mRtfPrintAttr(ap, n);
-	A2mRtfPrintTxt(A2M_fdrtf, buf);
+	A2mRtfPrintTxt(A2M_fdrtf, (U_ch *)buf);
 	fprintf(A2M_fdrtf, "}");
 	}
 
@@ -564,7 +563,7 @@ int A2mRtfPrintStr(A2MPAR * ap, int n)
 		fprintf(A2M_fdrtf, "{");
 		sprintf(buf, "Figure %d", A2M_RTF_CURFIG);
 		A2mRtfPrintAttr(ap, n);
-		A2mRtfPrintTxt(A2M_fdrtf, buf);
+		A2mRtfPrintTxt(A2M_fdrtf, (U_ch *)buf);
 		fprintf(A2M_fdrtf, "}");
 		break;
 	case A2M_IMAGEF :
@@ -577,7 +576,7 @@ int A2mRtfPrintStr(A2MPAR * ap, int n)
 	case A2M_TOPIC  :
 			if(A2M_RTF_HELP) {
 			    fprintf(A2M_fdrtf, "{\\uldb ");
-			    A2M_RTF_TOPIC = atoi(as->as_txt);
+			    A2M_RTF_TOPIC = atoi((char *)as->as_txt);
 			    }
 			else
 			    fprintf(A2M_fdrtf, "\\ul ");
@@ -606,7 +605,7 @@ int A2mRtfPrintStrImage(A2MPAR * ap, int n)
 	case A2M_IMAGE  :
 		if(as->as_type == A2M_IMAGER || as->as_type == A2M_IMAGEFR) /* JMP 17-04-00 */
 		    fprintf(A2M_fdrtf, "{\\line {\\f1\\fs24\\b Figure %d}\\line} ", A2M_RTF_CURFIG);
-		A2mRtfAFrame(as->as_txt, as->as_type);
+		A2mRtfAFrame((char *)as->as_txt, as->as_type);
 		A2M_RTF_CURFIG++;
 		break;
 	}
@@ -807,14 +806,14 @@ int A2mRtfAFrame(char * filename, int type)
     char    buf[128];
 
     strcpy(buf, filename);
-    if(A2M_RTF_GIFTOBMP && U_index(buf, ".gif") > 0)
+    if(A2M_RTF_GIFTOBMP && U_index((U_ch *)buf, (U_ch *)".gif") > 0)
 	SCR_change_ext(buf, filename, "bmp");
-    if(A2M_RTF_GIFTOPNG && U_index(buf, ".gif") > 0) /* JMP 23-08-2015 */
+    if(A2M_RTF_GIFTOPNG && U_index((U_ch *)buf, (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
 	SCR_change_ext(buf, filename, "png");        /* JMP 23-08-2015 */
 
-    SCR_std_filename(buf);              /* JMP 25-05-99 */
-    SCR_replace(buf, "\\", "\\\\");     /* JMP 25-05-99 */
-    SCR_replace(buf, "\\", "\\\\");     /* JMP 25-05-99 */
+    SCR_std_filename((U_ch *)buf);              /* JMP 25-05-99 */
+    SCR_replace((U_ch *)buf, (U_ch *)"\\", (U_ch *)"\\\\");     /* JMP 25-05-99 */
+    SCR_replace((U_ch *)buf, (U_ch *)"\\", (U_ch *)"\\\\");     /* JMP 25-05-99 */
     if(A2M_RTF_HELP == 0)
 	fprintf(A2M_fdrtf, "{\\field{\\*\\fldinst {INCLUDEPICTURE \"%s\" \\\\* MERGEFORMAT \\\\d }}}\n", buf); /* JMP 23-10-97 */
     else
@@ -924,31 +923,31 @@ int A2mRtfReadIni(char * filename)
     U_ch    buf[256];
 
     A2mReadA2mIni(filename);
-    if(IniReadTxtParm(filename, "RTF", "TITLE", buf, 255) == 0) {
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TITLE", buf, 255) == 0) {
 	A2M_RTF_TITLE = SCR_stracpy(buf);
 	SCR_OemToAnsi(A2M_RTF_TITLE, A2M_RTF_TITLE);
 	}
-    if(IniReadTxtParm(filename, "RTF", "COPYRIGHT", buf, 255) == 0) {
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"COPYRIGHT", buf, 255) == 0) {
 	A2M_RTF_COPYRIGHT = SCR_stracpy(buf);
 	SCR_OemToAnsi(A2M_RTF_COPYRIGHT, A2M_RTF_COPYRIGHT);
 	}
 
-    if(IniReadTxtParm(filename, "RTF", "FONTFAMILY", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"FONTFAMILY", buf, 255) == 0)
 	A2M_FONTFAMILY = buf[0];
 
-    IniReadNumParm(filename, "RTF", "FONTSIZE",       &A2M_FONTSIZE);
-    IniReadNumParm(filename, "RTF", "FONTINCR",       &A2M_FONTINCR);
-    IniReadNumParm(filename, "RTF", "TABLEFONTSIZE",  &A2M_TFONTSIZE);
-    IniReadNumParm(filename, "RTF", "NUMBERING",      &A2M_NUMBERS);
-    IniReadNumParm(filename, "RTF", "TABLECOLOR",     &A2M_RTF_TCOLOR);
-    IniReadNumParm(filename, "RTF", "TABLECOL1",      &A2M_RTF_TCOL1);
-    IniReadNumParm(filename, "RTF", "TABLECOLN",      &A2M_RTF_TCOLN);
-    IniReadNumParm(filename, "RTF", "TABLESPLIT",     &A2M_RTF_TSPLIT);
-    IniReadNumParm(filename, "RTF", "TABLEWIDTH",     &A2M_RTF_TWIDTH);
-    IniReadNumParm(filename, "RTF", "TABLEBORDER",    &A2M_RTF_TBORDER);
-    IniReadNumParm(filename, "RTF", "TABLEHLINES",    &A2M_RTF_HLINES);
-    IniReadNumParm(filename, "RTF", "TABLEVLINES",    &A2M_RTF_VLINES);
-    IniReadNumParm(filename, "RTF", "TOC",            &A2M_RTF_TOC);
-    IniReadNumParm(filename, "RTF", "COMPRESS",       &A2M_RTF_COMPRESS);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLECOLOR",     &A2M_RTF_TCOLOR);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLECOL1",      &A2M_RTF_TCOL1);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLECOLN",      &A2M_RTF_TCOLN);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLESPLIT",     &A2M_RTF_TSPLIT);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLEWIDTH",     &A2M_RTF_TWIDTH);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLEBORDER",    &A2M_RTF_TBORDER);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLEHLINES",    &A2M_RTF_HLINES);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLEVLINES",    &A2M_RTF_VLINES);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TOC",            &A2M_RTF_TOC);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"COMPRESS",       &A2M_RTF_COMPRESS);
     return(0);
 }

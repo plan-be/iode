@@ -39,7 +39,7 @@ int A2mChrtPrintGrf(int hdl, A2MGRF* grf)
     int     i;
     char    *title = 0;
 
-    if(grf->ag_title) title = grf->ag_title->ap_strs[0]->as_txt;
+    if(grf->ag_title) title = (char *)grf->ag_title->ap_strs[0]->as_txt;
     ChrtParams(hdl, title,
 		    grf->ag_mins[1], grf->ag_maxs[1],
 		    grf->ag_mins[2], grf->ag_maxs[2]);
@@ -47,7 +47,7 @@ int A2mChrtPrintGrf(int hdl, A2MGRF* grf)
     for(i = 0; grf->ag_gxy[i]; i++) { /* JMP 25-02-03 */
 	title = 0;
 	if(grf->ag_gxy[i]->xy_title)
-	    title = grf->ag_gxy[i]->xy_title->ap_strs[0]->as_txt;
+	    title = (char *)grf->ag_gxy[i]->xy_title->ap_strs[0]->as_txt;
 	ChrtAdd(hdl, title,
 		     grf->ag_gxy[i]->xy_axis, grf->ag_gxy[i]->xy_type,
 		     grf->ag_gxy[i]->xy_nobs, grf->ag_gxy[i]->xy_vals);

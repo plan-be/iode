@@ -22,142 +22,142 @@ int A2mCreateParCatalog(A2MFILE * af)
 
     // Titres
     for(i = A2M_MAXPARLEVEL ; i >= 3 ; i--) {
-	sprintf(buf,".pardef tit_%d copy=tit_3 html=%d number=%d\n",  i, i + 1, i + 1);
+	sprintf((char *)buf,".pardef tit_%d copy=tit_3 html=%d number=%d\n",  i, i + 1, i + 1);
 	CppRecord(cpp, buf);
 	}
     size = A2M_FONTSIZE + A2M_FONTINCR;
-    sprintf(buf, ".pardef tit_2 copy=tit_1 html=3 spaceb=%d spacea=%d size=%d number=3\n", size, size/2, size);
+    sprintf((char *)buf, ".pardef tit_2 copy=tit_1 html=3 spaceb=%d spacea=%d size=%d number=3\n", size, size/2, size);
     CppRecord(cpp, buf);
     size = A2M_FONTSIZE + 2 * A2M_FONTINCR;
-    sprintf(buf, ".pardef tit_1 html=2 bold=y spaceb=%d spacea=%d keepwn=y size=%d number=2 lmargin=%d family=%c\n", size, size/2, size, A2M_DFT_LMARGIN, A2M_FONTFAMILY);
+    sprintf((char *)buf, ".pardef tit_1 html=2 bold=y spaceb=%d spacea=%d keepwn=y size=%d number=2 lmargin=%d family=%c\n", size, size/2, size, A2M_DFT_LMARGIN, A2M_FONTFAMILY);
     CppRecord(cpp, buf);
     size = A2M_FONTSIZE + 4 * A2M_FONTINCR;
-    sprintf(buf, ".pardef tit_0 html=1 spaceb=%d spacea=%d bold=y keepwn=y size=%d number=1 justify=center newpage=y family=%c\n", size, size/2, size, A2M_FONTFAMILY);
+    sprintf((char *)buf, ".pardef tit_0 html=1 spaceb=%d spacea=%d bold=y keepwn=y size=%d number=1 justify=center newpage=y family=%c\n", size, size/2, size, A2M_FONTFAMILY);
     CppRecord(cpp, buf);
 
     // Enums
     for(i = A2M_MAXPARLEVEL ; i > 0 ; i--) {
-	sprintf(buf, ".pardef enum_%d copy=enum_0 lmargin=%d\n", i, 24 + 8 * i);
+	sprintf((char *)buf, ".pardef enum_%d copy=enum_0 lmargin=%d\n", i, 24 + 8 * i);
 	CppRecord(cpp, buf);
 	}
-    CppRecord(cpp, ".pardef enum_0 copy=par_0 lmargin=24 bullet=y\n");
+    CppRecord(cpp, (U_ch *)".pardef enum_0 copy=par_0 lmargin=24 bullet=y\n");
 
     // Courrier avec shift
     for(i = A2M_MAXPARLEVEL ; i >= 0 ; i--) {
-	sprintf(buf, ".pardef cmde_%d copy=cmd_0 lmargin=%d\n", i, A2M_DFT_LMARGIN + 16 + 8 * i);
+	sprintf((char *)buf, ".pardef cmde_%d copy=cmd_0 lmargin=%d\n", i, A2M_DFT_LMARGIN + 16 + 8 * i);
 	CppRecord(cpp, buf);
 	}
     // Courrier à la marge
     for(i = A2M_MAXPARLEVEL ; i > 0 ; i--) {
-	sprintf(buf, ".pardef cmd_%d copy=cmd_0\n", i);
+	sprintf((char *)buf, ".pardef cmd_%d copy=cmd_0\n", i);
 	CppRecord(cpp, buf);
 	}
 
     size = A2M_FONTSIZE;
-    sprintf(buf, ".pardef cmd_0 spaceb=2 spacea=4 size=%d color=green lmargin=%d family=courier bold=y family=C\n", size, A2M_DFT_LMARGIN);
+    sprintf((char *)buf, ".pardef cmd_0 spaceb=2 spacea=4 size=%d color=green lmargin=%d family=courier bold=y family=C\n", size, A2M_DFT_LMARGIN);
     CppRecord(cpp, buf);
 
     // Notes, pari, pari2, parb, parb2
     size = A2M_FONTSIZE;
-    sprintf(buf, ".pardef note spaceb=6 spacea=6 size=%d color=red lmargin=%d family=%c\n", size, A2M_DFT_LMARGIN, A2M_FONTFAMILY);
+    sprintf((char *)buf, ".pardef note spaceb=6 spacea=6 size=%d color=red lmargin=%d family=%c\n", size, A2M_DFT_LMARGIN, A2M_FONTFAMILY);
     CppRecord(cpp, buf);
 
     size = A2M_FONTSIZE; /* JMP 29-10-97 */
-    sprintf(buf, ".pardef pari2 copy=pari spaceb=%d spacea=%d size=%d\n", size, size/2, size); /* JMP 29-10-97 */
+    sprintf((char *)buf, ".pardef pari2 copy=pari spaceb=%d spacea=%d size=%d\n", size, size/2, size); /* JMP 29-10-97 */
     CppRecord(cpp, buf);
 
     size = A2M_FONTSIZE + A2M_FONTINCR;
 
-    sprintf(buf, ".pardef paru2 copy=paru size=%d\n", size - 1);
+    sprintf((char *)buf, ".pardef paru2 copy=paru size=%d\n", size - 1);
     CppRecord(cpp, buf);
-    sprintf(buf, ".pardef paru copy=par_0 italic=n bold=n underline=y keepwn=y spaceb=%d spacea=%d size=%d\n", size, size/2, size);
+    sprintf((char *)buf, ".pardef paru copy=par_0 italic=n bold=n underline=y keepwn=y spaceb=%d spacea=%d size=%d\n", size, size/2, size);
     CppRecord(cpp, buf);
-    sprintf(buf, ".pardef pari2 copy=pari size=%d\n", size - 1);
+    sprintf((char *)buf, ".pardef pari2 copy=pari size=%d\n", size - 1);
     CppRecord(cpp, buf);
-    sprintf(buf, ".pardef pari copy=par_0 italic=y bold=yes underline=n keepwn=y spaceb=%d spacea=%d size=%d\n", size, size/2, size);
+    sprintf((char *)buf, ".pardef pari copy=par_0 italic=y bold=yes underline=n keepwn=y spaceb=%d spacea=%d size=%d\n", size, size/2, size);
     CppRecord(cpp, buf);
-    sprintf(buf, ".pardef parb2 copy=parb size=%d\n", size - 1);
+    sprintf((char *)buf, ".pardef parb2 copy=parb size=%d\n", size - 1);
     CppRecord(cpp, buf);
-    sprintf(buf, ".pardef parb copy=par_0 bold=y keepwn=y spaceb=%d spacea=%d size=%d\n", size, size/2, size);
+    sprintf((char *)buf, ".pardef parb copy=par_0 bold=y keepwn=y spaceb=%d spacea=%d size=%d\n", size, size/2, size);
     CppRecord(cpp, buf);
 
     size = A2M_FONTSIZE - A2M_FONTINCR;
-    sprintf(buf, ".pardef PageNum italic=y lmargin=0 size=8 spacea=0 spaceb=0 family=Times\n");
+    sprintf((char *)buf, ".pardef PageNum italic=y lmargin=0 size=8 spacea=0 spaceb=0 family=Times\n");
     CppRecord(cpp, buf);
 
-    sprintf(buf, ".pardef GraphFooter spaceb=0 spacea=0 lmargin=0 size=8 family=%c\n", A2M_TFONTFAMILY);
+    sprintf((char *)buf, ".pardef GraphFooter spaceb=0 spacea=0 lmargin=0 size=8 family=%c\n", A2M_TFONTFAMILY);
     CppRecord(cpp, buf);
-    sprintf(buf, ".pardef GraphHeader spaceb=0 spacea=0 lmargin=0 size=8 bold=yes family=%c\n", A2M_TFONTFAMILY);
+    sprintf((char *)buf, ".pardef GraphHeader spaceb=0 spacea=0 lmargin=0 size=8 bold=yes family=%c\n", A2M_TFONTFAMILY);
     CppRecord(cpp, buf);
-    sprintf(buf, ".pardef GraphLegend spaceb=0 spacea=0 lmargin=0 size=8 italic=yes family=%c\n", A2M_TFONTFAMILY);
+    sprintf((char *)buf, ".pardef GraphLegend spaceb=0 spacea=0 lmargin=0 size=8 italic=yes family=%c\n", A2M_TFONTFAMILY);
     CppRecord(cpp, buf);
-    sprintf(buf, ".pardef GraphLabel spaceb=0 spacea=0 lmargin=0 size=8 family=%c\n", A2M_TFONTFAMILY);
+    sprintf((char *)buf, ".pardef GraphLabel spaceb=0 spacea=0 lmargin=0 size=8 family=%c\n", A2M_TFONTFAMILY);
     CppRecord(cpp, buf);
-    sprintf(buf, ".pardef GraphTitle copy=TableTitle justify=center\n");
+    sprintf((char *)buf, ".pardef GraphTitle copy=TableTitle justify=center\n");
     CppRecord(cpp, buf);
-    sprintf(buf, ".pardef GraphFootnote copy=TableFootnote\n");
+    sprintf((char *)buf, ".pardef GraphFootnote copy=TableFootnote\n");
     CppRecord(cpp, buf);
 
-    sprintf(buf, ".pardef Table copy=TableTitle justify=left\n");
+    sprintf((char *)buf, ".pardef Table copy=TableTitle justify=left\n");
     CppRecord(cpp, buf);
     size = A2M_FONTSIZE;
-    sprintf(buf, ".pardef TableTitle bold=y lmargin=0 size=%d spacea=%d spaceb=%d family=%c\n", size, size, size, A2M_FONTFAMILY); /* JMP 26-02-98 */
+    sprintf((char *)buf, ".pardef TableTitle bold=y lmargin=0 size=%d spacea=%d spaceb=%d family=%c\n", size, size, size, A2M_FONTFAMILY); /* JMP 26-02-98 */
     CppRecord(cpp, buf);
 
     size = A2M_FONTSIZE;
-    sprintf(buf, ".pardef TableFootnote italic=y lmargin=0 size=%d spacea=%d spaceb=%d family=%c\n", size, size, size/2, A2M_FONTFAMILY);
+    sprintf((char *)buf, ".pardef TableFootnote italic=y lmargin=0 size=%d spacea=%d spaceb=%d family=%c\n", size, size, size/2, A2M_FONTFAMILY);
     CppRecord(cpp, buf);
 
-    CppRecord(cpp, ".pardef HeaderLeft   copy=TableHeader justify=Left\n");
-    CppRecord(cpp, ".pardef HeaderCenter copy=TableHeader justify=Center\n");
-    CppRecord(cpp, ".pardef HeaderRight  copy=TableHeader justify=Right\n");
-    CppRecord(cpp, ".pardef HeaderDec    copy=TableHeader justify=Decimal\n");
-    CppRecord(cpp, ".pardef HeaderJust   copy=TableHeader justify=Justify\n");
+    CppRecord(cpp, (U_ch *)".pardef HeaderLeft   copy=TableHeader justify=Left\n");
+    CppRecord(cpp, (U_ch *)".pardef HeaderCenter copy=TableHeader justify=Center\n");
+    CppRecord(cpp, (U_ch *)".pardef HeaderRight  copy=TableHeader justify=Right\n");
+    CppRecord(cpp, (U_ch *)".pardef HeaderDec    copy=TableHeader justify=Decimal\n");
+    CppRecord(cpp, (U_ch *)".pardef HeaderJust   copy=TableHeader justify=Justify\n");
 
-    CppRecord(cpp, ".pardef FooterLeft   copy=TableFooter justify=Left\n");
-    CppRecord(cpp, ".pardef FooterCenter copy=TableFooter justify=Center\n");
-    CppRecord(cpp, ".pardef FooterRight  copy=TableFooter justify=Right\n");
-    CppRecord(cpp, ".pardef FooterDec    copy=TableFooter justify=Decimal\n");
-    CppRecord(cpp, ".pardef FooterJust   copy=TableFooter justify=Justify\n");
+    CppRecord(cpp, (U_ch *)".pardef FooterLeft   copy=TableFooter justify=Left\n");
+    CppRecord(cpp, (U_ch *)".pardef FooterCenter copy=TableFooter justify=Center\n");
+    CppRecord(cpp, (U_ch *)".pardef FooterRight  copy=TableFooter justify=Right\n");
+    CppRecord(cpp, (U_ch *)".pardef FooterDec    copy=TableFooter justify=Decimal\n");
+    CppRecord(cpp, (U_ch *)".pardef FooterJust   copy=TableFooter justify=Justify\n");
 
-    CppRecord(cpp, ".pardef CellLeft   copy=TableCell justify=Left\n");
-    CppRecord(cpp, ".pardef CellCenter copy=TableCell justify=Center\n");
-    CppRecord(cpp, ".pardef CellRight  copy=TableCell justify=Right\n");
-    CppRecord(cpp, ".pardef CellDecimal copy=TableCell justify=Decimal\n");
-    CppRecord(cpp, ".pardef CellJust   copy=TableCell justify=Justify\n");
+    CppRecord(cpp, (U_ch *)".pardef CellLeft   copy=TableCell justify=Left\n");
+    CppRecord(cpp, (U_ch *)".pardef CellCenter copy=TableCell justify=Center\n");
+    CppRecord(cpp, (U_ch *)".pardef CellRight  copy=TableCell justify=Right\n");
+    CppRecord(cpp, (U_ch *)".pardef CellDecimal copy=TableCell justify=Decimal\n");
+    CppRecord(cpp, (U_ch *)".pardef CellJust   copy=TableCell justify=Justify\n");
 
-    CppRecord(cpp, ".pardef TableFooter copy=TableCell bold=y italic=yes\n");
-    CppRecord(cpp, ".pardef TableHeader copy=TableCell bold=y\n");
+    CppRecord(cpp, (U_ch *)".pardef TableFooter copy=TableCell bold=y italic=yes\n");
+    CppRecord(cpp, (U_ch *)".pardef TableHeader copy=TableCell bold=y\n");
 
 
     size = A2M_TFONTSIZE;
-    sprintf(buf, ".pardef TableCell lmargin=0 size=%d spacea=0 spaceb=0 family=%c\n", size, A2M_TFONTFAMILY); /* JMP 26-02-98 */
+    sprintf((char *)buf, ".pardef TableCell lmargin=0 size=%d spacea=0 spaceb=0 family=%c\n", size, A2M_TFONTFAMILY); /* JMP 26-02-98 */
     CppRecord(cpp, buf);
 
     // Para pour enum
     for(i = A2M_MAXPARLEVEL ; i >= 0 ; i--) {
-	sprintf(buf, ".pardef pare_%d copy=par_0 lmargin=%d\n", i, A2M_DFT_LMARGIN + 16 + i * 8);
+	sprintf((char *)buf, ".pardef pare_%d copy=par_0 lmargin=%d\n", i, A2M_DFT_LMARGIN + 16 + i * 8);
 	CppRecord(cpp, buf);
 	}
 
     // Para std : ts alignés sur la marge
     for(i = A2M_MAXPARLEVEL ; i > 0 ; i--) {
-	sprintf(buf, ".pardef par_%d copy=par_0\n", i);
+	sprintf((char *)buf, ".pardef par_%d copy=par_0\n", i);
 	CppRecord(cpp, buf);
 	}
 
     size = A2M_FONTSIZE;
-    sprintf(buf, ".pardef par_0 spaceb=2 spacea=4 size=%d lmargin=%d family=%c justify=justify\n",
+    sprintf((char *)buf, ".pardef par_0 spaceb=2 spacea=4 size=%d lmargin=%d family=%c justify=justify\n",
 		    size, A2M_DFT_LMARGIN, A2M_FONTFAMILY); /* JMP 12-02-99 */
     CppRecord(cpp, buf);
 
     // Newpage
-    CppRecord(cpp, ".pardef newpage lmargin=0 size=2 spacea=0 spaceb=0 newpage=y\n"); /* JMP 17-01-02 */
+    CppRecord(cpp, (U_ch *)".pardef newpage lmargin=0 size=2 spacea=0 spaceb=0 newpage=y\n"); /* JMP 17-01-02 */
 
     // Para pour Header et Footer
-    sprintf(buf, ".pardef Header copy=footer\n");
+    sprintf((char *)buf, ".pardef Header copy=footer\n");
     CppRecord(cpp, buf);
-    sprintf(buf, ".pardef Footer family=%c size=%d justify=center\n", A2M_FONTFAMILY, A2M_FONTSIZE - 2);
+    sprintf((char *)buf, ".pardef Footer family=%c size=%d justify=center\n", A2M_FONTFAMILY, A2M_FONTSIZE - 2);
     CppRecord(cpp, buf);
 
     return(0);
@@ -217,7 +217,7 @@ int A2mSplitStrs(A2MPAR * ap)
     int     i, n = 0;
     U_ch    buf[64];
 
-    A2mSetParProps(ap->ap_tag, &(ap->ap_ppr));
+    A2mSetParProps((char *)ap->ap_tag, &(ap->ap_ppr));
 
     if(A2M_NUMBERS && ap->ap_ppr.pp_number) {
 	A2mCalcNumbering(ap->ap_ppr.pp_number - 1, buf);
@@ -242,7 +242,7 @@ int A2mSplitStrs(A2MPAR * ap)
 		as2[n - 1]->as_txt  = SCR_stracpy(as->as_txt);
 		break;
 	    case A2M_TAB     :
-		A2mSplitStr(&as2, &n, " ", &fnt);
+		A2mSplitStr(&as2, &n, (U_ch *)" ", &fnt);
 		break;
 	    case A2M_TEXT    :
 		A2mSplitStr(&as2, &n, as->as_txt, &fnt);
@@ -275,7 +275,7 @@ int A2mSplitStr(A2MSTR *** pas2, int * pn, U_ch * txt, A2MFNT * fnt)
 	else if(U_is_in(txt[i], " ,+;*")) {
 	    A2mAddParStrAlloc(pas2, pn);
 	    as = (*pas2)[*pn - 1];
-	    as->as_txt = SCR_malloc(i + 2);
+	    as->as_txt = (U_ch *)SCR_malloc(i + 2);
 	    memcpy(as->as_txt, txt, i + 1);
 	    as->as_type = A2M_TEXT;
 	    memcpy(&(as->as_fnt), fnt, sizeof(A2MFNT));
@@ -306,14 +306,14 @@ int A2mCalcNumbering(int numb, U_ch * txt)
     A2M_NUMB[numb - 1]++;
 
     if(numb == 1)
-	sprintf(txt, "%d. ", A2M_NUMB[0]);
+	sprintf((char *)txt, "%d. ", A2M_NUMB[0]);
     else {
 	for(i = 0 ; i < numb - 1; i++) {
-	    sprintf(buf, "%d.", A2M_NUMB[i]);
-	    strcat(txt, buf);
+	    sprintf((char *)buf, "%d.", A2M_NUMB[i]);
+	    strcat((char *)txt, (char *)buf);
 	    }
-	sprintf(buf, "%d ", A2M_NUMB[numb - 1]);
-	strcat(txt, buf);
+	sprintf((char *)buf, "%d ", A2M_NUMB[numb - 1]);
+	strcat((char *)txt, (char *)buf);
 	}
 
     return(0);
