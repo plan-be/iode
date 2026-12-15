@@ -582,17 +582,19 @@ struct A2MFILE
     std::unique_ptr<FILE, A2MFCLOSE> af_fda2m;      /* File descriptor A2M (closed by fclose()) */
     short   af_dest = 0;            /* Destination */
 
-    A2MFILE() = default;
+    A2MFILE(const std::string& filename, int type);
     
     A2MFILE(const A2MFILE&) = delete;
     
     A2MFILE& operator=(const A2MFILE&) = delete;
     
-    ~A2MFILE() = default;
+    ~A2MFILE();
 
-    static A2MFILE *open(const std::string& filename, int type);
-    
-    static int close(A2MFILE *af);
+    /// true if the file (or memory stream) is open
+    bool is_open() const
+    {
+        return af_cpp != nullptr;
+    }
 
     // reading (s_a2mrd.cpp)
     std::string read_var();

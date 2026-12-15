@@ -72,14 +72,14 @@ Ces variables sont définies dans la section [CSV] du fichier .ini.
 
 int A2mToCsv(const std::string& a2mfile, const std::string& outfile)
 {
-    A2MFILE *af;
+    std::unique_ptr<A2MFILE> af;
     A2MOBJ  *ao;
 
-    af = A2MFILE::open(a2mfile, 0);
-    if(af == 0) return(-1);
+    af = std::make_unique<A2MFILE>(a2mfile, 0);
+    if(!af->is_open()) return(-1);
 
     if(A2mCsvInit(outfile)) {
-	A2MFILE::close(af);
+	af.reset();
 	return(-2);
 	}
 
@@ -90,7 +90,7 @@ int A2mToCsv(const std::string& a2mfile, const std::string& outfile)
 	}
 
     A2mCsvEnd();
-    A2MFILE::close(af);
+    af.reset();
     return(0);
 }
 

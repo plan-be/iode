@@ -149,19 +149,19 @@ d'aide de Microsot : hcw.exe. Le processus se déroule comme suit :
 
 int A2mToRtf(const std::string& a2mfile, const std::string& outfile, int wh)
 {
-    A2MFILE *af;
+    std::unique_ptr<A2MFILE> af;
     A2MOBJ  *ao;
     int     rc;
 
     A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
-    af = A2MFILE::open(a2mfile, 0);
-    if(af == 0) {
+    af = std::make_unique<A2MFILE>(a2mfile, 0);
+    if(!af->is_open()) {
 	A2mFreeTopics();  /* JMP 24-05-99 */
 	return(-1);
 	}
 
     if(A2mRtfInit(outfile, wh)) {
-	A2MFILE::close(af);
+	af.reset();
 	A2mFreeTopics();  /* JMP 24-05-99 */
 	return(-2);
 	}
@@ -174,7 +174,7 @@ int A2mToRtf(const std::string& a2mfile, const std::string& outfile, int wh)
 
     A2mFreeTopics();  /* JMP 24-05-99 */
     rc = A2mRtfEnd(outfile, *af->af_pprs);
-    A2MFILE::close(af); /* JMP 12-04-07 : déplacé pour avoir le catalogue sinon free avant dump */
+    af.reset(); /* JMP 12-04-07 : déplacé pour avoir le catalogue sinon free avant dump */
     return(rc);
 }
 

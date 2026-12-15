@@ -138,20 +138,20 @@ int A2mToHtml(const std::string& a2mfile, const std::string& outfile, int wh)
 
 int A2mToHtmlStrip(const std::string& a2mfile, const std::string& outfile, int strp, int wh)
 {
-    A2MFILE *af;
+    std::unique_ptr<A2MFILE> af;
     A2MOBJ  *ao;
     int     ostrp = A2M_HTML_STRIP;
 
     A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
-    af = A2MFILE::open(a2mfile, 0);
-    if(af == 0) {
+    af = std::make_unique<A2MFILE>(a2mfile, 0);
+    if(!af->is_open()) {
         A2mFreeTopics();  /* JMP 24-05-99 */
         return(-1);
     }
 
     A2M_HTML_STRIP = strp;
     if(A2mHtmlInit(outfile, wh)) {
-        A2MFILE::close(af);
+        af.reset();
         A2M_HTML_STRIP = ostrp;
         A2mFreeTopics();  /* JMP 24-05-99 */
         return(-2);
@@ -164,7 +164,7 @@ int A2mToHtmlStrip(const std::string& a2mfile, const std::string& outfile, int s
     }
 
     A2mHtmlEnd();
-    A2MFILE::close(af);
+    af.reset();
     A2mFreeTopics();  /* JMP 24-05-99 */
     A2M_HTML_STRIP = ostrp;
     return(0);

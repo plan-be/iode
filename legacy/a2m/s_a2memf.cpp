@@ -150,14 +150,14 @@ Ces variables sont définies dans la section [GDI] du fichier .ini.
 
 int A2mToGdiEMF(const std::string& a2mfile, const std::string& outfile, int w, int h)
 {
-    A2MFILE *af;
+    std::unique_ptr<A2MFILE> af;
     A2MOBJ  *ao;
 
-    af = A2MFILE::open(a2mfile, 0);
-    if(af == 0) return(-1);
+    af = std::make_unique<A2MFILE>(a2mfile, 0);
+    if(!af->is_open()) return(-1);
 
     if(A2mGdiEMFInit(outfile, w, h)) {
-	A2MFILE::close(af);
+	af.reset();
 	return(-2);
 	}
 
@@ -169,7 +169,7 @@ int A2mToGdiEMF(const std::string& a2mfile, const std::string& outfile, int w, i
 
     A2mGdiPrintObj((A2MOBJ *)0);
     A2mGdiEMFEnd();
-    A2MFILE::close(af);
+    af.reset();
     return(0);
 }
 
@@ -184,13 +184,13 @@ en un fichier EMF outfile.
 
 int A2mGdiEMFGrf(const std::string& a2mfile, const std::string& outfile)
 {
-    A2MFILE *af;
+    std::unique_ptr<A2MFILE> af;
     A2MOBJ  *ao;
     A2MGRF  *ag;
     int     w, h;
 
-    af = A2MFILE::open(a2mfile, 0);
-    if(af == 0) return(-1);
+    af = std::make_unique<A2MFILE>(a2mfile, 0);
+    if(!af->is_open()) return(-1);
     if(!outfile.empty()) af->af_outfile = outfile;
     af->af_dest = A2M_DESTGDIEMF;
     ao = af->read_obj();
@@ -215,7 +215,7 @@ int A2mGdiEMFGrf(const std::string& a2mfile, const std::string& outfile)
 	}
 
 fin:
-    A2MFILE::close(af);
+    af.reset();
     return(0);
 }
 

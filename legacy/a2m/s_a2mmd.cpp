@@ -107,18 +107,18 @@ Ces variables sont définies dans la section [HTML] du fichier .ini.
 
 int A2mToMD(const std::string& a2mfile, const std::string& outfile)
 {
-    A2MFILE *af;
+    std::unique_ptr<A2MFILE> af;
     A2MOBJ  *ao;
 
     A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
-    af = A2MFILE::open(a2mfile, 0);
-    if(af == 0) {
+    af = std::make_unique<A2MFILE>(a2mfile, 0);
+    if(!af->is_open()) {
         A2mFreeTopics();  /* JMP 24-05-99 */
         return(-1);
     }
 
     if(A2mMDInit(outfile)) {
-        A2MFILE::close(af);
+        af.reset();
         A2mFreeTopics();
         return(-2);
     }
@@ -130,7 +130,7 @@ int A2mToMD(const std::string& a2mfile, const std::string& outfile)
     }
 
     A2mMDEnd(outfile);
-    A2MFILE::close(af);
+    af.reset();
     A2mFreeTopics();  /* JMP 24-05-99 */
     return(0);
 }
