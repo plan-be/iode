@@ -47,7 +47,7 @@ migrated.
    [its section](#apilegacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv)), which
    is legacy C code still built on scr4 and is not migrated.
    **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
-   section below. Marked folders: `scr4/wsys/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`, `scr4/date/`, `scr4/base/`, `scr4/gzip/`. If a new call is really unavoidable, ask the
+   section below. Marked folders: `scr4/wsys/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`, `scr4/date/`, `scr4/base/`, `scr4/gzip/`, `scr4/swap/`. If a new call is really unavoidable, ask the
    user first, then remove the marker and update the section of that sub-folder.
 
 ## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
@@ -246,6 +246,12 @@ the C++ operators `new`, `new[]`, `delete` and `delete[]` (or to `std::vector` /
 `std::string`, see the ownership groups below), plus the helper `resize_char_array()` of
 utils.h for `SW_nrealloc`.
 
+**No function defined in `scr4/swap/*.c` is used outside the `scr4/` folder** (in `api/`,
+`tests/`, `pyiode/` or `gui/`), nor the macros `SW_nalloc` / `SW_nrealloc`, the types `SWHDL` /
+`SWSTAT` and the `SW_*` globals (checked on 2026-12-15; `api/legacy/a2m/` uses none of them). The
+folder is marked by the file `scr4/swap/scr4_only` (see the general rule 8). The replacements done
+are listed at the end of this section.
+
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
 | `T* p = (T*) SW_nalloc(sizeof(T) * n)` | `T* p = new T[n]();` | The `()` is required: `SW_nalloc` zero-fills the memory (`memset` in `SCR_malloc_chk()`), a plain `new T[n]` does not. `SW_nalloc(0)` returns `NULL`, `new T[0]()` returns a non-null pointer (to be freed with `delete[]`): check the callers testing `NULL` (`IMP_InterpretVar()` in `k_imain.cpp`: `if(vector == NULL) goto err;` when the sample has 0 periods). Out of memory: `SW_nalloc` calls `SW_panic()`, which exits the program; `new` throws `std::bad_alloc`, so the `== NULL` checks after the allocation become dead code. Raw byte buffers (packs, XDR copies): `new char[n]()`, then cast. |
@@ -255,17 +261,21 @@ utils.h for `SW_nrealloc`.
 | `SWHDL h = SW_alloc(size)`, `SW_free(h)`, `SW_getptr(h)` | none needed | Handle-based allocation: the memory is reached with `SW_getptr(h)`, a pointer that may change after another swap call. `SW_free()` accepts a handle `<= 0` and a handle already freed (no effect), and does nothing if the swap is not active (`SW_init()` not called). Only used outside `scr4/` by `LegacyAPITest.Tests_SWAP` (`tests/test_c_api/test_c_api.cpp`), which tests the allocator itself: remove that test when the other calls are replaced. `SW_getptr` only appears in comments of `api/`. |
 | `SWHDL` in `struct KOBJ` (`k_objfile.cpp`) | `unsigned long` | `SWHDL` is `typedef unsigned long` in `s_swap.h`: 4 bytes on Windows, 8 bytes on Linux. `KOBJ` is read from and written to the IODE binary files (`sizeof(KOBJ)`): use exactly `unsigned long`, not `uint32_t` or `size_t`, to keep the file layout on both platforms. `OKOBJ` (`old_structs.h`) uses `short`. The include of `scr4/swap/s_swap.h` in `k_objvers.cpp` (comment "SWHDL") is not needed. `pyiode/iode_database/cpp_api_database.pxd` declares `ctypedef unsigned long SWHDL` but never uses it: remove it. |
 | `SW_init(1)`, `SW_end()`, globals `SW_ACTIVE`, `SW_MIN_MEM`, `SW_MIN_SEGS`, `SW_SEG_SIZE` | remove | Only in `IodeInit()` / `IodeEnd()` (`api/report/undoc/b_api.cpp`). They start and stop the handle-based allocator (2 `LST` tables, 1 item allocated by `SW_alloc(1)`), which IODE does not use: `SW_nalloc` / `SW_nfree` do not need them. |
-| `SW_status(&st)`, struct `SWSTAT` | no direct equivalent (ask the user) | Only used by `@memory()` (`RPF_memory()`, `b_rep_fns.cpp`) and `RP_mem()` (`b_rep_debug.cpp`), see below. |
+| `SW_status(&st)`, struct `SWSTAT` | `get_memory_status()`, `memory_status_to_string()` (`api/utils/memory.h`) | **Not the same values**: see `@memory()` below. Used by `@memory()` (`RPF_memory()`, `b_rep_fns.cpp`) and `RP_mem()` (`b_rep_debug.cpp`). |
 
-**`@memory()`.** `SW_status()` only counts the blocks of the handle-based allocator, which IODE
-does not use: `NBA`, `NBB`, `ALLOC` and `USED` are constant (1 item, 1 block, about 0.0 MB).
-`FREE` is `SCR_free_mem()`: the available physical memory on Windows (`GlobalMemoryStatus()`),
-but cast to a 32-bit `long`, so it is wrong (negative) above 2 GB, and 0 on Linux. Checked on
-2026-12-15: `@memory()` returned `NBA=1, NBB=1, ALLOC=0.0 MB, FREE=-495.5 MB, USED=0.0 MB`.
-Its reference output in `tests/data/output/rep_fns.ref.a2m` is marked "unstable". The user must
-choose the new meaning of `@memory()` (e.g. the memory used by the process and the available
-physical memory, read from the OS), keep only `FREE`, or deprecate it; then update
-`doc/dev/REPORTS.md`, the user doc and the changelog.
+**`@memory()`.** `SW_status()` only counted the blocks of the handle-based allocator, which IODE
+does not use: `NBA`, `NBB`, `ALLOC` and `USED` were constant (1 item, 1 block, about 0.0 MB).
+`FREE` was `SCR_free_mem()`: the available physical memory on Windows (`GlobalMemoryStatus()`),
+but cast to a 32-bit `long`, so wrong (negative) above 2 GB, and 0 on Linux. Before the change,
+`@memory()` returned `NBA=1, NBB=1, ALLOC=0.0 MB, FREE=-495.5 MB, USED=0.0 MB`.
+The user chose (2026-12-15) to read the values from the OS, with the same text format without
+`NBA` / `NBB`: `ALLOC=<n> MB, FREE=<n> MB, USED=<n> MB` (`memory_status_to_string()`, 1 decimal),
+where `ALLOC` is the private memory of the process (Windows `PrivateUsage` of
+`GetProcessMemoryInfo()`, Linux `VmData` of `/proc/self/status`), `USED` its physical memory
+(Windows `WorkingSetSize`, Linux `VmRSS`) and `FREE` the available physical memory (Windows
+`ullAvailPhys` of `GlobalMemoryStatusEx()`, Linux `MemAvailable` of `/proc/meminfo`). The values
+change at every call: the reference output in `tests/data/output/rep_fns.ref.a2m` stays marked
+"unstable".
 
 ### Ownership groups (migrate each group in one go)
 
@@ -300,7 +310,8 @@ same commit:
    (`SW_nalloc`) and the titles (`SCR_stracpy()`, `SCR_strafcat()`, then `SCR_OemToAnsi()` in
    place) are all freed by `SW_nfree()` in `APIChartEnd()`. Move the titles to `new[]` at the same
    time (`copy_string_to_char()` on a `std::string`), and use `new APICHRT()` / `delete`.
-   Tests: `B_PrintGr`, `B_DataPrintGraph` in `test_c_api.cpp`.
+   The `APIChart*()` functions have **no caller** in `api/`, `tests/`, `pyiode/` or `gui/`
+   (`B_PrintGr` and `B_DataPrintGraph` do not use them): there is no test of this code.
 6. **Import / export strings** (`api/io/`): allocated by `SCR_stracpy()` (`export.h`, `k_etsp`,
    `k_ewks`, `k_iasc`, `k_iprn`, `k_idif`, `k_ibst`), `SCR_mtov()` (`k_ibst`), `SW_nalloc()`
    (`EXP_addsep()` in `k_emain`, `k_itxt`) and `SW_nrealloc()` (`get_variable_value()` of
@@ -320,7 +331,7 @@ same commit:
 8. **`BUF_DATA`** (`api/utils/buf.cpp`): `new char[len + 10240]()` / `delete[]`
    (test of `BUF_alloc()` in `test_c_api.cpp`).
 
-### Bugs to fix when replacing the calls
+### Bugs found when replacing the calls (all fixed on 2026-12-15)
 
 - `KDB::save_binary()` (`k_objfile.cpp`): the pack returned by `obj_to_binary()` is never freed
   (only `xdr_ptr` is): memory leak of every saved object. Free it after `K_cwrite()`.
@@ -335,12 +346,33 @@ same commit:
 - `SW_nrealloc(p, 0, n)` with `p != NULL` leaks `p` (`get_variable_value()` when `*vec` is a
   non-null empty string): `resize_char_array()` frees it.
 
-Still used outside `scr4/` (the folder cannot be marked `scr4_only`): `SW_nfree` (77 calls in 19
-files of `api/`), the macros `SW_nalloc` (52 calls in 14 files) / `SW_nrealloc` (6 calls),
-`SW_init` / `SW_end` and the globals `SW_ACTIVE`, `SW_MIN_MEM`, `SW_MIN_SEGS`, `SW_SEG_SIZE`
-(`api/report/undoc/b_api.cpp`), `SW_status` / `SWSTAT` (`api/report/engine/b_rep_debug.cpp`,
-`b_rep_fns.cpp`), the type `SWHDL` (`k_objfile.cpp`, `cpp_api_database.pxd`), and `SW_alloc` /
-`SW_free` in the test `Tests_SWAP`.
+Other leaks fixed at the same time: the packs of `T_cell_repack()` (`k_objvers.cpp`) and of
+`TableCell::to_binary()` (`k_tbl.cpp`), the cell text in `ImportObjsBST::read_numerical_value()`
+(`k_ibst.cpp`), `vec` on the "No sample" return of `E_UnitRoot()`, and the results of
+`L_cc_link_exec()` / `E_UnitRoot()` in `test_c_api.cpp`. `B_season()` / `B_trend()` dereferenced
+the output workspace `to` at `done:` when an error occurred before it was created.
+
+### Replacements done (2026-12-15)
+
+The 8 ownership groups above were migrated (the user chose `std::vector` / `std::string` for local
+arrays and strings, `new[]` / `delete[]` only where a raw pointer crosses an API):
+- packs: `new char[n]()`, `resize_char_array()` in `P_add()`, `delete[]` in `P_free()`; the
+  objects read by `KDB::load_binary()` are `std::vector<unsigned char>` buffers, and its `KOBJ` /
+  `OKOBJ` tables `std::vector`s (a negative number of objects is now an error);
+- `L_cc_link_exec()` and `E_UnitRoot()` return a `new double[]()` array (free it with
+  `delete[]`); `L_cc_link_exec()` still returns `NULL` for 0 periods, like `SW_nalloc(0)`;
+- charts: the `APICHRT` struct holds `std::vector`s and `std::string`s, stored in a
+  `std::vector<std::unique_ptr<APICHRT>>` (`APIChartInit()` / `APIChartEnd()` removed);
+- import / export strings: `copy_char_array()` (allocated `""` for `""`, like `SCR_stracpy`),
+  `resize_char_array()` and `delete[]`; `write_pre_post()` (`k_emain.cpp`) builds a `std::string`;
+  `ImportCommentsBST::read_comment()` joins its comments like `SCR_mtov()` (its `p_cmt` table is
+  still allocated by `SCR_strfacpy()` and freed by `SCR_free()`);
+- local arrays (`e_print`, `k_imain`, `k_graph`, `b_ltoh`, `b_season`, `b_trend`): `std::vector`;
+  `IMP_InterpretVar()` still fails for a sample of 0 periods;
+- `BUF_DATA`: `new char[]()` / `delete[]`;
+- `SWHDL` in `KOBJ`: `unsigned long`; the `SWHDL` typedef of `cpp_api_database.pxd`, `SW_init()`,
+  `SW_end()`, the `SW_*` globals and the test `Tests_SWAP` were removed;
+- `SW_status()`: `get_memory_status()` (`api/utils/memory.h`, see `@memory()` above).
 
 ## `scr4/base/`: directories
 
@@ -845,8 +877,8 @@ them, and then read their source first:
   - a2m output (`SCR_fprintf_esc`...), `SCR_grep`, `SCR_grep_gnl`, `SCR_sleep`, `SCR_panic`;
   - code pages char by char: `SCR_OemToAnsiChar`, `SCR_AnsiToOemChar` (see *Code pages* above);
   - memory debugging: `AllocDocLoop` and the globals `SCR_ALLOC_DOC*`, `SCR_TOTAL_ALLOC`.
-- `scr4/swap/`: `SW_status` (report function `@memory()`, see [`scr4/swap/`](#scr4swap-swap-allocator)):
-  the user must choose its new meaning. `SW_init` / `SW_end` are simply removed.
+- `scr4/swap/`: none left. `SW_status` (report function `@memory()`) was replaced by
+  `get_memory_status()`, with other values read from the OS (see [`scr4/swap/`](#scr4swap-swap-allocator)).
 - `scr4/date/`: none left. The functions that were used in `api/` (`SCR_current_date`,
   `SCR_long_to_fdate`, `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`,
   `DT_week_number`) were replaced by helpers of utils.h, see [`scr4/date/`](#scr4date-dates) above.

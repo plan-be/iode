@@ -7,12 +7,26 @@ New Features
 ------------
 
 
-Improvements 
+Improvements
 ------------
 
+- IODE REPORT: the report function ``@memory()`` now returns the memory reported by the operating system:
+  ``ALLOC=<n> MB, FREE=<n> MB, USED=<n> MB``, where ``ALLOC`` is the memory allocated by the IODE process
+  (private memory on Windows, ``VmData`` on Linux), ``USED`` the physical memory it uses (working set on Windows,
+  ``VmRSS`` on Linux) and ``FREE`` the physical memory available on the machine. The values ``NBA`` and ``NBB``
+  were removed: they counted the blocks of an internal allocator that IODE no longer uses, and ``FREE`` was wrong
+  (negative) above 2 GB and always 0 on Linux.
 
-Fixed Bugs 
+
+Fixed Bugs
 ----------
+
+- C++ API: fixed memory leaks when saving IODE binary files (one buffer per saved object), when converting
+  tables from old file versions, when converting a table cell to its binary form, in the cubic spline
+  conversion of ``$WsLtoH`` and in the import of comments from BST files.
+- C++ API: the DIF import freed its sample with the wrong function (possible heap corruption).
+- IODE REPORT: ``$WsSeasonAdj``, ``$WsTrend`` and ``$WsTrendStd`` could crash when they stopped on an error
+  before the output workspace was created (e.g. the input file could not be loaded).
 
 
 Miscellaneous
