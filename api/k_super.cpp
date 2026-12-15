@@ -323,7 +323,7 @@ int kwprintf(const std::string& msg)
 
 
 /**
- *  C function called by the scr4 C sources (s_odbc.c, s_swab.c...): formats the message
+ *  C function called by the scr4 C sources (s_swab.c...): formats the message
  *  printf-like and passes it to kwprintf().
  *
  *  @param [in] fmt     char*   format of the following parameters (ex.: "%s %d...")

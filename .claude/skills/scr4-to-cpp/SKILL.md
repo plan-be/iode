@@ -47,7 +47,7 @@ migrated.
    [its section](#apilegacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv)), which
    is legacy C code still built on scr4 and is not migrated.
    **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
-   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`, `scr4/date/`, `scr4/base/`, `scr4/gzip/`. If a new call is really unavoidable, ask the
+   section below. Marked folders: `scr4/wsys/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`, `scr4/date/`, `scr4/base/`, `scr4/gzip/`. If a new call is really unavoidable, ask the
    user first, then remove the marker and update the section of that sub-folder.
 
 ## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
@@ -394,12 +394,12 @@ folder is marked by the file `scr4/wsys/scr4_only` (see the general rule 8). `sc
 |------|-----------------|-------|
 | `WscrGetOSVersion(NULL) == 2` | `true` (keep only the `== 2` branch) | Returns the platform ID of `GetVersionEx()`: 0 = Win32s, 1 = Windows 95/98/ME, 2 = Windows NT family (NT, 2000, XP and every later version), 3 = unknown, -1 if `GetVersionEx()` fails. IODE only runs on NT-family Windows (checked on Windows 11: platform ID 2), so the test is always true and the `else` branch is dead code. `GetVersionEx()` is deprecated: do not call it in new code. With a non-`NULL` argument, scr4 also writes the version text (e.g. `"WinNT 6.2.9200"`) into a 256-char buffer: no caller uses it. |
 
-## `scr4/odbc/`: ODBC access (report functions `@Sql...()`)
+## `scr4/odbc/` (moved to `archives/scr4/odbc/`): ODBC access (report functions `@Sql...()`)
 
-**No function defined in `scr4/odbc/*.c` is used outside the `scr4/` folder** (in `api/`,
-`tests/`, `pyiode/` or `gui/`), nor the types `ODSN`, `OCSR`, `OTBL`, `OCOL` and the global
-`OHenv` of `scr4/odbc/s_odbc.h`. The folder is marked by the file `scr4/odbc/scr4_only` (see
-the general rule 8).
+The scr4 ODBC functions are no longer part of the build: no file of `api/`, `tests/`,
+`pyiode/`, `gui/` or of the other sub-folders of `scr4/` used them, nor the types `ODSN`, `OCSR`,
+`OTBL`, `OCOL` and the global `OHenv` of `s_odbc.h` (the unused declaration of `ODebugDetail`
+was removed from `scr4/scr4.h`). The table below is kept to read old code.
 
 The last calls (`OInit`, `OOpenDSN`, `OCloseDSN`, `OQuery`, `ONext`, `OGetCol`, `OFreeOCSR`,
 and `OSql` in a comment) were in `api/report/undoc/b_sql.cpp`, in the `#else` branch of

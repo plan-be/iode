@@ -1004,7 +1004,6 @@ extern char         SCR_CUR_DSN[SCR_MAX_FILE_LG_MAX];   /* BP_M 18-02-2008 */
 extern int          SCR_MPRETRIEVE_REC;     /* BP_M 16-10-1999 */
 extern int          ScrSqlGE2EQ;            /* JMP 16-12-99 */
 extern int          DebugActif;             /* JMP 16-12-99 */
-extern int          ODebugDetail;           /* JMP 16-12-99 */
 extern char         *DebugFilename;         /* JMP 16-12-99 */
 extern int          SCR_SQL_CHECK_TODAY;    /* BP_M 22-12-1999 */
 extern int          SCR_SEARCH_LIKE    ;    /* BP_M 22-12-1999 */
