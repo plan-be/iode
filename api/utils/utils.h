@@ -1277,7 +1277,7 @@ inline std::string full_path(const std::string& name)
     return res;
 }
 
-// zlib functions (copy of zlib 1.1.2 compiled in scr4/gzip, see scr4/gzip/s_gzlib.h)
+// zlib functions (copy of zlib 1.1.2 compiled in the target iode_c_api, see api/legacy/zlib/s_gzlib.h)
 extern "C" int compress2(unsigned char* dest, unsigned long* destLen,
                          const unsigned char* source, unsigned long sourceLen, int level);
 extern "C" int uncompress(unsigned char* dest, unsigned long* destLen,

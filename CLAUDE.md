@@ -197,6 +197,7 @@ Notes:
   | `time/` | `Period`, `Sample` |
   | `report/` | report language: `engine/` = interpreter, `commands/` = `$`-commands `B_*`, `undoc/` = legacy |
   | `legacy/a2m/` | legacy C engine of the A2M document language (created and developed by Jean-Marc Paul): reads A2M text and prints it (Windows GDI) or converts it to RTF, HTML, MIF, CSV, Markdown; formerly `scr4/a2m/`. Its `.c` files are compiled in `iode_c_api` without the PCH and with the scr4 compile options (see its `CMakeLists.txt`) |
+  | `legacy/zlib/` | copy of zlib 1.1.2 (from `scr4/gzip`, only the files needed by `compress2()` / `uncompress()`), compiled in `iode_c_api` like `legacy/a2m/`; used by `compress_buffer()` / `uncompress_buffer()` (`api/utils/utils.h`) for the compressed IODE binary files |
 - **Report language**: `$cmd` runs a command directly and `#cmd` runs its interactive variant. `%macro%`, `{lec}` and `@function()` are expanded inside lines. The command table is in `api/report/engine/b_rep_syntax.cpp`.
 - **UI hooks**: `kerror`, `kwarning`, `kmsg`, `kconfirm` go through replaceable `*_super` function pointers (`api/k_super.h`), which the Python binding and the GUI override.
 - **Errors**: newer code throws `std::runtime_error`/`std::invalid_argument`, which Cython maps through `except +`. Messages are also collected by `error_manager` (`api/b_errors.h`). Eigen asserts are redefined in `pch.h` to throw.
