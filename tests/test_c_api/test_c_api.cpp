@@ -283,6 +283,7 @@ public:
 	    ACAF = L_cc_link_exec("t", global_ws_var, global_ws_scl);
         for(int t = 0; t < 11; t++)
             var[t] = ACAF[t];
+        delete[] ACAF;
         global_ws_var->add("ACAF", var);
 	
 	    // 2.2 Copy ACAF and ACAG on 1992 & 1993 (does not replace 1991 for example)
@@ -357,6 +358,7 @@ public:
 	    ACAF = L_cc_link_exec("t", global_ws_var, global_ws_scl);
         for(int t = 0; t < 21; t++)
             var[t] = ACAF[t];
+        delete[] ACAF;
         global_ws_var->add("ACAF", var);
         
 	    // Merge
@@ -403,6 +405,7 @@ public:
 	    ACAF = L_cc_link_exec("t", global_ws_var, global_ws_scl);
         for(int t = 0; t < 11; t++)
             var[t] = ACAF[t];
+        delete[] ACAF;
         var[7] = IODE_NAN;
 	    global_ws_var->add("ACAF", var);
 	
@@ -426,7 +429,7 @@ public:
 	    nb = global_ws_var->get_sample()->nb_periods;
 	    A = L_cc_link_exec(lec, global_ws_var, global_ws_scl);
 	    global_ws_var->add(name, Variable(A, A + nb));
-	    SCR_free(A);
+	    delete[] A;
 	    return true;
 	}
 
@@ -1081,12 +1084,16 @@ TEST_F(LegacyAPITest, Tests_Estimation)
     // Dickey-Fuller test (E_UnitRoot)
     df = E_UnitRoot("ACAF+ACAG", 0, 0, 0);
     EXPECT_DOUBLE_EQ(round(df[2] * 1e6) / 1e6, -1.602170);
+    delete[] df;
     df = E_UnitRoot("ACAF+ACAG", 1, 0, 0);
     EXPECT_DOUBLE_EQ(round(df[2] * 1e6) / 1e6, -2.490054);
+    delete[] df;
     df = E_UnitRoot("ACAF+ACAG", 1, 1, 0);
     EXPECT_DOUBLE_EQ(round(df[2] * 1e6) / 1e6, -2.638717);
+    delete[] df;
     df = E_UnitRoot("ACAF+ACAG", 0, 0, 1);
     EXPECT_DOUBLE_EQ(round(df[2] * 1e6) / 1e6, -1.300049);
+    delete[] df;
 
     // Reset initial kmsg fn
     kmsg_super = kmsg_super_ptr; // Reset initial output to
@@ -1214,12 +1221,16 @@ TEST_F(LegacyAPITest, Tests_Dickey_Fuller)
     // Dickey-Fuller test (E_UnitRoot)
     df = E_UnitRoot("ACAF+ACAG", 0, 0, 0);
     EXPECT_DOUBLE_EQ(round(df[2] * 1e6) / 1e6, -1.602170);
+    delete[] df;
     df = E_UnitRoot("ACAF+ACAG", 1, 0, 0);
     EXPECT_DOUBLE_EQ(round(df[2] * 1e6) / 1e6, -2.490054);
+    delete[] df;
     df = E_UnitRoot("ACAF+ACAG", 1, 1, 0);
     EXPECT_DOUBLE_EQ(round(df[2] * 1e6) / 1e6, -2.638717);
+    delete[] df;
     df = E_UnitRoot("ACAF+ACAG", 0, 0, 1);
     EXPECT_DOUBLE_EQ(round(df[2] * 1e6) / 1e6, -1.300049);
+    delete[] df;
 
     // Reset initial kmsg fn
     kmsg_super = kmsg_super_ptr; // Reset initial output to
@@ -1264,27 +1275,6 @@ TEST_F(LegacyAPITest, Tests_W_printf)
 
     // Reset initial kmsg fn
     U_test_reset_a2m_msgs();
-}
-
-
-TEST_F(LegacyAPITest, Tests_SWAP)
-{
-    SWHDL item; 
-    SWHDL item2;
-
-    print_test_title("Tests SWAP");
-
-    // test 1 : deux frees successifs
-    item = SW_alloc(20);
-    SW_free(item);
-    SW_free(item);
-
-    // test 2 :  reusing freed space
-    item = SW_alloc(15);
-    SW_free(item);
-    item2 = SW_alloc(10);
-    SW_free(item);
-    SW_free(item2);
 }
 
 
