@@ -21,7 +21,13 @@ typedef struct _cppfile_ {
     int     type;            /* 0=file, 1=stdin, 2=string */
 } CPPFILE;
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 extern int  CPP_DIRCH, CPP_DEFCH, CPP_EOLCH;
+#ifdef __cplusplus
+}
+#endif
 
 /* FUNCTIONS */
 #include "s_procpp.h"

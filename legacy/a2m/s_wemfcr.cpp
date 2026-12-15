@@ -2,8 +2,8 @@
 #if defined(SCRW32) || defined(DOSW32)
 #include "scr4w.h"
 
-extern int      WprOutType;
-extern HDC      WprhDC;
+extern "C" int  WprOutType;
+extern "C" HDC  WprhDC;
 
 char            *WprEMFFile = 0;
 HENHMETAFILE    WprhMeta;
@@ -67,9 +67,9 @@ HDC WprEMFCreatehDC(U_ch *filename, int w, int h, U_ch *pictname)
     rect.bottom = h * 100;
 
     memset(buf, 0, sizeof(buf));
-    if(filename) strcat(buf, filename);
-    if(pictname) strcpy(buf + strlen(buf) + 1, pictname);
-    hDCMeta = CreateEnhMetaFile(hdcRef, filename, &rect, buf);
+    if(filename) strcat((char *)buf, (char *)filename);
+    if(pictname) strcpy((char *)buf + strlen((char *)buf) + 1, (char *)pictname);
+    hDCMeta = CreateEnhMetaFile(hdcRef, (char *)filename, &rect, (char *)buf);
     ReleaseDC(hWnd, hdcRef);
     return(hDCMeta);
 }
@@ -121,11 +121,11 @@ int WprEMFInit(char *filename, int w, int h, U_ch *pictname)
 
     if(filename) {
 	SCR_change_ext(buf, filename, "emf");
-	WprhDC = WprEMFCreatehDC(buf, w, h, pictname);
-	fn = SCR_stracpy(buf);
+	WprhDC = WprEMFCreatehDC((U_ch *)buf, w, h, pictname);
+	fn = (char *)SCR_stracpy((U_ch *)buf);
 	}
     else
-	WprhDC = WprEMFCreatehDC(filename, w, h, pictname);
+	WprhDC = WprEMFCreatehDC((U_ch *)filename, w, h, pictname);
 
     if(WprhDC == 0) return(-1);
     WprAllInit();
@@ -307,10 +307,10 @@ HMETAFILE WprWMFEnd()
     WprhMeta = CloseEnhMetaFile(WprhDC);
     bufsize = GetWinMetaFileBits(WprhMeta, 0, NULL, MM_ANISOTROPIC, hDC);
     wmf = SCR_malloc(bufsize);
-    bufsize = GetWinMetaFileBits(WprhMeta, bufsize, wmf, MM_ANISOTROPIC, hDC);
+    bufsize = GetWinMetaFileBits(WprhMeta, bufsize, (LPBYTE)wmf, MM_ANISOTROPIC, hDC);
     DeleteEnhMetaFile(WprhMeta);
     WprhMeta = 0;
-    hMeta = SetMetaFileBitsEx(bufsize, wmf);
+    hMeta = SetMetaFileBitsEx(bufsize, (BYTE *)wmf);
     SCR_free(wmf);
     ReleaseDC(WscrGetMainWnd(), hDC);
 

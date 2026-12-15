@@ -39,7 +39,7 @@ char **WscrListPrinters()
     int                 i;
 
 // NT : EnumPrinters(PRINTER_ENUM_NAME, NULL, 4, "", 0, &nb, &ret);
-    EnumPrinters(PRINTER_ENUM_CONNECTIONS | PRINTER_ENUM_LOCAL, NULL, 4, "", 0, &nb, &ret); /* JMP 22-04-02 */
+    EnumPrinters(PRINTER_ENUM_CONNECTIONS | PRINTER_ENUM_LOCAL, NULL, 4, (LPBYTE)"", 0, &nb, &ret); /* JMP 22-04-02 */
     ppinfo4 = (LPPRINTER_INFO_4) SCR_malloc(nb);
     if(ppinfo4)
 	EnumPrinters(PRINTER_ENUM_CONNECTIONS | PRINTER_ENUM_LOCAL, NULL, 4, (LPBYTE)ppinfo4, nb, &nb, &ret); /* JMP 22-04-02 */
@@ -48,7 +48,7 @@ char **WscrListPrinters()
 
     tbl = (char **)SCR_malloc((ret + 1) * sizeof(char *));
     for(i = 0 ; i < ret; i++)
-	tbl[i] = SCR_stracpy(ppinfo4[i].pPrinterName);
+	tbl[i] = (char *)SCR_stracpy((U_ch *)ppinfo4[i].pPrinterName);
 
     SCR_free(ppinfo4);
 
@@ -97,9 +97,9 @@ int WscrGetDefaultPrinter(char *PrinterName)
     int                 i, lg = 80;
 
     if(WscrGetOSVersion(NULL) == 2) /* JMP 22-04-02 */
-	return(GetDefaultPrinter(PrinterName, &lg));
+	return(GetDefaultPrinter(PrinterName, (LPDWORD)&lg));
 
-    EnumPrinters(PRINTER_ENUM_CONNECTIONS | PRINTER_ENUM_LOCAL, NULL, 5, "", 0, &nb, &ret);
+    EnumPrinters(PRINTER_ENUM_CONNECTIONS | PRINTER_ENUM_LOCAL, NULL, 5, (LPBYTE)"", 0, &nb, &ret);
     ppinfo5 = (LPPRINTER_INFO_5) SCR_malloc(nb * 2);
     if(ppinfo5)
 	EnumPrinters(PRINTER_ENUM_CONNECTIONS | PRINTER_ENUM_LOCAL, NULL, 5, (LPBYTE)ppinfo5, nb, &nb, &ret); /* JMP 22-04-02 */

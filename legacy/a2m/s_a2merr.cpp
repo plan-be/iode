@@ -35,9 +35,7 @@ message passé comme argument.
 &SA A2mToGdi(), A2mToHtml(), A2mToRtf(), A2mToMif(), A2mError()
 ======================================================================== */
 
-int A2mPrintError(af, msg)
-A2MFILE *af;
-U_ch    *msg;
+int A2mPrintError(A2MFILE *af, U_ch *msg)
 {
     printf("%s: %s\n", A2mError(af), msg);
     return(0);

@@ -5,6 +5,7 @@
 LRESULT CALLBACK WscrEMFProc(HWND hWnd, UINT wMsg, WPARAM wParam, LPARAM lParam);
 int WscrEMFCalcWindowPos(int nb, int i, int *x, int *y, int *w, int *h);
 int WscrEMFPrintDirect(HWND hWnd);
+extern "C" HDC WprhDC;
 
 /*NH*/
 ATOM WscrEMFRegister()
@@ -14,12 +15,12 @@ ATOM WscrEMFRegister()
 
     if(EMFClass) return(EMFClass);
 
-    EMFWndClass.hInstance = hInst;
+    EMFWndClass.hInstance = (HINSTANCE)hInst;
     EMFWndClass.style = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
     EMFWndClass.lpszMenuName = NULL;
     EMFWndClass.hCursor = LoadCursor(NULL, IDC_ARROW);
     EMFWndClass.hIcon = NULL;
-    EMFWndClass.hbrBackground = GetStockObject(WHITE_BRUSH); /* JMP 02-12-97 */
+    EMFWndClass.hbrBackground = (HBRUSH)GetStockObject(WHITE_BRUSH); /* JMP 02-12-97 */
     EMFWndClass.cbClsExtra = 0;
     EMFWndClass.cbWndExtra = 20;       /* JMP 20-03-98 */
     EMFWndClass.lpszClassName = "WscrEMF";
@@ -55,17 +56,17 @@ HWND WscrEMFWMFCreateGnl(int type, HWND hParent, char *filename, HANDLE hemf,
     hWnd = CreateWindow("WscrEMF", NULL,
 			WS_OVERLAPPEDWINDOW,
 			x, y, w, h,  /* JMP 20-03-98 */
-			hParent, (HMENU)0, hInst, 0L);
+			hParent, (HMENU)0, (HINSTANCE)hInst, 0L);
 
     if(hWnd == 0) return(hWnd);
-    if(filename) tmp = SCR_stracpy(filename);
+    if(filename) tmp = (char *)SCR_stracpy((U_ch *)filename);
     SetWindowLongPtr(hWnd, 0, (LONG)tmp);
     SetWindowLongPtr(hWnd, 4, (LONG)hemf);
     SetWindowLongPtr(hWnd, 8, (LONG)type);
     SetWindowLongPtr(hWnd, 12,(LONG)del);
     if(title) {
-	tmp = SCR_stracpy(title);
-	SCR_OemToAnsi(tmp, tmp);
+	tmp = (char *)SCR_stracpy((U_ch *)title);
+	SCR_OemToAnsi((U_ch *)tmp, (U_ch *)tmp);
 	}
     SetWindowLongPtr(hWnd, 16,(LONG)tmp);
 

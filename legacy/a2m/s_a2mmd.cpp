@@ -219,7 +219,7 @@ int A2mMDEnd(char* outfile)
     if(A2M_MD_TOC && A2M_MD_NB_TOPICS > 0) {    
         fprintf(A2M_fdmd, "# %s\n\n", "Table of Contents");
         SCR_add_ptr(&A2M_MD_TOPICS, &A2M_MD_NB_TOPICS, 0L);
-        toc = SCR_mtovs(A2M_MD_TOPICS, "\n");
+        toc = SCR_mtovs(A2M_MD_TOPICS, (U_ch *)"\n");
         fprintf(A2M_fdmd, "\n\n%s", toc); 
         SCR_free(toc);
         SCR_free_tbl(A2M_MD_TOPICS);
@@ -306,37 +306,37 @@ U_ch* A2mMDCalcResetAttrSTATIC()
     /* RESET */
     buf[0] = 0;
     if(A2M_MD_CURFONT.af_family) {
-        sprintf(buf + strlen(buf), "%s", "`");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "`");
         A2M_MD_CURFONT.af_family = 0;
     }    
       
     if(A2M_MD_CURFONT.af_pos == -1) {
-        sprintf(buf + strlen(buf), "%s", "</sub>");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "</sub>");
         A2M_MD_CURFONT.af_pos = 0;
     }    
 
     if(A2M_MD_CURFONT.af_pos == 1) {
-        sprintf(buf + strlen(buf), "%s", "</sup>");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "</sup>");
         A2M_MD_CURFONT.af_pos = 0;
     }    
 
     if(A2M_MD_CURFONT.af_italic) {
-        sprintf(buf + strlen(buf), "%s", "*");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "*");
         A2M_MD_CURFONT.af_italic = 0;
     }    
 
     if(A2M_MD_CURFONT.af_bold) {
-        sprintf(buf + strlen(buf), "%s", "**");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "**");
         A2M_MD_CURFONT.af_bold = 0;
     }    
 
     if(A2M_MD_CURFONT.af_underline) {
-        sprintf(buf + strlen(buf), "%s", "*");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "*");
         A2M_MD_CURFONT.af_underline = 0;
     }    
 
     if(A2M_MD_CURFONT.af_strike) {
-        sprintf(buf + strlen(buf), "%s", "~~");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "~~");
         A2M_MD_CURFONT.af_strike = 0;
     }    
     
@@ -358,19 +358,19 @@ U_ch* A2mMDCalcAttrSTATIC(A2MPAR* ap, int n, A2MFNT* fntt)
     buf[0] = 0;
     if(fnt.af_family != 'C' && fntp.af_family == 'C')
     {
-        sprintf(buf + strlen(buf), "%s", "`");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "`");
         A2M_MD_CURFONT.af_family = 0;
     }
 
     if(fnt.af_pos != -1 && fntp.af_pos == -1)
     {
-        sprintf(buf + strlen(buf), "%s", "</sub>");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "</sub>");
         A2M_MD_CURFONT.af_pos = 0;
     }
 
     if(fnt.af_pos != 1 && fntp.af_pos == 1)
     {
-        sprintf(buf + strlen(buf), "%s", "</sup>");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "</sup>");
         A2M_MD_CURFONT.af_pos = 0;
     }
 
@@ -381,7 +381,7 @@ U_ch* A2mMDCalcAttrSTATIC(A2MPAR* ap, int n, A2MFNT* fntt)
 
     if(!fnt.af_italic && fntp.af_italic)
     {
-        sprintf(buf + strlen(buf), "%s", "*");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "*");
         A2M_MD_CURFONT.af_italic = 0;
     }
 
@@ -397,19 +397,19 @@ U_ch* A2mMDCalcAttrSTATIC(A2MPAR* ap, int n, A2MFNT* fntt)
 
     if(!fnt.af_bold && fntp.af_bold)
     {
-        sprintf(buf + strlen(buf), "%s", "**");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "**");
         A2M_MD_CURFONT.af_bold = 0;
     }
 
     if(!fnt.af_underline && fntp.af_underline)
     {
-        sprintf(buf + strlen(buf), "%s", "*");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "*");
         A2M_MD_CURFONT.af_underline = 0;
     }
 
     if(!fnt.af_strike && fntp.af_strike)
     {
-        sprintf(buf + strlen(buf), "%s", "~~");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "~~");
         A2M_MD_CURFONT.af_strike = 0;
     }
 
@@ -417,44 +417,44 @@ U_ch* A2mMDCalcAttrSTATIC(A2MPAR* ap, int n, A2MFNT* fntt)
     /* SET */
     if(fnt.af_family == 'C' && fntp.af_family != 'C')
     {
-        sprintf(buf + strlen(buf), "%s", "`");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "`");
         A2M_MD_CURFONT.af_family = 1;
         return(buf); // On ne set rien d'autre dans ce cas car si en mode "code" les autres attributs ne sont pas traduits (** reste ** par ex.)
     }
 
     if(fnt.af_pos == -1 && fntp.af_pos != -1)
     {
-        sprintf(buf + strlen(buf), "%s", "<sub>");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "<sub>");
         A2M_MD_CURFONT.af_pos = -1;
     }
 
     if(fnt.af_pos == 1 && fntp.af_pos != 1)
     {
-        sprintf(buf + strlen(buf), "%s", "<sup>");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "<sup>");
         A2M_MD_CURFONT.af_pos = 1;
     }
     
     if(fnt.af_strike && !fntp.af_strike)
     {
-        sprintf(buf + strlen(buf), "%s", "~~");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "~~");
         A2M_MD_CURFONT.af_strike = 1;
     }
 
     if(fnt.af_underline && !fntp.af_underline)
     {
-        sprintf(buf + strlen(buf), "%s", "*");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "*");
         A2M_MD_CURFONT.af_underline = 1;
     }
 
     if(fnt.af_bold && !fntp.af_bold)
     {
-        sprintf(buf + strlen(buf), "%s", "**");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "**");
         A2M_MD_CURFONT.af_bold = 1;
     }
 
     if(fnt.af_italic && !fntp.af_italic)
     {
-        sprintf(buf + strlen(buf), "%s", "*");
+        sprintf((char *)buf + strlen((char *)buf), "%s", "*");
         A2M_MD_CURFONT.af_italic = 1;
     }
 
@@ -473,7 +473,7 @@ int A2mMDPrintAttr(A2MPAR* ap, int n, A2MFNT* fntt)
 {
     char*   txt;
     
-    txt = A2mMDCalcAttrSTATIC(ap, n, fntt); // buffer static
+    txt = (char *)A2mMDCalcAttrSTATIC(ap, n, fntt); // buffer static
     fprintf(A2M_fdmd, "%s", txt);
     // SCR_free(txt);
     return(0);
@@ -494,9 +494,9 @@ U_ch* A2mMDCalcCharSTATIC(int ch, int code)
     if(A2M_MD_OEMTOANSI) ch = SCR_OemToAnsiChar(ch);
     //if(U_is_in(ch, "\\`*_{}[]<>()#+-.!|"))
     if(code == 0 && U_is_in(ch, "\\`*_{}[]#+-!|"))
-        sprintf(buf, "\\%c", ch);
+        sprintf((char *)buf, "\\%c", ch);
     else 
-        sprintf(buf, "%c", ch);
+        sprintf((char *)buf, "%c", ch);
     
     return(buf);
 }
@@ -508,14 +508,14 @@ char* A2mMDAFrame(char* filename)
 
     strcpy(buf, filename);
 
-    if(A2M_MD_GIFTOBMP && U_index(buf, ".gif") > 0)
+    if(A2M_MD_GIFTOBMP && U_index((U_ch *)buf, (U_ch *)".gif") > 0)
         SCR_change_ext(buf, filename, "bmp");
-    if(A2M_MD_GIFTOPNG && U_index(buf, ".gif") > 0) /* JMP 23-08-2015 */
+    if(A2M_MD_GIFTOPNG && U_index((U_ch *)buf, (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
         SCR_change_ext(buf, filename, "png");         /* JMP 23-08-2015 */
 
     sprintf(buf2, "![](%s)", buf);
     // ![Tux, the Linux mascot](/assets/images/tux.png)
-    return(SCR_stracpy(buf2));
+    return((char *)SCR_stracpy((U_ch *)buf2));
 }
 
 char *A2mMDFNote(char* ref)
@@ -524,7 +524,7 @@ char *A2mMDFNote(char* ref)
 
     A2mAddFNote(ref);
     sprintf(buf, "[^%d] ", A2M_NB_FNOTES);
-    txt = SCR_stracpy(buf);
+    txt = (char *)SCR_stracpy((U_ch *)buf);
     return(txt);
 }
 
@@ -555,7 +555,7 @@ U_ch* A2mMDCalcStr(A2MPAR* ap, int n, A2MFNT  *fntt, int tbl, int code)
         txt = SCR_strafcat(txt, A2mMDCalcAttrSTATIC(ap, n, fntt));
     }    
     if(A2M_NUMBERS && n == 0 && ap->ap_ppr.pp_number >= 1) {
-        A2mCalcNumbering(ap->ap_ppr.pp_number - 1, buf);
+        A2mCalcNumbering(ap->ap_ppr.pp_number - 1, (U_ch *)buf);
         for(i = 0 ; buf[i] ; i++) {
             txt = SCR_strafcat(txt, A2mMDCalcCharSTATIC(buf[i], code));
         }    
@@ -573,41 +573,41 @@ U_ch* A2mMDCalcStr(A2MPAR* ap, int n, A2MFNT  *fntt, int tbl, int code)
     case A2M_IMAGER:
     case A2M_IMAGEF:
     case A2M_IMAGE :
-        txt = A2mMDacatff(txt, A2mMDAFrame(as->as_txt));
+        txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDAFrame((char *)as->as_txt));
         return(txt);
     case A2M_ANCHOR :
-        A2mMDAnchor(as->as_txt);
+        A2mMDAnchor((char *)as->as_txt);
         return(txt);
     case A2M_FNOTE :
-        txt = A2mMDacatff(txt, A2mMDFNote(as->as_txt));
+        txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDFNote((char *)as->as_txt));
         return(txt);
     case A2M_BHREF:
-        lasthref = SCR_stracpy(as->as_txt);
-        return(SCR_strafcat(txt, "["));
+        lasthref = (char *)SCR_stracpy(as->as_txt);
+        return(SCR_strafcat(txt, (U_ch *)"["));
     case A2M_EHREF:
-        txt = SCR_strafcat(txt, "](");
+        txt = SCR_strafcat(txt, (U_ch *)"](");
         if(lasthref) {
-            txt = SCR_strafcat(txt, lasthref);
+            txt = SCR_strafcat(txt, (U_ch *)lasthref);
             SCR_free(lasthref);
             lasthref = 0;
         }    
-        txt = SCR_strafcat(txt, ")");
+        txt = SCR_strafcat(txt, (U_ch *)")");
         return(txt);
     case A2M_NEWLINE : 
         if(code)
-            txt = SCR_strafcat(txt, "\n");
+            txt = SCR_strafcat(txt, (U_ch *)"\n");
         else
-            txt = SCR_strafcat(txt, "\n\n");
+            txt = SCR_strafcat(txt, (U_ch *)"\n\n");
         return(txt);
     case A2M_TAB :
-        txt = SCR_strafcat(txt, " ");
+        txt = SCR_strafcat(txt, (U_ch *)" ");
         return(txt);
     case A2M_TOPIC  :    
         break;
         if(A2M_MD_HELP) {
-            A2M_MD_TOPIC = atoi(as->as_txt);
+            A2M_MD_TOPIC = atoi((char *)as->as_txt);
             sprintf(buf, "[T%04d.htm]", A2M_MD_TOPIC);
-            txt = SCR_strafcat(txt, buf);
+            txt = SCR_strafcat(txt, (U_ch *)buf);
         }
         break;
     case A2M_ETOPIC :                              /* JMP 29-04-99 */
@@ -631,7 +631,7 @@ U_ch* A2mMDCalcStrs(A2MPAR* ap, A2MFNT* fnt, int tbl, int code)
     U_ch*   txt = 0;
     
     for(i = 0 ; ap->ap_strs[i] ; i++) {
-        txt = A2mMDacatff(txt, A2mMDCalcStr(ap, i, fnt, tbl, code));
+        txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDCalcStr(ap, i, fnt, tbl, code));
     }
     txt = SCR_strafcat(txt, A2mMDCalcResetAttrSTATIC());
     
@@ -647,9 +647,9 @@ U_ch *A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
     U_ch    *txt = 0, *tit, *bullets = 0, buf[80];
 
     if(ap == 0 || ap->ap_strs == 0) {
-        return(SCR_stracpy(""));
+        return(SCR_stracpy((U_ch *)""));
     }
-    A2mSetParProps(ap->ap_tag, &(ap->ap_ppr));
+    A2mSetParProps((char *)ap->ap_tag, &(ap->ap_ppr));
     A2mMDFindTag(&(ap->ap_ppr), tag);
 
     level = ap->ap_ppr.pp_lmarg - 16;
@@ -665,56 +665,56 @@ U_ch *A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
     if(tbl == 0 || ap->ap_tag) {
         // Ajouter une ligne blanche en fin de listes LI
         if(A2M_MD_PREV == 'L' && tag[0] != 'L') 
-            txt = SCR_strafcat(txt, "\n");
+            txt = SCR_strafcat(txt, (U_ch *)"\n");
         
         if(tag[0] == 'H') {
             bullets = 0; // Début de la ligne "   - "
             for(i = 0 ; i < atol(1 + tag) ; i++) { 
-                txt     = SCR_strafcat(txt, "#");
-                if(i > 0) bullets = SCR_strafcat(bullets, "  ");
+                txt     = SCR_strafcat(txt, (U_ch *)"#");
+                if(i > 0) bullets = SCR_strafcat(bullets, (U_ch *)"  ");
             }    
             
             tit = A2mMDCalcStrs(ap, &fntd, tbl, 0);
             
             // bullets = pour la TOC à la fin
-            bullets = SCR_strafcat(bullets, "- [");
+            bullets = SCR_strafcat(bullets, (U_ch *)"- [");
             bullets = SCR_strafcat(bullets, tit);
-            sprintf(buf, "](#T%d)", A2M_MD_NB_TOPICS + 1);
+            sprintf((char *)buf, "](#T%d)", A2M_MD_NB_TOPICS + 1);
             bullets = SCR_strafcat(bullets, buf);    
             SCR_add_ptr(&A2M_MD_TOPICS, &A2M_MD_NB_TOPICS, bullets);
             SCR_free(bullets);
             
             // Partie principale avec ou sans link selon A2M_MD_HELP
-            txt = SCR_strafcat(txt, " ");
-            txt = A2mMDacatff(txt, tit); // Frees tit
+            txt = SCR_strafcat(txt, (U_ch *)" ");
+            txt = (U_ch *)A2mMDacatff((char *)txt, (char *)tit); // Frees tit
             if(!tbl) {
                 if(A2M_MD_TOC)
-                    sprintf(buf, " {#T%d}\n\n", A2M_MD_NB_TOPICS);
+                    sprintf((char *)buf, " {#T%d}\n\n", A2M_MD_NB_TOPICS);
                 else
-                    sprintf(buf, "\n\n");
+                    sprintf((char *)buf, "\n\n");
                 txt = SCR_strafcat(txt, buf);
             }
             A2M_MD_PREV = 'H';
         }   
         
         else if(tag[0] == 'L') {
-            txt = SCR_strafcat(txt, "- ");
-            txt = A2mMDacatff(txt, A2mMDCalcStrs(ap, &fntd, tbl, 0));
-            txt = SCR_strafcat(txt, "\n");
+            txt = SCR_strafcat(txt, (U_ch *)"- ");
+            txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDCalcStrs(ap, &fntd, tbl, 0));
+            txt = SCR_strafcat(txt, (U_ch *)"\n");
             A2M_MD_PREV = 'L';
         }    
 
         else if(strcmp(tag, "PRE") == 0) {
-            txt = SCR_strafcat(txt, "```\n");
-            txt = A2mMDacatff(txt, A2mMDCalcStrs(ap, NULL, tbl, 1));
-            txt = SCR_strafcat(txt, "\n```");
-            if(!tbl) txt = SCR_strafcat(txt, "\n\n");
+            txt = SCR_strafcat(txt, (U_ch *)"```\n");
+            txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDCalcStrs(ap, NULL, tbl, 1));
+            txt = SCR_strafcat(txt, (U_ch *)"\n```");
+            if(!tbl) txt = SCR_strafcat(txt, (U_ch *)"\n\n");
             A2M_MD_PREV = 'C';
 
         }    
         else {
-            txt = A2mMDacatff(txt, A2mMDCalcStrs(ap, &fntd, tbl, 0));
-            if(!tbl) txt = SCR_strafcat(txt, "\n\n");
+            txt = (U_ch *)A2mMDacatff((char *)txt, (char *)A2mMDCalcStrs(ap, &fntd, tbl, 0));
+            if(!tbl) txt = SCR_strafcat(txt, (U_ch *)"\n\n");
             A2M_MD_PREV = 'P';
 
         }
@@ -728,7 +728,7 @@ int A2mMDPrintPar(A2MPAR* ap, int tbl, int tcol)
 {
     char*   txt;
     
-    txt = A2mMDCalcPar(ap, tbl, tcol);
+    txt = (char *)A2mMDCalcPar(ap, tbl, tcol);
     fprintf(A2M_fdmd, "%s", txt);
     SCR_free(txt);
     
@@ -775,7 +775,7 @@ int A2mMDGetCenter(A2MPAR *ap)
 {
     A2MPAR  tmpap;
 
-    A2mSetParProps(ap->ap_tag, &(tmpap.ap_ppr));
+    A2mSetParProps((char *)ap->ap_tag, &(tmpap.ap_ppr));
     return(tmpap.ap_ppr.pp_just);
 }
 
@@ -873,7 +873,7 @@ char* A2mMDacatff(char* txt1, char* txt2)
 {
     char *tmp;
     
-    tmp = SCR_strafcat(txt1, txt2);
+    tmp = (char *)SCR_strafcat((U_ch *)txt1, (U_ch *)txt2);
     SCR_free(txt2);
     return(tmp);
 } 

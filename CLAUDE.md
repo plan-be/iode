@@ -89,12 +89,12 @@ It is built in three layers, each depending on the one below:
 
 | Layer | Directory | Tech | Output |
 |-------|-----------|------|--------|
-| Core | `scr4/`, `legacy/`, `api/` | C (scr4, legacy) + C++20 (api), CMake/Ninja | static libs `iode_scr4`, `legacy_a2m`, `legacy_zlib`, `iode_c_api` |
+| Core | `scr4/`, `legacy/`, `api/` | C (scr4, legacy/zlib) + C++20 (api, legacy/a2m), CMake/Ninja | static libs `iode_scr4`, `legacy_a2m`, `legacy_zlib`, `iode_c_api` |
 | Python binding | `pyiode/` | Cython 3.1.4, scikit-build-core | `iode` package (ext. module `iode.iode_cython`) |
 | GUI | `gui/` | Python, Qt6 via **qtpy** (PyQt6), qtconsole, matplotlib | `iode-gui` package |
 
 Other top-level directories:
-- `legacy/`: legacy C libraries linked to `iode_c_api`: the A2M engine (`legacy/a2m/`) and a copy of zlib 1.1.2 (`legacy/zlib/`); see the Architecture section.
+- `legacy/`: legacy libraries linked to `iode_c_api`: the A2M engine (`legacy/a2m/`, legacy C code compiled as C++) and a copy of zlib 1.1.2 (`legacy/zlib/`, C); see the Architecture section.
 - `tests/`: C++ gtest suites (`test_c_api/`, `test_big_files/`), shared test data (`tests/data/`, used by every layer), CLI report samples (`tests/cli/`).
 - `doc/`: Sphinx user docs (`doc/source/`), changelogs (`doc/source/changes/`), developer notes on the C internals (`doc/dev/*.md`), sources of the Claude `iode` skill for IODE users (`doc/iode_skill/`, built by the CMake target `iode_skill`; maintained with the skill `maintain-iode-skill`).
 - `resources/`: syntax files and icons.
@@ -175,7 +175,7 @@ Notes:
 
 ## Architecture
 
-### Core: `api/` (C++20, much of it still C-style), `legacy/` and `scr4/` (legacy C)
+### Core: `api/` (C++20, much of it still C-style), `legacy/` (legacy C, partly compiled as C++) and `scr4/` (legacy C)
 
 - Umbrella header: `api/all.h`. Precompiled header: `api/pch.h`. Constants and enums are in `api/constants.h`: `IodeType` = COMMENTS, EQUATIONS, IDENTITIES, LISTS, SCALARS, TABLES, VARIABLES; `K_MAX_NAME=20`; `IODE_NAN`.
 - Includes are rooted at the repo root (`#include "api/objs/kdb.h"`); headers use `#pragma once`.
@@ -200,12 +200,12 @@ Notes:
 - **Report language**: `$cmd` runs a command directly and `#cmd` runs its interactive variant. `%macro%`, `{lec}` and `@function()` are expanded inside lines. The command table is in `api/report/engine/b_rep_syntax.cpp`.
 - **UI hooks**: `kerror`, `kwarning`, `kmsg`, `kconfirm` go through replaceable `*_super` function pointers (`api/k_super.h`), which the Python binding and the GUI override.
 - **Errors**: newer code throws `std::runtime_error`/`std::invalid_argument`, which Cython maps through `except +`. Messages are also collected by `error_manager` (`api/b_errors.h`). Eigen asserts are redefined in `pch.h` to throw.
-- **`legacy/`** (at the repo root) holds legacy C libraries, each a static library linked to `iode_c_api` (`target_link_libraries(iode_c_api PUBLIC legacy_a2m legacy_zlib)`), compiled with the scr4 compile options:
+- **`legacy/`** (at the repo root) holds legacy libraries, each a static library linked to `iode_c_api` (`target_link_libraries(iode_c_api PUBLIC legacy_a2m legacy_zlib)`):
 
   | Directory | Target | Contents |
   |-----------|--------|----------|
-  | `legacy/a2m/` | `legacy_a2m` (links `iode_scr4`) | legacy C engine of the A2M document language (created and developed by Jean-Marc Paul): reads A2M text and prints it (Windows GDI) or converts it to RTF, HTML, MIF, CSV, Markdown; formerly `scr4/a2m/`. Headers included as `legacy/a2m/s_a2m.h`, `legacy/a2m/s_proa2m.h` |
-  | `legacy/zlib/` | `legacy_zlib` | copy of zlib 1.1.2 (from `scr4/gzip`, only the files needed by `compress2()` / `uncompress()`); used by `compress_buffer()` / `uncompress_buffer()` (`api/utils/utils.h`) for the compressed IODE binary files |
+  | `legacy/a2m/` | `legacy_a2m` (links `iode_scr4`) | legacy engine of the A2M document language, compiled as C++ (`.cpp` files, C++ linkage; scr4 symbols declared locally need `extern "C"`) (created and developed by Jean-Marc Paul): reads A2M text and prints it (Windows GDI) or converts it to RTF, HTML, MIF, CSV, Markdown; formerly `scr4/a2m/`. Headers included as `legacy/a2m/s_a2m.h`, `legacy/a2m/s_proa2m.h` |
+  | `legacy/zlib/` | `legacy_zlib` | C, compiled with the scr4 compile options: copy of zlib 1.1.2 (from `scr4/gzip`, only the files needed by `compress2()` / `uncompress()`); used by `compress_buffer()` / `uncompress_buffer()` (`api/utils/utils.h`) for the compressed IODE binary files |
 
   They must not depend on `iode_c_api` (no circular dependency between static libraries: the GCC linker would not resolve it).
 - **`scr4/`** is a legacy K&R-style C utility library: the `SW_*` swap allocator, `SCR_*` strings, gzip, Windows helpers. Its unused parts (DDE, ODBC, YY lexer) were moved to `archives/scr4/`. Change it only when strictly necessary.

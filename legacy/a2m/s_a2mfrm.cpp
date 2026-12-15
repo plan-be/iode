@@ -44,15 +44,11 @@ char    *A2M_FRCOLORS[] = {
 };
 
 /*NH*/
-#ifdef __cplusplus
 /*NH*/
 FILE *A2mFrOpenFile(
     char    *outfile,
     char    *ext
 )
-#else
-FILE *A2mFrOpenFile(char *outfile, char *ext)
-#endif
 {
     FILE    *fd;
     char    buf[256];
@@ -287,6 +283,7 @@ int A2mFrPrintNewPage(A2MPAGE *apg)
 {
     fprintf(A2M_fdfrw, " <Para <Pgf <PgfTag `newpage'>> <ParaLine <String ` '> >>\n");
     /* JMP 17-01-02 */
+    return(0);
 }
 /*NH*/
 int A2mFrCalcBlc(A2MPAR * ap)
@@ -315,7 +312,7 @@ int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, 
     //int     blc;
 
     if(ap == 0 || ap->ap_strs == 0) return(0);
-    A2mSetParProps(ap->ap_tag, &(ap->ap_ppr));
+    A2mSetParProps((char *)ap->ap_tag, &(ap->ap_ppr));
     if(dest) fd = A2M_fdtbl;
     else     fd = A2M_fdfrw;
 
@@ -385,7 +382,7 @@ int A2mFrPrintStr(FILE * fd, A2MPAR * ap, int n)
         case A2M_IMAGEF:
         case A2M_IMAGE :
         case A2M_ANCHOR :  /* JMP 18-05-11 */
-            A2mFrAFrame(fd, as->as_txt, as->as_type);
+            A2mFrAFrame(fd, (char *)as->as_txt, as->as_type);
             return(0);
         case A2M_NEWLINE  :
             fprintf(fd, " > <ParaLine <Char HardReturn>> <ParaLine ");
@@ -409,112 +406,112 @@ int A2mFrPrintChar(FILE * fd, int ch)
 
     switch(ch) {
         case '('    :
-            str = "(";
+            str = (U_ch *)"(";
             break;
         case ')'    :
-            str = ")";
+            str = (U_ch *)")";
             break;
         case '{'    :
-            str = "{";
+            str = (U_ch *)"{";
             break;
         case '}'    :
-            str = "}";
+            str = (U_ch *)"}";
             break;
         case '<'    :
-            str = "<";
+            str = (U_ch *)"<";
             break;
         case '>'    :
-            str = "\\x3E ";
+            str = (U_ch *)"\\x3E ";
             break;
         case '`'    :
-            str = "\\xD4 ";
+            str = (U_ch *)"\\xD4 ";
             break;
         case '\''   :
-            str = "\\xD5 ";
+            str = (U_ch *)"\\xD5 ";
             break;
         case '\\'   :
-            str = "\\\\";
+            str = (U_ch *)"\\\\";
             break;
         case 21     :
-            str = "\\xa4 ";
+            str = (U_ch *)"\\xa4 ";
             break;  /* Par */
         case 129    :
-            str = "\\x9f ";
+            str = (U_ch *)"\\x9f ";
             break; /* u trema */
         case 130    :
-            str = "\\x8e ";
+            str = (U_ch *)"\\x8e ";
             break; /* e aigu */
         case 131    :
-            str = "\\x89 ";
+            str = (U_ch *)"\\x89 ";
             break; /* a circomflexe */
         case 132    :
-            str = "\\x8a ";
+            str = (U_ch *)"\\x8a ";
             break; /* a trema */
         case 133    :
-            str = "\\x88 ";
+            str = (U_ch *)"\\x88 ";
             break; /* a grave */
         case 135    :
-            str = "\\x8d ";
+            str = (U_ch *)"\\x8d ";
             break; /* c cedille */
         case 136    :
-            str = "\\x90 ";
+            str = (U_ch *)"\\x90 ";
             break; /* e circomflexe */
         case 137    :
-            str = "\\x91 ";
+            str = (U_ch *)"\\x91 ";
             break; /* e trema */
         case 138    :
-            str = "\\x8f ";
+            str = (U_ch *)"\\x8f ";
             break; /* e grave */
         case 139    :
-            str = "\\x95 ";
+            str = (U_ch *)"\\x95 ";
             break; /* i trema */
         case 140    :
-            str = "\\x94 ";
+            str = (U_ch *)"\\x94 ";
             break; /* i circomflexe */
         case 142    :
-            str = "\\x80 ";
+            str = (U_ch *)"\\x80 ";
             break; /* A trema */
         case 147    :
-            str = "\\x99 ";
+            str = (U_ch *)"\\x99 ";
             break; /* o circomfl */
         case 148    :
-            str = "\\x9a ";
+            str = (U_ch *)"\\x9a ";
             break; /* o trema */
         case 150    :
-            str = "\\x9e ";
+            str = (U_ch *)"\\x9e ";
             break; /* u circomflexe */
         case 151    :
-            str = "\\x9d ";
+            str = (U_ch *)"\\x9d ";
             break; /* u grave */
         case 153    :
-            str = "\\x85 ";
+            str = (U_ch *)"\\x85 ";
             break; /* O trema */
         case 154    :
-            str = "\\x86 ";
+            str = (U_ch *)"\\x86 ";
             break; /* U trema */
         case 167    :
-            str = "\\xbc ";
+            str = (U_ch *)"\\xbc ";
             break; /* number  */
         case 211    :
-            str = "\\xe8 ";
+            str = (U_ch *)"\\xe8 ";
             break; /* E trema */
         case 225    :
-            str = "\\xa7 ";
+            str = (U_ch *)"\\xa7 ";
             break; /* ss allemand */
         case 238    :
-            str = "\\xd5";
+            str = (U_ch *)"\\xd5";
             break;  /* quote  */
         case 239    :
-            str = "\\xd2";
+            str = (U_ch *)"\\xd2";
             break;  /* double quote left  */
         case 240    :
-            str = "\\xd3";
+            str = (U_ch *)"\\xd3";
             break;  /* double quote right */
         case 248    :
-            str = "\\xfb ";
+            str = (U_ch *)"\\xfb ";
             break; /* number  */
         default     :
-            str = "";
+            str = (U_ch *)"";
     }
     if(str[0] == 0) fprintf(fd, "%c", ch);
     else            fprintf(fd, "%s", str);
@@ -535,15 +532,15 @@ int A2mFrAFrame(FILE * fd, char * rfilename, int type)
         fprintf(fd," <String `Figure %d'>\n", A2M_FRAMEID); /* JMP 14-12-97 */
 
     /* ANCHORED FRAME */
-    if(A2M_FRM_GIFTOBMP && U_index(rfilename, ".gif") > 0) /* JMP 01-04-03 */
+    if(A2M_FRM_GIFTOBMP && U_index((U_ch *)rfilename, (U_ch *)".gif") > 0) /* JMP 01-04-03 */
         SCR_change_ext(filename, rfilename, "bmp");
-    else if(A2M_FRM_GIFTOPNG && U_index(rfilename, ".gif") > 0) /* JMP 23-08-2015 */
+    else if(A2M_FRM_GIFTOPNG && U_index((U_ch *)rfilename, (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
         SCR_change_ext(filename, rfilename, "png");
     else
         strcpy(filename, rfilename);
 
-    if(U_index(filename, ".gif") > 0 || U_index(filename, ".GIF") > 0) isgif = 1;
-    if(U_index(filename, ".pdf") > 0 || U_index(filename, ".PDF") > 0) ispdf = 1;
+    if(U_index((U_ch *)filename, (U_ch *)".gif") > 0 || U_index((U_ch *)filename, (U_ch *)".GIF") > 0) isgif = 1;
+    if(U_index((U_ch *)filename, (U_ch *)".pdf") > 0 || U_index((U_ch *)filename, (U_ch *)".PDF") > 0) ispdf = 1;
     fprintf(A2M_fdfrm, " <Frame\n  <ID %d>\n", A2M_FRAMEID);
     if(A2M_FRM_PENWIDTH > 0.0) fprintf(A2M_fdfrm, "  <Pen 15>  <PenWidth %lf pt>\n", A2M_FRM_PENWIDTH); /* JMP 18-02-99 */
     fprintf(A2M_fdfrm, "  <Fill 15>\n  <Separation 0>\n"); /* JMP 18-02-99 */
@@ -689,7 +686,7 @@ int A2mFrPrintTbl(A2MTBL * at)
     if(at->at_title && A2M_FRM_TTITLE) {
         fprintf(A2M_fdtbl, " <TblTitle\n");
         fprintf(A2M_fdtbl, "    <TblTitleContent\n");
-        A2mFrPrintPar(at->at_title, 1, 0, 0, 0, -1, "Table Continuation");
+        A2mFrPrintPar(at->at_title, 1, 0, 0, 0, -1, (U_ch *)"Table Continuation");
         fprintf(A2M_fdtbl, "    > # end of TblTitleContent\n");
         fprintf(A2M_fdtbl, "   > # end of TblTitle\n");
     }
@@ -1240,19 +1237,19 @@ int A2mFrmReadIni(char * filename)
     char    buf[256];
 
     A2mReadA2mIni(filename);
-    IniReadNumParm(filename, "MAKER", "FONTSIZE",       &A2M_FONTSIZE);
-    IniReadNumParm(filename, "MAKER", "FONTINCR",       &A2M_FONTINCR);
-    IniReadNumParm(filename, "MAKER", "TABLEFONTSIZE",  &A2M_TFONTSIZE);
-    IniReadNumParm(filename, "MAKER", "TABLECOLOR",     &A2M_FRM_TCOLOR);
-    IniReadNumParm(filename, "MAKER", "TABLECOL1",      &A2M_FRM_TCOL1);
-    IniReadNumParm(filename, "MAKER", "TABLECOLN",      &A2M_FRM_TCOLN);
-    IniReadNumParm(filename, "MAKER", "TABLESPLIT",     &A2M_FRM_TSPLIT);
-    IniReadNumParm(filename, "MAKER", "TABLEWIDTH",     &A2M_FRM_TWIDTH);
-    IniReadNumParm(filename, "MAKER", "TABLEBORDER",    &A2M_FRM_TBORDER);
-    IniReadNumParm(filename, "MAKER", "TABLEHLINES",    &A2M_FRM_HLINES);
-    IniReadNumParm(filename, "MAKER", "TABLEVLINES",    &A2M_FRM_VLINES);
-    IniReadNumParm(filename, "MAKER", "IMAGEREF",       &A2M_FRM_REF);
-    if(IniReadTxtParm(filename, "MAKER", "FONTFAMILY", buf, 255) == 0)
+    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLECOLOR",     &A2M_FRM_TCOLOR);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLECOL1",      &A2M_FRM_TCOL1);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLECOLN",      &A2M_FRM_TCOLN);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLESPLIT",     &A2M_FRM_TSPLIT);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLEWIDTH",     &A2M_FRM_TWIDTH);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLEBORDER",    &A2M_FRM_TBORDER);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLEHLINES",    &A2M_FRM_HLINES);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLEVLINES",    &A2M_FRM_VLINES);
+    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"IMAGEREF",       &A2M_FRM_REF);
+    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"FONTFAMILY", (U_ch *)buf, 255) == 0)
         A2M_FONTFAMILY = buf[0];
 
     return(0);
