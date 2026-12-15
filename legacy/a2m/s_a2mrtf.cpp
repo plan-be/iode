@@ -150,7 +150,7 @@ d'aide de Microsot : hcw.exe. Le processus se déroule comme suit :
 int A2mToRtf(const std::string& a2mfile, const std::string& outfile, int wh)
 {
     std::unique_ptr<A2MFILE> af;
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
     int     rc;
 
     A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
@@ -169,7 +169,7 @@ int A2mToRtf(const std::string& a2mfile, const std::string& outfile, int wh)
     while(1) {
 	ao = af->read_obj();
 	if(ao == 0) break;
-	A2mRtfPrintObj(ao);
+	A2mRtfPrintObj(ao.release());
 	}
 
     A2mFreeTopics();  /* JMP 24-05-99 */

@@ -173,7 +173,7 @@ Ces variables sont définies dans la section [MAKER] du fichier .ini.
 int A2mToMif(const std::string& a2mfile, const std::string& outfile)
 {
     std::unique_ptr<A2MFILE> af;
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
 
     af = std::make_unique<A2MFILE>(a2mfile, 0);
     if(!af->is_open()) return(-1);
@@ -186,7 +186,7 @@ int A2mToMif(const std::string& a2mfile, const std::string& outfile)
     while(1) {
         ao = af->read_obj();
         if(ao == 0) break;
-        A2mFrPrintObj(ao);
+        A2mFrPrintObj(ao.release());
     }
 
     A2mFrEnd(outfile, *af->af_pprs);

@@ -139,7 +139,7 @@ int A2mToHtml(const std::string& a2mfile, const std::string& outfile, int wh)
 int A2mToHtmlStrip(const std::string& a2mfile, const std::string& outfile, int strp, int wh)
 {
     std::unique_ptr<A2MFILE> af;
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
     int     ostrp = A2M_HTML_STRIP;
 
     A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
@@ -160,7 +160,7 @@ int A2mToHtmlStrip(const std::string& a2mfile, const std::string& outfile, int s
     while(1) {
         ao = af->read_obj();
         if(ao == 0) break;
-        A2mHtmlPrintObj(ao, 1);
+        A2mHtmlPrintObj(ao.release(), 1);
     }
 
     A2mHtmlEnd();

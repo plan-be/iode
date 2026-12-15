@@ -181,7 +181,7 @@ Ces variables sont définies dans la section [GDI] du fichier .ini.
 int A2mToGdiPrinter(HWND hWndOwner, int Dlg, U_ch* JobTitle, U_ch* a2mfile)
 {
     std::unique_ptr<A2MFILE> af;
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
 
     af = std::make_unique<A2MFILE>((char *)a2mfile, 0);
     if(!af->is_open()) return(-1);
@@ -195,7 +195,7 @@ int A2mToGdiPrinter(HWND hWndOwner, int Dlg, U_ch* JobTitle, U_ch* a2mfile)
     while(1) {
 	ao = af->read_obj();
 	if(ao == 0) break;
-	A2mGdiPrintObj(ao);
+	A2mGdiPrintObj(ao.release());
 	}
 
     A2mGdiPrintObj((A2MOBJ *)0);

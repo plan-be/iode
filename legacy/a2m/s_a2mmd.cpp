@@ -108,7 +108,7 @@ Ces variables sont définies dans la section [HTML] du fichier .ini.
 int A2mToMD(const std::string& a2mfile, const std::string& outfile)
 {
     std::unique_ptr<A2MFILE> af;
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
 
     A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
     af = std::make_unique<A2MFILE>(a2mfile, 0);
@@ -126,7 +126,7 @@ int A2mToMD(const std::string& a2mfile, const std::string& outfile)
     while(1) {
         ao = af->read_obj();
         if(ao == 0) break;
-        A2mMDPrintObj(ao, 1);
+        A2mMDPrintObj(ao.release(), 1);
     }
 
     A2mMDEnd(outfile);
