@@ -1,0 +1,11 @@
+scr4_only: the functions of this folder (scr4/gzip) are only used inside the scr4/ folder
+(and by the legacy A2M engine api/legacy/a2m/, formerly scr4/a2m/).
+
+Checked on 2026-12-15: no function defined in scr4/gzip/*.c is used in api/ (except
+api/legacy/a2m/), tests/, pyiode/ or gui/. The zlib functions compress2() and uncompress()
+used by compress_buffer() and uncompress_buffer() (api/utils/utils.h) are compiled from the
+copy of zlib 1.1.2 in api/legacy/zlib (target iode_c_api), not from this folder.
+
+Do not call them from api/, tests/, pyiode/ or gui/: use the C++ replacement documented
+in the section "scr4/gzip/" of .claude/skills/scr4-to-cpp/SKILL.md.
+If a new call is really needed, remove this file and update that section.

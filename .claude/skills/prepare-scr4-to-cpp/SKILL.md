@@ -52,6 +52,9 @@ preserve the behaviour, CP850 encoding, CRLF line endings).
    engine of the A2M language (formerly `scr4/a2m/`) is not migrated and is allowed to call scr4
    (see the general rule 8 of `scr4-to-cpp`); list them in the final report, not in the table. Ignore the matches in comments and in strings, and the
    names that only appear in a comment such as `// same as SCR_xxx()`.
+   `api/legacy/zlib/` is a copy of the zlib files of `scr4/gzip` compiled in `iode_c_api`: its
+   functions (`compress2`, `uncompress`, `deflate`...) are defined there too, so a match in
+   `api/` for one of them is not a use of `scr4/gzip`.
 3. **Keep only the symbols that are used.** For each one, note the number of uses and the
    files (e.g. `SCR_strip`: 23 uses in 9 files of `api/`).
 4. **Show the list to the user** (a table: symbol, kind (function / macro / variable),
@@ -75,7 +78,17 @@ For each symbol of the list:
 3. **When in doubt, check it**: write a temporary gtest that calls the scr4 function and the
    C++ code on many inputs (edge cases included) and compares the results. Remove it
    afterwards (do not commit it).
-4. **Document it in [scr4-to-cpp](../scr4-to-cpp/SKILL.md)**, in the section of the sub-folder
+   To call a scr4 function from the test, declare it `extern "C"` with its exact prototype, or
+   reuse the declaration of `api/iode_scr4.h` when it already exists (e.g. `SCR_free` is declared
+   there returning `int`: a second declaration returning `void` does not compile).
+4. **Read the callers too**: how they use the result and the return code. scr4 functions often
+   report errors through a return code the callers ignore (e.g. `GzipDecodeStr()` freed its
+   output buffer on error without setting it to `NULL`, and `KDB::load_binary()` freed it again:
+   a double free). Write such bugs in the section of the sub-folder, with the fix to apply when
+   the calls are replaced. Also look for the tests of the callers' feature, not only of the scr4
+   name (e.g. compressed files are tested through `B_WsSaveCmp()` in `test_c_api.cpp`, which
+   never names `GzipEncodeStr`), and say which paths of the callers have no test.
+5. **Document it in [scr4-to-cpp](../scr4-to-cpp/SKILL.md)**, in the section of the sub-folder
    (`## \`scr4/<sub>/\`: ...`), in the right sub-section (memory, strings, tables, search,
    trimming, replacement, case, files, numbers, dates...). Create the section or the
    sub-section if it does not exist, in the order of the file. One row per function (or group
@@ -104,6 +117,16 @@ repeated in many callers, or the behaviour is specific: CP850, fixed widths, scr
      platform code, as in `current_date_to_long()`);
    - a Doxygen comment: what it does, "Same behaviour as the scr4 function SCR_xxx()", the
      rules, an example, `@param`, `@return`, `@throw`, and the differences with scr4.
+
+   When the scr4 function is a thin wrapper around a **third-party library copied into the
+   sub-folder** (e.g. `GzipEncodeStr()` around the zlib of `scr4/gzip`), the helper calls the
+   library functions directly. Declare them `extern "C"` in utils.h with their exact types
+   (`extern "C" int compress2(unsigned char*, unsigned long*, const unsigned char*, unsigned
+   long, int);`) rather than including the library header: utils.h is included almost
+   everywhere, and old C headers define short macros and types (`Byte`, `uInt`, `OF`, `FAR`,
+   `local`...). Check first that the header does not reach any C++ file (otherwise the two
+   declarations must have the same linkage). The scr4 folder stays used through the library:
+   see [Step 4](#step-4-mark-the-folder-scr4_only) to free it.
 2. **Add a unit test** `TEST_F(UtilsTest, <functionName>)` in
    `tests/test_c_api/test_utils.cpp`. Its expected values come from the scr4 function: compare
    both on many inputs with a temporary test first (as in step 2), then keep the expected
@@ -132,6 +155,26 @@ This can be true from step 1 on, or only once the user has removed the last call
    added, comments excluded).
    Functions declared in the headers of the sub-folder but defined in another sub-folder do
    not count: they belong to the folder that defines them.
+
+   **A third-party library copied into the sub-folder** (e.g. zlib in `scr4/gzip`) still used by
+   a helper: the whole `scr4/` folder will be moved to `archives/` one day, so the library must
+   live outside it. With the user's agreement (it is a build change), copy **only the files the
+   used functions need** (follow the `#include`s and the functions they call) into a new folder
+   `api/legacy/<name>/`, compiled in the target `iode_c_api` like `api/legacy/a2m/`: a
+   `CMakeLists.txt` with `target_sources(iode_c_api PRIVATE ...)`, `SKIP_PRECOMPILE_HEADERS ON`
+   and the scr4 compile options, and an `add_subdirectory(<name>)` in `api/legacy/CMakeLists.txt`.
+   Keep the file names and the code; only remove the includes of the scr4 headers when the
+   library does not use them (`api/legacy/zlib/s_gzconf.h` no longer includes `scr4.h`). Keep the
+   copyright notices of the library.
+   The same symbols are then defined in `iode_c_api` and in `iode_scr4`. This is safe only if
+   nothing outside the sub-folder still uses it: the linker then takes the symbols from
+   `iode_c_api` and never pulls the objects of the sub-folder from the static library
+   `iode_scr4`. **Check it with a build**: comment out `add_subdirectory(<sub>)` in
+   `scr4/CMakeLists.txt`, reconfigure (`cmake --preset windows-debug`), build
+   `test_debug_c_api` and run the tests of the helpers, then **restore `scr4/CMakeLists.txt`**
+   and reconfigure again. If it does not link, the sub-folder is still used: do not mark it.
+   Reconfiguring regenerates some tracked files (e.g. `doc/iode_skill/iode/examples/*.md`):
+   restore them with `git checkout -- <file>` if they changed, and do not commit them.
 2. **Create the file `scr4/<sub>/scr4_only`** (CRLF line endings, like the other files of
    `scr4/`), with this text (date of the check):
    ```
@@ -145,11 +188,15 @@ This can be true from step 1 on, or only once the user has removed the last call
    in the section "scr4/<sub>/" of .claude/skills/scr4-to-cpp/SKILL.md.
    If a new call is really needed, remove this file and update that section.
    ```
-   No build file lists it: it changes nothing in the build.
+   No build file lists it: it changes nothing in the build. When the functions of a library
+   were copied to `api/legacy/<name>/`, add a sentence after the "Checked on" paragraph saying
+   that they are compiled from that copy (see `scr4/gzip/scr4_only`).
 3. **Update [scr4-to-cpp](../scr4-to-cpp/SKILL.md)**: in the section of the sub-folder, say
    that no function of it is used outside `scr4/` (and `api/legacy/a2m/`) and that the folder is marked by
    `scr4/<sub>/scr4_only`; add the sub-folder to the list *Marked folders* of the general
-   rule 8.
+   rule 8. If a library was copied to `api/legacy/<name>/`, list the copied files, the change
+   made to them and the files not copied, and update the `api/` table of the main `CLAUDE.md`
+   (row `legacy/...`).
 
 If a function of the sub-folder is still used outside `scr4/`, do not create the marker: list
 the remaining calls in the final report.
@@ -166,4 +213,5 @@ Give the user:
 - whether the folder was marked `scr4_only` (step 4), or the calls that still prevent it.
 
 Commit only when the user asks. Commit message: `C++ API: (new_function, ...)` for the helpers
-of `utils.h` and their tests, `DOC: (skill scr4-to-cpp)` for the documentation (see CLAUDE.md).
+of `utils.h` and their tests, `CMAKE:` for a new folder `api/legacy/<name>/`, `C API: (scr4/<sub>)`
+for the marker file, `DOC: (skill scr4-to-cpp)` for the documentation (see CLAUDE.md).

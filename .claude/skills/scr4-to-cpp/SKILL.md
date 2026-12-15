@@ -47,7 +47,7 @@ migrated.
    [its section](#apilegacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv)), which
    is legacy C code still built on scr4 and is not migrated.
    **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
-   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`, `scr4/date/`, `scr4/base/`. If a new call is really unavoidable, ask the
+   section below. Marked folders: `scr4/wsys/`, `scr4/odbc/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`, `scr4/date/`, `scr4/base/`, `scr4/gzip/`. If a new call is really unavoidable, ask the
    user first, then remove the marker and update the section of that sub-folder.
 
 ## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
@@ -548,7 +548,10 @@ functions `GzipCreate`, `GzipOpen`, `GzipRead`, `GzipWrite`...). The last calls,
 and read (`KDB::load_binary()`) the compressed IODE binary files (`KDB::save(filename,
 compress=true)`, `K_LZH = 2`), were replaced by `compress_buffer()` and `uncompress_buffer()`
 (2026-12-15, see below). No other function, macro or type of `scr4/gzip` is used in `api/`,
-`tests/`, `pyiode/` or `gui/`; `api/legacy/a2m/` uses none of them. (`compress` in
+`tests/`, `pyiode/` or `gui/`; `api/legacy/a2m/` uses none of them. The zlib functions needed
+by these helpers are compiled from a copy of zlib in `api/legacy/zlib` (see below), so **no
+function defined in `scr4/gzip/*.c` is used outside `scr4/` any more**: the folder is marked by
+the file `scr4/gzip/scr4_only` (see the general rule 8). (`compress` in
 `api/` and `pyiode/` is the parameter of `KDB::save()`, not the zlib function.)
 
 | scr4 | C++ replacement | Notes |
@@ -556,11 +559,24 @@ compress=true)`, `K_LZH = 2`), were replaced by `compress_buffer()` and `uncompr
 | `GzipEncodeStr(in, inlen, &out, &outlen)` | `compress_buffer(data, len)` (utils.h), returns a `std::vector<unsigned char>` | Output = `inlen` stored on **`sizeof(long)` bytes** (4 on Windows, 8 on 64-bit Linux), followed by the zlib stream of `compress2(..., SCR_GZIP_LEVEL)` (`SCR_GZIP_LEVEL` = 8, `scr4/base/s_vars.c`, never modified: default value of the argument `level`). scr4 allocates the buffer with `SCR_malloc` (free it with `SCR_free`), of size `14 + inlen * 1.1`. On error scr4 returns the zlib code, `out` = `NULL`, `outlen` = 0; `compress_buffer()` **throws** `std::runtime_error` (and `std::invalid_argument` for a null buffer with `len > 0`, or `len > LONG_MAX`). Same bytes as `GzipEncodeStr` (tested in `UtilsTest.compressBuffer`). |
 | `GzipDecodeStr(in, inlen, &out, &outlen)` | `uncompress_buffer(data, len)` (utils.h), returns a `std::vector<unsigned char>` | Reads the original length in the first `sizeof(long)` bytes, allocates `out` with `SCR_malloc`, and uncompresses the rest (`inlen - sizeof(long)` bytes); the result length is the number of bytes actually uncompressed. On error scr4 returns the zlib code, frees `out` but **does not set it to `NULL`**, `outlen` = 0. `uncompress_buffer()` **throws** `std::runtime_error` on a zlib error (corrupted or truncated stream, length in the header too small), and `std::invalid_argument` if the buffer is shorter than the header or if the length in the header is negative (scr4 read out of the buffer or asked for a huge allocation). Same results as `GzipDecodeStr` (tested in `UtilsTest.compressBuffer`). |
 
-`compress_buffer()` and `uncompress_buffer()` call the zlib of `scr4/gzip` directly: utils.h
-declares `compress2()` and `uncompress()` as `extern "C"` (`s_gzlib.h` is not included by any
-C++ file: it defines many macros, `Byte`, `uInt`, `OF`, `FAR`...). They were compared with
-`GzipEncodeStr` / `GzipDecodeStr` on 2026-12-15 on 404 buffers (empty, `"A"`, text, binary data
-with `'\0'`, random bytes, up to ~200 KB): same compressed bytes, same uncompressed data.
+`compress_buffer()` and `uncompress_buffer()` call the zlib functions `compress2()` and
+`uncompress()` directly: utils.h declares them as `extern "C"` (the zlib header `s_gzlib.h` is
+not included by any C++ file: it defines many macros, `Byte`, `uInt`, `OF`, `FAR`...). They were
+compared with `GzipEncodeStr` / `GzipDecodeStr` on 2026-12-15 on 404 buffers (empty, `"A"`,
+text, binary data with `'\0'`, random bytes, up to ~200 KB): same compressed bytes, same
+uncompressed data.
+
+These 2 functions are compiled from **`api/legacy/zlib/`**, a copy of the files of `scr4/gzip`
+they need (zlib 1.1.2: `s_gzlib.h`, `s_gzconf.h`, `s_gzutil.*`, `s_gzcmpr.c`, `s_gzucmp.c`,
+`s_gzadlr.c`, the deflate files `s_gzdefl.*`, `s_gztree.*` and the inflate files `s_gzin*`), built
+in the target `iode_c_api` like `api/legacy/a2m/` (no precompiled header, same compile options as
+`scr4/`, see `api/legacy/zlib/CMakeLists.txt`). The file names are the scr4 ones; the only change
+is that `s_gzconf.h` no longer includes `scr4.h` / `scr4w.h` (zlib uses nothing of scr4). Not
+copied: `s_gzip.c` (the scr4 wrappers `Gzip*`), `s_gzio.c` (the `gz*` file functions) and
+`s_gzcrc.c` (`crc32()`, only used by `s_gzio.c`). Since nothing of `api/` uses `scr4/gzip` any
+more, the linker takes these symbols from `iode_c_api` and never pulls the objects of
+`scr4/gzip` from `iode_scr4`: no duplicate symbols (checked by building `test_debug_c_api` with
+`scr4/gzip` removed from `scr4/CMakeLists.txt`: it links and the compression tests pass).
 
 The format must not change: the existing IODE files contain it. The header size follows
 `sizeof(long)`, like the lengths `OSIZE` (`typedef long OSIZE`, `api/constants.h`) of the same
@@ -591,8 +607,8 @@ Saving and reloading whole compressed files is tested by `LegacyAPITest.Tests_B_
 `test_workspace_save_compressed` (`pyiode/iode/tests/test_iode.py`).
 
 zlib 1.1.2 has known security issues in its decompressor (e.g. the double free CVE-2002-0059,
-fixed in 1.1.4): reading an untrusted compressed IODE file goes through this old code. Replacing
-it with a current zlib (system library, vcpkg/conda, or CMake `FetchContent`) is a build change:
+fixed in 1.1.4): reading an untrusted compressed IODE file goes through this old code (now in
+`api/legacy/zlib`). Replacing it with a current zlib (system library, vcpkg/conda, or CMake `FetchContent`) is a build change:
 ask the user first. A newer zlib reads the same streams, but may write **different compressed
 bytes** (same uncompressed data): tests must not compare compressed files byte by byte.
 
