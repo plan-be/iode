@@ -1299,109 +1299,109 @@ A2MOBJ *A2MFILE::read_cmd()
 }
 
 /*NH*/
-int A2MFILE::read_cmd_no_obj(char str[51])
+int A2MFILE::read_cmd_no_obj(const std::string& str)
 {
     /* Lignes ..... ===> comment */ /* JMP 21-05-99 */
-    if(str[0] == 0) {               /* JMP 21-05-99 */
+    if(str.empty()) {               /* JMP 21-05-99 */
         CppSkipToEol(af_cpp.get());   /* JMP 21-05-99 */
         return(1);                  /* JMP 21-05-99 */
     }
 
-    if(strcmp(str, "cmd") == 0)         {
+    if(str == "cmd")         {
         def_ch(&A2M_CMDCH);
         CPP_DIRCH = A2M_CMDCH;
         return(1);
     }
-    else if(strcmp(str, "esc")    == 0) {
+    else if(str == "esc") {
         def_ch(&A2M_ESCCH);
         return(1);
     }
-    else if(strcmp(str, "def")    == 0) {
+    else if(str == "def") {
         def_ch(&A2M_DEFCH);    /* JMP 08-05-97 */
         CPP_DEFCH = A2M_DEFCH;
         return(1);
     }
-    else if(strcmp(str, "sep")    == 0) {
+    else if(str == "sep") {
         def_ch(&A2M_SEPCH);
         return(1);
     }
-    else if(strcmp(str, "ignore") == 0) {
+    else if(str == "ignore") {
         A2M_IGNORECHARS = read_var();
         return(1);
     }
-    else if(strcmp(str, "par")    == 0) {
+    else if(str == "par") {
         strcpy((char *)A2M_CURTAG, def_par().c_str());
         return(1);
     }
-    else if(strcmp(str, "font")   == 0) {
+    else if(str == "font") {
         A2M_CURCTAG = def_par();
         return(1);
     }
-    else if(strcmp(str, "par1")   == 0) {
+    else if(str == "par1") {
         A2M_CURTAG1 = def_par();
         return(1);
     }
-    else if(strcmp(str, "lf_on")  == 0) {
+    else if(str == "lf_on") {
         A2M_LFON = 1;
         return(1);
     }
-    else if(strcmp(str, "lf_off") == 0) {
+    else if(str == "lf_off") {
         A2M_LFON = 0;
         return(1);
     }
-    else if(strcmp(str, "bl_on")  == 0) {
+    else if(str == "bl_on") {
         A2M_BLON = 1;
         return(1);
     }
-    else if(strcmp(str, "bl_off") == 0) {
+    else if(str == "bl_off") {
         A2M_BLON = 0;
         return(1);
     }
-    else if(strcmp(str, "pghead") == 0) {
+    else if(str == "pghead") {
         A2mSetVar(A2M_PGHEAD, read_var());
         return(1);
     }
-    else if(strcmp(str, "pgfoot") == 0) {
+    else if(str == "pgfoot") {
         A2mSetVar(A2M_PGFOOT, read_var());
         return(1);
     }
-    else if(strcmp(str, "tshading") == 0) {
+    else if(str == "tshading") {
         read_tshading();
         return(1);
     }
-    else if(strcmp(str, "tbreak") == 0) {
+    else if(str == "tbreak") {
         A2M_TBREAK = read_int();
         return(1);
     }
-    else if(strcmp(str, "tpage") == 0)  {
+    else if(str == "tpage")  {
         A2M_TPAGE = read_int();
         return(1);
     }
-    else if(strcmp(str, "twidth") == 0) {
+    else if(str == "twidth") {
         A2mReadTblWidths(this);
         return(1);
     }
-    else if(strcmp(str, "gpage") == 0)  {
+    else if(str == "gpage")  {
         A2M_GPAGE = read_int();
         return(1);
     }
-    else if(strcmp(str, "pardef") == 0)  {
+    else if(str == "pardef")  {
         read_par_def();
         return(1);
     }
-    else if(strcmp(str, "topiclink") == 0)  {
+    else if(str == "topiclink")  {
         read_topic_link((A2MTOP *)0);
         return(1);
     }
-    else if(strcmp(str, "topicslink") == 0) {
+    else if(str == "topicslink") {
         read_topics_link();
         return(1);
     }
-    else if(strcmp(str, "bminidoc")    == 0) {
+    else if(str == "bminidoc") {
         read_anchor(0);
         return(1);
     }
-    else if(strcmp(str, "imgpath")    == 0) {
+    else if(str == "imgpath") {
         A2M_IMGPATH = read_var();    /* JMP 24-09-10 */
         return(1);
     }
@@ -1755,13 +1755,12 @@ lecture du fichier a2m ouvert.
 &SA A2mPrintError(), A2mToGdi(), A2mToHtml(), A2mToRtf(), A2mToMif()
 ======================================================================== */
 
-U_ch *A2MFILE::error_msg()
+std::string A2MFILE::error_msg() const
 {
-    static char msg[128];
+    CPPFILE *cpp = af_cpp.get();
 
-    sprintf(msg, "%s[%d;%d]", af_cpp.get()->filename, af_cpp.get()->cline + 1, /* JMP 11-09-99 */
-            af_cpp.get()->ccol + 1); /* JMP 11-09-99 */
-    return((U_ch *)msg);
+    return std::string((char *)cpp->filename) + "[" + std::to_string(cpp->cline + 1) + ";"
+           + std::to_string(cpp->ccol + 1) + "]";  /* JMP 11-09-99 */
 }
 
 /*NH*/

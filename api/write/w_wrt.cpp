@@ -505,7 +505,7 @@ int W_printfEx(int dup, int ch1, int ch2, char* fmt, va_list args)
        SCR_replace((unsigned char*) buf, (unsigned char*) str1, (unsigned char*) str2);
     }   
     
-    W_af->mem_record((unsigned char*) buf);
+    W_af->mem_record(buf);
 
 fin:
     return rc;
@@ -676,7 +676,7 @@ int W_record(char *str)
         return -1;
 
     W_cont = 1;
-    W_af->mem_record((unsigned char*) str);
+    W_af->mem_record(str);
     return 0;
 }
 

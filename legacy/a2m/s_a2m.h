@@ -629,7 +629,7 @@ struct A2MFILE
     int skip_brackets();
     A2MOBJ *read_graph();
     A2MOBJ *read_cmd();
-    int read_cmd_no_obj(char str[]);
+    int read_cmd_no_obj(const std::string& str);
     int read_tshading();
     A2MOBJ *read_obj();
     int read_par_string(std::string& str);
@@ -639,14 +639,14 @@ struct A2MFILE
     int read_par_alias(A2MPPR& pp);
     int read_par_def();
     int read_anchor(int save);
-    U_ch *error_msg();
+    std::string error_msg() const;
     int create_par_catalog();
     int print_error(const std::string& msg);
 
     // memory stream (s_a2mmem.cpp)
     int mem_begin(int dest, const std::string& outfile, int ask);
     int mem_end();
-    int mem_record(U_ch *str);
+    int mem_record(const std::string& str);
     int mem_record_file(const std::string& filename);
     int mem_flush();
 };

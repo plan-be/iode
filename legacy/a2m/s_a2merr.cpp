@@ -37,7 +37,7 @@ message passé comme argument.
 
 int A2MFILE::print_error(const std::string& msg)
 {
-    printf("%s: %s\n", error_msg(), msg.c_str());
+    printf("%s: %s\n", error_msg().c_str(), msg.c_str());
     return(0);
 }
 
