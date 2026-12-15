@@ -523,7 +523,7 @@ char *A2mMDFNote(char* ref)
     char    *txt, buf[80];
 
     A2mAddFNote(ref);
-    sprintf(buf, "[^%d] ", A2M_NB_FNOTES);
+    sprintf(buf, "[^%d] ", (int)A2M_FNOTES.size());
     txt = (char *)SCR_stracpy((U_ch *)buf);
     return(txt);
 }
@@ -533,11 +533,11 @@ int A2mMDPrintFNotes(void)
 {
     int     i;
 
-    if(A2M_NB_FNOTES == 0) return(0);
+    if(A2M_FNOTES.empty()) return(0);
     
     fprintf(A2M_fdmd, "\n\n");
-    for(i = 0 ; i < A2M_NB_FNOTES ; i++) {
-        fprintf(A2M_fdmd, "[^%d]: %s\n", i + 1, A2M_FNOTES[i]);
+    for(i = 0 ; i < (int)A2M_FNOTES.size() ; i++) {
+        fprintf(A2M_fdmd, "[^%d]: %s\n", i + 1, A2M_FNOTES[i].c_str());
     }
 
     return(0);
@@ -798,7 +798,7 @@ int A2mMDPrintTbl(A2MTBL* at)
     }
 
     // BODY
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
         // <TD> or <TH> ? + Classe par défaut en fonction thead ou pas
         
         // Ligne dans le tableau 
@@ -806,7 +806,7 @@ int A2mMDPrintTbl(A2MTBL* at)
 
         // Boucle sur les cells
         for(j = 0 ; j < at->at_nc ; j++) {
-            tc = at->at_tls[i].atl_tcs + j;
+            tc = &at->at_tls[i].atl_tcs[j];
             fprintf(A2M_fdmd, "|");
             A2mMDPrintPar(tc->atc_par, 1, j);
         }
@@ -815,7 +815,7 @@ int A2mMDPrintTbl(A2MTBL* at)
         // Si premiçre ligne => |----|
         if(firstline == 1) {
             for(j = 0 ; j < at->at_nc ; j++) {
-                tc = at->at_tls[i].atl_tcs + j;
+                tc = &at->at_tls[i].atl_tcs[j];
                 switch(tc->atc_center) {
                 case 1:
                     fprintf(A2M_fdmd, "|:----:");
@@ -852,8 +852,8 @@ int A2mMDAnchor(char* ref)
 
     aa_nb = A2mFindAnchor(ref);
     if(aa_nb < 0) return(-1);
-    for(i = 0 ; i < A2M_ANCHORS[aa_nb]->aa_nb_aos ; i++)
-        A2mMDPrintObj(A2M_ANCHORS[aa_nb]->aa_aos[i], 0);
+    for(i = 0 ; i < (int)A2M_ANCHORS[aa_nb].aa_aos.size() ; i++)
+        A2mMDPrintObj(A2M_ANCHORS[aa_nb].aa_aos[i], 0);
 
     return(0);
 }

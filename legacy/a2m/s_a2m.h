@@ -11,6 +11,7 @@
 #include <math.h>
 
 #include <string>
+#include <vector>
 #include <algorithm>
 
 /******** DEFINES **************/
@@ -103,19 +104,19 @@ struct A2MFNT {
  *  @brief Paragraph properties (one per paragraph tag in the catalog A2M_PPRS).
  */
 struct A2MPPR {
-    char    pp_tag[32];     /* Par tag */
-    A2MFNT  pp_fnt;
-    short   pp_just;        /* 0=left, 1=center, 2=right, 3=dec, 4=leftright */
-    short   pp_lmarg;       /* left margin */
-    short   pp_spaceb;      /* space before */
-    short   pp_spacea;      /* space after */
-    U_ch    pp_keepwn;      /* keep with next */
-    U_ch    pp_keepwp;      /* keep with prev */
-    U_ch    pp_number;      /* numbering level */
-    U_ch    pp_newpage;     /* start top of page */
-    U_ch    pp_bullet;      /* bulleted */
-    U_ch    pp_html;        /* HTML Header level */
-    U_ch    pp_nowrap;      /* HTML NOWRAP */
+    std::string pp_tag;         /* Par tag (max 31 chars) */
+    A2MFNT  pp_fnt = {};
+    short   pp_just = 0;        /* 0=left, 1=center, 2=right, 3=dec, 4=leftright */
+    short   pp_lmarg = 0;       /* left margin */
+    short   pp_spaceb = 0;      /* space before */
+    short   pp_spacea = 0;      /* space after */
+    U_ch    pp_keepwn = 0;      /* keep with next */
+    U_ch    pp_keepwp = 0;      /* keep with prev */
+    U_ch    pp_number = 0;      /* numbering level */
+    U_ch    pp_newpage = 0;     /* start top of page */
+    U_ch    pp_bullet = 0;      /* bulleted */
+    U_ch    pp_html = 0;        /* HTML Header level */
+    U_ch    pp_nowrap = 0;      /* HTML NOWRAP */
 
     int set_props(const std::string& tag);
 
@@ -175,20 +176,20 @@ struct A2MPAR {
  *  @brief Table cell.
  */
 struct A2MTC {
-    A2MPAR  *atc_par;
-    short   atc_ncells,
-            atc_center; /* L=0, C=1, R=2, D=3, J=4, <tag>=5 */
-    short   atc_w;
+    A2MPAR  *atc_par = 0;
+    short   atc_ncells = 0,
+            atc_center = 0; /* L=0, C=1, R=2, D=3, J=4, <tag>=5 */
+    short   atc_w = 0;
 };
 
 /**
  *  @brief Table line.
  */
 struct A2MTL {
-    A2MTC   *atl_tcs;
-    short   atl_type;
-    short   atl_hbf; /* 0=Header, 1=Boodi, 2=Fouter */
-    short   atl_h;
+    std::vector<A2MTC> atl_tcs;    /* cells (empty if atl_type != 0) */
+    short   atl_type = 0;
+    short   atl_hbf = 0; /* 0=Header, 1=Boodi, 2=Fouter */
+    short   atl_h = 0;
 };
 
 /**
@@ -198,11 +199,10 @@ struct A2MTBL {
     std::string at_tag;             /* Table tag, if defined (empty if not) */
     A2MPAR  *at_title = 0;          /* Title */
     A2MPAR  *at_footnote = 0;       /* Footnote */
-    A2MTL   *at_tls = 0;            /* Body lines */
-    short   at_nl = 0,
-            at_nc = 0;
-    double  *at_widths = 0;         /* User defined col widths (cm) */
-    short   *at_ws = 0;             /* Col widths  */
+    std::vector<A2MTL> at_tls;      /* Body lines */
+    short   at_nc = 0;
+    std::vector<double> at_widths;  /* User defined col widths (cm), empty if not defined */
+    std::vector<short> at_ws;       /* Col widths  */
     short   at_spaceb = 0;          /* Space before */
     short   at_spacea = 0;          /* Space after */
     short   at_h = 0;               /* Table height */
@@ -378,9 +378,8 @@ struct A2MPAGE {
 };
 
 struct A2MANCHOR {
-    U_ch    aa_name[20];
-    short   aa_nb_aos;
-    A2MOBJ  **aa_aos;
+    std::string aa_name;
+    std::vector<A2MOBJ*> aa_aos;
 };
 
 struct A2MGOTO {
@@ -563,8 +562,7 @@ inline int A2M_TSHADING_BRUSH[2] = {7, 5};
 inline int A2M_NUMBERS = 1;
 inline int A2M_LFON = 0;
 inline int A2M_BLON = 0;
-inline A2MTOP **A2M_TOPICS = 0;  /* JMP 17-05-99 */
-inline int A2M_NB_TOPICS = 0; /* JMP 17-05-99 */
+inline std::vector<A2MTOP*> A2M_TOPICS;  /* JMP 17-05-99 */
 inline int A2M_TOPS_CASE = 1; /* JMP 21-05-99 */
 inline int A2M_TOPS_AUTO = 1; /* JMP 21-05-99 */
 inline int A2M_TOPS_PARTIAL = 0; /* JMP 21-05-99 */
@@ -653,12 +651,9 @@ inline int A2M_CSV_QUOTE = '"';
 inline int A2M_CSV_NA = 1;
 
 /* Private */
-inline A2MPPR *A2M_PPRS = 0;
-inline int A2M_NB_PPRS = 0;
-inline A2MANCHOR **A2M_ANCHORS = 0;
-inline int A2M_NB_ANCHORS = 0;
-inline int A2M_NB_FNOTES = 0;
-inline char **A2M_FNOTES = 0;
+inline std::vector<A2MPPR> A2M_PPRS;     /* catalog of the paragraph tags */
+inline std::vector<A2MANCHOR> A2M_ANCHORS;
+inline std::vector<std::string> A2M_FNOTES;
 
 inline int A2M_TBLID = 0;
 inline int A2M_FRAMEID = 0;

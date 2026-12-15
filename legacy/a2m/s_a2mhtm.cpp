@@ -1193,7 +1193,7 @@ int A2mHtmlPrintTbl(A2MTBL * at)
         fprintf(A2M_fdhtm, "&nbsp;</p></TH>\n </TR></THEAD>\n");
     }
 
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
         // <TD> or <TH> ? + Classe par défaut en fonction thead ou pas
         if(at->at_tls[i].atl_hbf == 1) {
             tdh = "TD";
@@ -1224,7 +1224,7 @@ int A2mHtmlPrintTbl(A2MTBL * at)
         // Ligne normale dans le tableau
         // Boucle sur les cells
         for(j = 0 ; j < at->at_nc ; j++) {
-            tc = at->at_tls[i].atl_tcs + j;
+            tc = &at->at_tls[i].atl_tcs[j];
 
             // <TD> or <TH>
             fprintf(A2M_fdhtm, "  <%s", tdh);
@@ -1367,8 +1367,8 @@ int A2mHtmlAnchor(char* ref)
 
     aa_nb = A2mFindAnchor(ref);
     if(aa_nb < 0) return(-1);
-    for(i = 0 ; i < A2M_ANCHORS[aa_nb]->aa_nb_aos ; i++)
-        A2mHtmlPrintObj(A2M_ANCHORS[aa_nb]->aa_aos[i], 0);
+    for(i = 0 ; i < (int)A2M_ANCHORS[aa_nb].aa_aos.size() ; i++)
+        A2mHtmlPrintObj(A2M_ANCHORS[aa_nb].aa_aos[i], 0);
 
     return(0);
 }
@@ -1377,7 +1377,7 @@ int A2mHtmlAnchor(char* ref)
 int A2mHtmlFNote(char* ref)
 {
     A2mAddFNote(ref);
-    fprintf(A2M_fdhtm, "<A HREF=\"#FNote%d\"><SUP><U>[%d]</U></SUP></A>", A2M_NB_FNOTES, A2M_NB_FNOTES);
+    fprintf(A2M_fdhtm, "<A HREF=\"#FNote%d\"><SUP><U>[%d]</U></SUP></A>", (int)A2M_FNOTES.size(), (int)A2M_FNOTES.size());
 
     return(0);
 }
@@ -1387,11 +1387,11 @@ int A2mHtmlPrintFNotes()
 {
     int     i;
 
-    if(A2M_NB_FNOTES == 0) return(0);
+    if(A2M_FNOTES.empty()) return(0);
     fprintf(A2M_fdhtm, "<HR SIZE=1 color=blue width=200 ALIGN=left>\n");
-    for(i = 0 ; i < A2M_NB_FNOTES ; i++) {
+    for(i = 0 ; i < (int)A2M_FNOTES.size() ; i++) {
         fprintf(A2M_fdhtm, "<TABLE BORDER=0>\n <TR>\n  <TD VALIGN=\"TOP\"><P><A NAME=\"FNOTE%d\"><SUP><U>[%d]</U></SUP></A></P></TD>\n\n  <TD>", i + 1, i + 1);
-        A2mHtmlAnchor(A2M_FNOTES[i]);
+        A2mHtmlAnchor((char *)A2M_FNOTES[i].c_str());
         fprintf(A2M_fdhtm, "\n  </TD>\n </TR>\n</TABLE>\n");
     }
 
