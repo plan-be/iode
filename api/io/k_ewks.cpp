@@ -57,7 +57,7 @@ char* ExportObjsWKS::write_object_name(char* name, char** code)
 {
     wks_string(name, WKS_COL, WKS_ROW);
     WKS_COL ++;
-    *code = (char*) SCR_stracpy((unsigned char*) name);
+    *code = copy_char_array(name);
     return(*code);
 }
 

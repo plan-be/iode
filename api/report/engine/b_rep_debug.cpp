@@ -12,13 +12,13 @@
  *      void RP_debug(const std::string& txt) : appends a message to the report debug file memdbg.txt.
  */
 
-#include <scr4.h>
+#include "api/utils/memory.h"
 #include "api/report/engine/engine.h"
 
 /**
- *  Sub-function of RP_debug() to create a summary message of the swap memory usage.
+ *  Sub-function of RP_debug() to create a summary message of the memory usage (see get_memory_status()).
  *
- *  Example: RP_mem("+++") => "+++NBA=12 NBB=3 ALLOC=1 FREE=0 USED=1"
+ *  Example: RP_mem("+++") => "+++ALLOC=25.3 MB, FREE=8123.4 MB, USED=40.2 MB"
  *
  *  @param [in] const std::string&  txt     prefix of the message
  *  @return     std::string                 txt followed by the memory usage summary
@@ -26,15 +26,7 @@
  */
 static std::string RP_mem(const std::string& txt)
 {
-    SWSTAT  st;
-    const long MB = 1024L * 1024L;
-
-    SW_status(&st);
-    return txt + "NBA=" + std::to_string(st.st_nballoc - st.st_nbfree)
-               + " NBB=" + std::to_string(st.st_nbblks)
-               + " ALLOC=" + std::to_string(st.st_convalloc / MB)
-               + " FREE=" + std::to_string((st.st_convafree + st.st_convfree) / MB)
-               + " USED=" + std::to_string((st.st_convalloc - st.st_convafree) / MB);
+    return txt + memory_status_to_string(get_memory_status());
 }
 
 /**

@@ -64,6 +64,8 @@ int ImportObjsBST::read_numerical_value(Tokenizer& tok, char* name, int* shift, 
     while(1) {
         if(dif_read_cell(tok, &str, NULL) < 0) return -1;
         SCR_strlcpy((unsigned char*) name, (unsigned char*) str, 79); /* JMP 13-02-2013 */
+        delete[] str;
+        str = NULL;
 
         if(dif_read_cell(tok, NULL, &value) < 0) return -1;
         nbper = (long)floor(value);
@@ -127,8 +129,8 @@ char* ImportCommentsBST::add_ftr(char* cmt, long rubr, int lang)
         dif_skip_to(*FYY, DIF_BOT);
 
         if(rubr == rub) break;
-        SW_nfree(fc);
-        SW_nfree(nc);
+        delete[] fc;
+        delete[] nc;
         fc = nc = NULL;
     }
 
@@ -145,12 +147,12 @@ char* ImportCommentsBST::add_ftr(char* cmt, long rubr, int lang)
     }
 
     if(ft) {
-        cmt = (char*) SW_nrealloc(cmt, (int)strlen(cmt), (int)strlen(cmt) + (int)strlen(ft) + 5); /* JMP 07-04-98 */
+        cmt = resize_char_array(cmt, strlen(cmt), strlen(cmt) + strlen(ft) + 5); /* JMP 07-04-98 */
         sprintf(cmt + strlen(cmt), " (%s) ", ft);
     }
 
-    SW_nfree(fc);
-    SW_nfree(nc);
+    delete[] fc;
+    delete[] nc;
 
     return(cmt);
 }
@@ -211,10 +213,10 @@ int ImportCommentsBST::sub_read_header(int lang)
                 cmt = NULL;
                 break;
             case 1 :
-                cmt = (char*) SCR_stracpy((unsigned char*) fc);
+                cmt = copy_char_array(fc);
                 break;
             case 2 :
-                cmt = (char*) SCR_stracpy((unsigned char*) nc);
+                cmt = copy_char_array(nc);
                 break;
         }
 
@@ -233,16 +235,17 @@ int ImportCommentsBST::sub_read_header(int lang)
                 error_msg += "'" + std::string(name) + "'\n" + std::string(e.what());
                 kwarning(error_msg.c_str());
 
-                SW_nfree(fc);
-                SW_nfree(nc);
-                SW_nfree(cmt);
+                delete[] fc;
+                delete[] nc;
+                delete[] cmt;
                 return -1;
             }
         }
 
-        SW_nfree(fc);
-        SW_nfree(nc);
-        SW_nfree(cmt);
+        delete[] fc;
+        delete[] nc;
+        delete[] cmt;
+        fc = nc = cmt = NULL;
     }
 
     RYY.reset();
@@ -301,7 +304,8 @@ int ImportCommentsBST::read_comment(char* name, char** cmt)
 
         if(dif_read_cell(*SYY, &str, NULL) < 0) return -1;
         strcpy(name, str);
-        SW_nfree(str);
+        delete[] str;
+        str = NULL;
         dif_skip_to(*SYY, DIF_BOT);
     }
     as1--;
@@ -344,7 +348,14 @@ int ImportCommentsBST::read_comment(char* name, char** cmt)
         }
     }
 
-    *cmt = (char*) SCR_mtov((unsigned char**) p_cmt, (int) ' ');
+    // p_cmt joined with ' ' up to the first NULL element (as SCR_mtov())
+    std::string joined;
+    for(i = 0; i < 10 && p_cmt[i]; i++)
+    {
+        if(i > 0) joined += ' ';
+        joined += p_cmt[i];
+    }
+    *cmt = copy_char_array(joined.data());
 
     for(i = 0; i < 10 && p_cmt[i]; i++) 
     {

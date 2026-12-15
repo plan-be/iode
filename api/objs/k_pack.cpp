@@ -22,7 +22,7 @@
  * bool K_opack(char** pack, char* a1, int* a2)     Reserved for future new objects
  * 
  * @note The "modern" terminology for pack and unpack is "serialize" and "deserialize".
- * @see scr4/s_swap.h (http://www.xon.be/scr4/libs1/libs1236.htm) for more details.
+ * @see api/objs/pack.cpp for the structure of a pack.
  */
 #include "api/pch.h"
 #include "api/lec/lec.h"

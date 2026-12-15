@@ -32,6 +32,7 @@ inline char EXP_NA[11];         // string to indicate a NaN value in CSV
 /*---------------- CLASSES ------------------ */
 
 // struct defining output File descriptor and methods for one type of data format to export
+// The strings returned in *code, *cmt and *vec are allocated with new char[] (freed with delete[])
 struct ExportToFile 
 {
     std::ofstream file_descriptor;                                                                  // Output file descriptor (output of fopen)
@@ -39,7 +40,7 @@ struct ExportToFile
     virtual int   write_header(const KDBVariablesPtr dbv_ptr, const KDBCommentsPtr dbc_ptr, char* outfile) { return 0; }                      // method that creates the output file and writes the header
     virtual char* write_object_name(char* name, char** code)                                       // method to create the output object name + the separator
     {
-        *code = (char*) SCR_stracpy((unsigned char*) name);
+        *code = copy_char_array(name);      // freed with delete[] by EXP_Ws()
         return *code;
     }
     virtual char* extract_comment(const KDBCommentsPtr dbc_ptr, char* name, char** cmt) { return 0; }                                // method to create the output object comment (if it exists in global_ws_cmt) + the separator for the output file

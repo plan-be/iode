@@ -31,6 +31,7 @@ int B_season(const std::string& arg)
     char    name[K_MAX_FILE + 1];
     double  *t_vec = NULL, *c_vec = NULL, *i_vec = NULL,
             eps, scale, season[12];
+    std::vector<double> v_t_vec, v_c_vec, v_i_vec;      // memory of t_vec, c_vec, i_vec
     int     file_type;
     std::shared_ptr<Sample> t_smpl = nullptr;
     KDBVariablesPtr to = nullptr;
@@ -70,9 +71,12 @@ int B_season(const std::string& arg)
     to = KDBVariables::Create(false);
     to->set_sample(*t_smpl);
     nb = t_smpl->nb_periods;
-    t_vec = (double *) SW_nalloc(nb * sizeof(double));
-    c_vec = (double *) SW_nalloc(nb * sizeof(double));
-    i_vec = (double *) SW_nalloc(nb * sizeof(double));
+    v_t_vec.resize(nb);
+    v_c_vec.resize(nb);
+    v_i_vec.resize(nb);
+    t_vec = v_t_vec.data();
+    c_vec = v_c_vec.data();
+    i_vec = v_i_vec.data();
     for(int i = 0; i < nb; i++) 
         c_vec[i] = i_vec[i] = IODE_NAN;
 
@@ -112,15 +116,14 @@ int B_season(const std::string& arg)
     rc = 0;
 
 done:
-    to->clear();
-    to.reset();
+    if(to)
+    {
+        to->clear();
+        to.reset();
+    }
 
     from->clear();
     from.reset();
-
-    SW_nfree(t_vec);
-    SW_nfree(c_vec);
-    SW_nfree(i_vec);
 
     if(rc < 0) 
         return -1;
@@ -179,12 +182,13 @@ int DS_vec(double* vec, double* c1, double* i1, double* season, int nb, int nbpe
     int     m, j, f,
             nbj = nb/nbper;
 
-    double   *ai = (double *) SW_nalloc(nb * sizeof(double)),
-                *bi = (double *) SW_nalloc(nb * sizeof(double)),
-                *ci = (double *) SW_nalloc((nb + 14) * sizeof(double)),
-                *m5 = (double *) SW_nalloc(nb * sizeof(double)),
-                *ma = (double *) SW_nalloc((nbj + 4) * sizeof(double)),
-                *ma7 = (double *) SW_nalloc((nbj + 6) * sizeof(double)),
+    std::vector<double> v_ai(nb), v_bi(nb), v_ci(nb + 14), v_m5(nb), v_ma(nbj + 4), v_ma7(nbj + 6);
+    double   *ai = v_ai.data(),
+                *bi = v_bi.data(),
+                *ci = v_ci.data(),
+                *m5 = v_m5.data(),
+                *ma = v_ma.data(),
+                *ma7 = v_ma7.data(),
                 s[12], d, di1;
 
     static double w5[5] = {1.0, 2.0, 3.0, 2.0, 1.0};
@@ -417,13 +421,6 @@ int DS_vec(double* vec, double* c1, double* i1, double* season, int nb, int nbpe
 
         c1[f] -= shift;
     }
-
-    SW_nfree(ai);
-    SW_nfree(bi);
-    SW_nfree(ci);
-    SW_nfree(m5);
-    SW_nfree(ma);
-    SW_nfree(ma7);
 
     return 0;
 }

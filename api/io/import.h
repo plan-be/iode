@@ -218,7 +218,7 @@ struct ImportCmtFromFile
     std::vector<TokenKeyword> imp_keys;                                                // keywords recognized by Tokenizer::lex()
     virtual ~ImportCmtFromFile() = default;
     virtual int read_header(char* file, int lang) { return 0; }           // method to open the input file and to read its header
-    virtual int read_comment(char* name, char** cmt) { return 0; }                           // method to read full comment
+    virtual int read_comment(char* name, char** cmt) { return 0; }                           // method to read full comment (*cmt allocated with new char[], freed with delete[])
     virtual int close(void) { return 0; }                                           // method to close the input file
 };
 

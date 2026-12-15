@@ -670,7 +670,7 @@ int B_WsAggrMean(const std::string& arg, int unused)
  *  
  *  @param [in] arg         See B_StatUnitRoot()
  *  @param [in] print       0 to not print, print otherwise
- *  @return     double*  result of E_UnitRoot()
+ *  @return     double*  result of E_UnitRoot() (to be freed with delete[])
  */
 double *B_StatUnitRoot_1(const std::string& arg, int print)
 {
@@ -723,7 +723,7 @@ int B_StatUnitRoot(const std::string& arg, int unused)
     df = B_StatUnitRoot_1(arg, 1);
     if(df) rc = 0;
 
-    SCR_free(df);
+    delete[] df;
     return rc;
 }
 

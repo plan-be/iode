@@ -72,7 +72,8 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
     int     i, nb, shift = 0, cmpt = 0, rc;
     char    iname[256];
     ONAME   oname;
-    double  *vector = NULL, value;
+    double  value;
+    std::vector<double> vector;
     std::string var_name;
     KDBVariablesPtr kdb = nullptr;
 
@@ -101,15 +102,16 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
 
     if(impdef->read_variable_implemented) 
     {
-        vector = (double *) SW_nalloc(nb * sizeof(double));
-        if(vector == NULL) goto err;
+        // nb == 0: error, as before (SW_nalloc(0) returned NULL)
+        if(nb <= 0) goto err;
+        vector.resize(nb);
 
         while(1) 
         {
             for(i = 0; i < nb; i++) 
                 vector[i] = IODE_NAN;
 
-            rc = impdef->read_variable(tok, iname, nb, vector);
+            rc = impdef->read_variable(tok, iname, nb, vector.data());
             if(rc < 0) 
                 break;
 
@@ -119,7 +121,7 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
             try
             {
                 var_name = std::string(oname);
-                Variable var(vector, vector + nb);
+                Variable var(vector.begin(), vector.end());
                 kdb->set(var_name, var);
                 cmpt++;
             }
@@ -159,7 +161,6 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
                 {
                     kdb->clear();
                     kdb.reset();
-                    SW_nfree(vector);
                     throw std::runtime_error("Unable to create '" + var_name + "':\n" + 
                           std::string(e.what()));
                 }
@@ -173,7 +174,6 @@ KDBVariablesPtr IMP_InterpretVar(const std::unique_ptr<ImportVarFromFile>& impde
     if(rc < 0) 
         goto err;
 
-    SW_nfree(vector);
     return kdb;
 
 err:
@@ -186,7 +186,6 @@ err:
     kerror(0, std::format("{} : incorrect filter ({} : offending entry)", tok.error(), tok.string_value()));
     // closes the file taken from the tokenizer (TXT format)
     impdef->close();
-    SW_nfree(vector);
     return kdb;
 }
 
@@ -228,7 +227,7 @@ KDBCommentsPtr IMP_InterpretCmt(const std::unique_ptr<ImportCmtFromFile>& impdef
 
         if(IMP_change(IMP_rule, IMP_pat, iname, oname) < 0) 
         {
-            SW_nfree(cmt);
+            delete[] cmt;
             continue;
         }
 
@@ -240,12 +239,12 @@ KDBCommentsPtr IMP_InterpretCmt(const std::unique_ptr<ImportCmtFromFile>& impdef
             cmt_name = std::string(oname);
             Comment comment(cmt);
             kdb->set(cmt_name, comment);
-            SW_nfree(cmt);
+            delete[] cmt;
             cmpt++;
         }
         catch(const std::exception& e)
         {
-            SW_nfree(cmt);
+            delete[] cmt;
             kdb->clear();
             kdb.reset();
             throw std::runtime_error("Unable to create '" + cmt_name + "':\n" + 

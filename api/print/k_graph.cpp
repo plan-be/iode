@@ -134,7 +134,7 @@ int T_graph_tbl_1(const std::shared_ptr<Table> tbl_ptr, const std::string& gsmpl
     if(files.empty())
         return -1;
 
-    double* x = (double *) SW_nalloc(sizeof(double) * smpl->nb_periods);
+    std::vector<double> x(smpl->nb_periods);
     double step = 1.0 / get_nb_periods_per_year(smpl->start_period.periodicity);
     x[0] = smpl->start_period.to_float();
     if(step < 1) 
@@ -142,7 +142,7 @@ int T_graph_tbl_1(const std::shared_ptr<Table> tbl_ptr, const std::string& gsmpl
     for(int i = 1; i < smpl->nb_periods; i++) 
         x[i] = x[i - 1] + step;
 
-    double* y = (double *) SW_nalloc(sizeof(double) * smpl->nb_periods);
+    std::vector<double> y(smpl->nb_periods);
 
     if(mode != 0)
     {
@@ -172,7 +172,7 @@ int T_graph_tbl_1(const std::shared_ptr<Table> tbl_ptr, const std::string& gsmpl
                 if(cells[1].get_type() != TABLE_CELL_LEC) 
                     break;
                 begin = 0;
-                if(T_GraphLine(tbl_ptr, i, columns, smpl, x, y, file_columns))
+                if(T_GraphLine(tbl_ptr, i, columns, smpl, x.data(), y.data(), file_columns))
                     w = -1;
                 break;
 
@@ -191,8 +191,6 @@ int T_graph_tbl_1(const std::shared_ptr<Table> tbl_ptr, const std::string& gsmpl
     }
     T_GraphEnd();
 
-    SW_nfree(x);
-    SW_nfree(y);
     return w;
 }
 
@@ -467,7 +465,7 @@ static int V_graph_vars_1(int gnb, int type, int xgrid, int ygrid, int axis,
         return -1;
     }
 
-    double* y = (double*) SW_nalloc(sizeof(double) * nt);
+    std::vector<double> y(nt);
 
     T_GraphInit(A2M_GWIDTH, A2M_GHEIGHT, xgrid, ygrid, ymin, ymax, IODE_NAN, IODE_NAN, 0, A2M_BOXWIDTH, A2M_BACKBRUSH);
     /* GB 10/08/98 */
@@ -493,13 +491,12 @@ static int V_graph_vars_1(int gnb, int type, int xgrid, int ygrid, int axis,
             y[t] = (double ) KV_get(kdb, var_name, dt + t, mode);
 
         T_GraphLegend(0, "LSBL"[type], vars[i].data(), NULL);
-        T_GraphTimeData(smpl, y);
+        T_GraphTimeData(smpl, y.data());
     }
 
 fin:
     T_GraphEnd();
 
-    SW_nfree(y);
     return rc;
 }
 
@@ -607,29 +604,38 @@ int V_graph(int view, int mode, int type, int xgrid, int ygrid, int axis,
 // -----------------------------------------------------------------------------------------------------------------------------
 
 // Struct declarations
-struct APICHRT 
+struct APICHRT
 {
-    char**   title;
-    char*    type;
-    int*     axis;
-    double** data;
-    int      i;
-    int      nb;
+    std::vector<std::string>         title;     // title of each line (ANSI code page)
+    std::vector<char>                type;      // type of each line ('T' = title, 'L', 'S', 'B' = graph type)
+    std::vector<int>                 axis;      // axis of each line
+    std::vector<std::vector<double>> data;      // values of each line
+    int      i = 0;                             // current line
+    int      nb = 0;                            // number of periods
+
+    // makes sure that the current line i exists in the 4 vectors
+    void add_line_if_needed()
+    {
+        if((int) title.size() <= i)
+        {
+            title.resize(i + 1);
+            type.resize(i + 1, 0);
+            axis.resize(i + 1, 0);
+            data.resize(i + 1);
+        }
+    }
 };
 
 // Global variables
-APICHRT** API_CHARTS = NULL;
-int       API_NBCHARTS = 0;
+static std::vector<std::unique_ptr<APICHRT>> API_CHARTS;
 
-// Functions declarations 
+// Functions declarations
 int APIGraphLine(int hdl, Table *tbl, int i, std::vector<COL>& columns,
         const std::shared_ptr<Sample> smpl, double *x, double *y, const std::vector<COL>& file_columns);
 int APIGraphTimeData(int hdl, const std::shared_ptr<Sample> smpl, double *y);
 int APIGraphTitle(int hdl, char *txt, double *x, int nb);
 int APIGraphLegendTitle(int hdl, int axis, int type, char *txt, char *fileop);
 int APIGraphLineTitle(int hdl, TableLine *line, const std::vector<COL>& file_columns, int i);
-APICHRT *APIChartInit(int nl);
-int APIChartEnd(APICHRT *Chrt);
 int APIChartAlloc(int nl);
 int APIChartFree(int hdl);
 int APIChartNl(int hdl);
@@ -641,14 +647,25 @@ double *APIChartData(int hdl, int i);
 int APIPrepareChart(Table *tbl, char *gsmpl);
 
 
+/**
+ *  Returns the chart hdl or nullptr if hdl is not an allocated chart.
+ */
+static APICHRT* APIChartGet(int hdl)
+{
+    if(hdl < 0 || hdl >= (int) API_CHARTS.size())
+        return nullptr;
+    return API_CHARTS[hdl].get();
+}
+
+
 int APIGraphLine(int hdl, Table *tbl, int i, std::vector<COL>& columns,
     const std::shared_ptr<Sample> smpl, double *x, double *y, const std::vector<COL>& file_columns)
 {
     clear_tbl_columns(columns);
     if(execute_tbl_columns(*tbl, tbl->lines[i], columns) < 0)
         return -1;
-    
-    APICHRT* Chrt = API_CHARTS[hdl];
+
+    APICHRT* Chrt = API_CHARTS[hdl].get();
     TableLine* line = &tbl->lines[i];
     for(int k = 0; k < file_columns.size(); k++)
     {
@@ -676,79 +693,78 @@ int APIGraphLine(int hdl, Table *tbl, int i, std::vector<COL>& columns,
 
 
 /**
- *  
- *  @param [in] int         hdl  
- *  @param [in] Sample*     smpl 
- *  @param [in] double*  y    
- *  @return 
+ *
+ *  @param [in] int         hdl
+ *  @param [in] Sample*     smpl
+ *  @param [in] double*  y
+ *  @return
  */
 int APIGraphTimeData(int hdl, const std::shared_ptr<Sample> smpl, double *y)
 {
     int nb = smpl->nb_periods;
-    APICHRT* Chrt = API_CHARTS[hdl];
-    Chrt->data[Chrt->i] = (double*) SW_nalloc(sizeof(double) * nb);
-    memcpy(Chrt->data[Chrt->i], y, sizeof(double) * nb);
+    APICHRT* Chrt = API_CHARTS[hdl].get();
+    Chrt->add_line_if_needed();
+    Chrt->data[Chrt->i].assign(y, y + nb);
     return 0;
 }
 
 
 /**
- *  
- *  @param [in] int         hdl 
- *  @param [in] char*       txt 
- *  @param [in] double*  x   
- *  @param [in] int         nb  
- *  @return 
+ *
+ *  @param [in] int         hdl
+ *  @param [in] char*       txt
+ *  @param [in] double*  x
+ *  @param [in] int         nb
+ *  @return
  */
 int APIGraphTitle(int hdl, char *txt, double *x, int nb)
 {
-    int         i = 0;
-
-    APICHRT    *Chrt = API_CHARTS[hdl];
+    APICHRT    *Chrt = API_CHARTS[hdl].get();
+    Chrt->add_line_if_needed();
     Chrt->type[Chrt->i] = 'T';
-    Chrt->title[Chrt->i] = (char*) SCR_stracpy((unsigned char*) txt);
-    SCR_OemToAnsi((unsigned char*) Chrt->title[Chrt->i],
-                  (unsigned char*) Chrt->title[Chrt->i]);
-    Chrt->data[Chrt->i] = (double *) SW_nalloc(sizeof(double) * nb);
-    memcpy(Chrt->data[Chrt->i], x, sizeof(double) * nb);
+    std::string& title = Chrt->title[Chrt->i];
+    title = txt;
+    SCR_OemToAnsi((unsigned char*) title.data(), (unsigned char*) title.data());
+    Chrt->data[Chrt->i].assign(x, x + nb);
     Chrt->i++;
     return 0;
 }
 
 
 /**
- *  
- *  
- *  @param [in] int     hdl    
- *  @param [in] int     axis   
- *  @param [in] int     type   
- *  @param [in] char*   txt    
- *  @param [in] char*   fileop 
- *  @return 
+ *
+ *
+ *  @param [in] int     hdl
+ *  @param [in] int     axis
+ *  @param [in] int     type
+ *  @param [in] char*   txt
+ *  @param [in] char*   fileop
+ *  @return
  */
 int APIGraphLegendTitle(int hdl, int axis, int type, char *txt, char *fileop)
 {
-    APICHRT    *Chrt = API_CHARTS[hdl];
+    APICHRT    *Chrt = API_CHARTS[hdl].get();
+    Chrt->add_line_if_needed();
     Chrt->type[Chrt->i] = type;
     Chrt->axis[Chrt->i] = axis;
-    Chrt->title[Chrt->i] = (char*) SCR_stracpy((unsigned char*) txt);
+    std::string& title = Chrt->title[Chrt->i];
+    title = txt;
     if(fileop != NULL && fileop[0] != 0)
-        Chrt->title[Chrt->i] = (char*) SCR_strafcat((unsigned char*) Chrt->title[Chrt->i], (unsigned char*) fileop);
-    SCR_OemToAnsi((unsigned char*) Chrt->title[Chrt->i],
-                  (unsigned char*) Chrt->title[Chrt->i]);
+        title += fileop;
+    SCR_OemToAnsi((unsigned char*) title.data(), (unsigned char*) title.data());
     return 0;
 }
 
 
 /**
- *  
- *  
- *  @param [in] int     hdl  
- *  @param [in] TableLine*  line 
+ *
+ *
+ *  @param [in] int     hdl
+ *  @param [in] TableLine*  line
  *  @param [in] const std::vector<COL>& file_columns
- *  @param [in] int     i    
- *  @return 
- *  
+ *  @param [in] int     i
+ *  @return
+ *
  */
 int APIGraphLineTitle(int hdl, TableLine *line, const std::vector<COL>& file_columns, int i)
 {
@@ -759,182 +775,151 @@ int APIGraphLineTitle(int hdl, TableLine *line, const std::vector<COL>& file_col
 
     if(file_columns.size() > 1 || column->cl_opf != COL_NOP)
         fileop = col_to_string(*column, 'f', 0, 2);
-    APIGraphLegendTitle(hdl, line->right_axis, "LSBL"[(int) line->get_graph_type()], 
+    APIGraphLegendTitle(hdl, line->right_axis, "LSBL"[(int) line->get_graph_type()],
                        (char*) content.c_str(), fileop.empty() ? nullptr : fileop.data());
     return 0;
 }
 
 
 /**
- *  
- *  
- *  @param [in] int nl 
- *  @return 
- *  
+ *  Allocates a new chart.
+ *
+ *  @param [in] int nl  expected number of lines (the chart grows if more lines are added)
+ *  @return     int     handle of the new chart
  */
-APICHRT *APIChartInit(int nl)
-{
-    APICHRT *Chrt;
-    Chrt = (APICHRT *) SW_nalloc(sizeof(APICHRT));
-    Chrt->title = (char **) SW_nalloc(sizeof(char *) * nl);
-    Chrt->type = (char *) SW_nalloc(sizeof(char) * nl);
-    Chrt->axis = (int *) SW_nalloc(sizeof(int) * nl);
-    Chrt->data = (double **) SW_nalloc(sizeof(double *) * nl);
-    Chrt->i = 0;
-    Chrt->nb = 0;
-    return(Chrt);
-}
-
-
-/**
- *  
- *  
- *  @param [in] APICHRT*    Chrt 
- *  @return 
- */
-int APIChartEnd(APICHRT *Chrt)
-{
-    int i;
-    for(i = 0; Chrt->title[i]; i ++)
-        SW_nfree(Chrt->title[i]);
-    SW_nfree(Chrt->title);
-    for(i = 0; Chrt->data[i]; i ++)
-        SW_nfree(Chrt->data[i]);
-    SW_nfree(Chrt->data);
-    SW_nfree(Chrt->type);
-    SW_nfree(Chrt->axis);
-    SW_nfree(Chrt);
-    return 0;
-    
-}
-
 int APIChartAlloc(int nl)
 {
     int     i;
-    for(i = 0; i < API_NBCHARTS; i++)
-        if(API_CHARTS[i] == 0) break;
-    if(i == API_NBCHARTS) {
-        API_CHARTS = (APICHRT **) SCR_realloc(API_CHARTS, sizeof(APICHRT *), API_NBCHARTS, API_NBCHARTS + 10);
-        API_NBCHARTS += 10;
+    for(i = 0; i < (int) API_CHARTS.size(); i++)
+        if(!API_CHARTS[i]) break;
+    if(i == (int) API_CHARTS.size())
+        API_CHARTS.resize(API_CHARTS.size() + 10);
+
+    API_CHARTS[i] = std::make_unique<APICHRT>();
+    if(nl > 0)
+    {
+        API_CHARTS[i]->title.reserve(nl);
+        API_CHARTS[i]->type.reserve(nl);
+        API_CHARTS[i]->axis.reserve(nl);
+        API_CHARTS[i]->data.reserve(nl);
     }
-    API_CHARTS[i] = APIChartInit(nl);
     return(i);
 }
 
 
 int APIChartFree(int hdl)
 {
-    if(API_NBCHARTS == 0) return -1;
-    if(API_CHARTS[hdl] == 0) return -1;
-    APIChartEnd(API_CHARTS[hdl]);
-    API_CHARTS[hdl] = 0;
+    if(!APIChartGet(hdl)) return -1;
+    API_CHARTS[hdl].reset();
     return 0;
 }
 
 
 int APIChartNl(int hdl)
 {
-    APICHRT    *Chrt;
-    if(hdl > API_NBCHARTS || API_CHARTS[hdl] == 0) return 0;
-    Chrt = API_CHARTS[hdl];
+    APICHRT    *Chrt = APIChartGet(hdl);
+    if(!Chrt) return 0;
     return(Chrt->i);
 }
 
 
 int APIChartNc(int hdl)
 {
-    APICHRT    *Chrt;
-    if(hdl > API_NBCHARTS || API_CHARTS[hdl] == 0) return 0;
-    Chrt = API_CHARTS[hdl];
+    APICHRT    *Chrt = APIChartGet(hdl);
+    if(!Chrt) return 0;
     return(Chrt->nb);
 }
 
 
 int APIChartType(int hdl, int i)
 {
-    APICHRT    *Chrt;
-    if(hdl > API_NBCHARTS || API_CHARTS[hdl] == 0) return 0;
-    Chrt = API_CHARTS[hdl];
+    APICHRT    *Chrt = APIChartGet(hdl);
+    if(!Chrt || i < 0 || i >= (int) Chrt->type.size()) return 0;
     return(Chrt->type[i]);
 }
 
 
 int APIChartAxis(int hdl, int i)
 {
-    APICHRT    *Chrt;
-    if(hdl > API_NBCHARTS || API_CHARTS[hdl] == 0) return 0;
-    Chrt = API_CHARTS[hdl];
+    APICHRT    *Chrt = APIChartGet(hdl);
+    if(!Chrt || i < 0 || i >= (int) Chrt->axis.size()) return 0;
     return(Chrt->axis[i]);
 }
 
 
+/**
+ *  @return char*   title of the line i of the chart hdl (owned by the chart: valid until
+ *                  APIChartFree(hdl)) or NULL
+ */
 char *APIChartTitle(int hdl, int i)
 {
-    APICHRT    *Chrt;
-    if(hdl > API_NBCHARTS || API_CHARTS[hdl] == 0) return 0;
-    Chrt = API_CHARTS[hdl];
-    return(Chrt->title[i]);
+    APICHRT    *Chrt = APIChartGet(hdl);
+    if(!Chrt || i < 0 || i >= (int) Chrt->title.size()) return 0;
+    return(Chrt->title[i].data());
 }
 
 
+/**
+ *  @return double*   values of the line i of the chart hdl (owned by the chart: valid until
+ *                    APIChartFree(hdl)) or NULL
+ */
 double  *APIChartData(int hdl, int i)
 {
-    APICHRT    *Chrt;
-    if(hdl > API_NBCHARTS || API_CHARTS[hdl] == 0) return 0;
-    Chrt = API_CHARTS[hdl];
-    return(Chrt->data[i]);
+    APICHRT    *Chrt = APIChartGet(hdl);
+    if(!Chrt || i < 0 || i >= (int) Chrt->data.size() || Chrt->data[i].empty()) return 0;
+    return(Chrt->data[i].data());
 }
 
 
 int APIPrepareChart(Table *tbl, char *gsmpl)
 {
-    if(tbl->nb_columns != 2) 
+    if(tbl->nb_columns != 2)
     {
         std::string err_msg = "Only dimension 2 tables can be graphed";
         error_manager.append_error(err_msg);
         return -1;
     }
-    
+
     std::vector<COL> columns;
     std::shared_ptr<Table> tbl_ptr(tbl, [](Table*) {});
     int dim = initialize_columns(tbl_ptr, gsmpl, columns);
-    if(dim < 0) 
+    if(dim < 0)
         return -1;
-    
+
     std::vector<COL> file_columns;
     std::shared_ptr<Sample> smpl = nullptr;
     T_prep_smpl(columns, file_columns, smpl);
     std::vector<std::string> files = extract_files_tbl(columns);
-    if(files.empty()) 
+    if(files.empty())
         return -1;
 
-    double* x = (double*) SW_nalloc(sizeof(double) * smpl->nb_periods);
+    std::vector<double> x(smpl->nb_periods);
     double step = 1.0 / get_nb_periods_per_year(smpl->start_period.periodicity);
     x[0] = smpl->start_period.to_float();
-    for(int i = 1; i < smpl->nb_periods; i++) 
+    for(int i = 1; i < smpl->nb_periods; i++)
         x[i] = x[i - 1] + step;
-    double* y = (double*) SW_nalloc(sizeof(double) * smpl->nb_periods);
+    std::vector<double> y(smpl->nb_periods);
     int hdl = APIChartAlloc((int) tbl->lines.size());
     int w = 1;
 
     int begin = 1;
     std::string content;
     TableLine* line = nullptr;
-    for(int i = 0; i < tbl->lines.size() && w > 0; i++) 
+    for(int i = 0; i < tbl->lines.size() && w > 0; i++)
     {
         line = &tbl->lines[i];
-        switch(line->get_type()) 
+        switch(line->get_type())
         {
             case TABLE_LINE_CELL  :
-                if(line->cells[1].get_type() != TABLE_CELL_LEC) 
+                if(line->cells[1].get_type() != TABLE_CELL_LEC)
                     break;
-                if(APIGraphLine(hdl, tbl, i, columns, smpl, x, y, file_columns))
+                if(APIGraphLine(hdl, tbl, i, columns, smpl, x.data(), y.data(), file_columns))
                     w = -1;
                 break;
 
             case TABLE_LINE_TITLE :
                 content = line->cells[0].get_content(false);
-                APIGraphTitle(hdl, (char*) content.c_str(), x, smpl->nb_periods);
+                APIGraphTitle(hdl, (char*) content.c_str(), x.data(), smpl->nb_periods);
                 break;
 
             case TABLE_LINE_FILES :
@@ -944,8 +929,6 @@ int APIPrepareChart(Table *tbl, char *gsmpl)
     }
 
     API_CHARTS[hdl]->nb = smpl->nb_periods;
-    SW_nfree(x);
-    SW_nfree(y);
     return hdl;
 }
 

@@ -3,7 +3,6 @@
 #endif
 
 #include "api/iode_scr4.h"
-#include "scr4/swap/s_swap.h"        // SWHDL
 
 #include "api/pch.h"
 #include "api/k_super.h"
@@ -30,7 +29,9 @@ bool KDB::backup_enabled = true;
 // required to read old binary files
 struct KOBJ 
 {
-    SWHDL o_val;    // Handle of the object in the scr4/swap memory -> to be passed to SW_getptr()
+    // unused (handle of the object in the old scr4/swap memory, type SWHDL). Must stay an
+    // unsigned long (4 bytes on Windows, 8 on Linux): KOBJ is read from and written to the IODE files
+    unsigned long o_val;
     ONAME o_name;   // name of the object
 };
 
@@ -321,8 +322,6 @@ bool KDB::load_binary(const std::string& filename, const std::vector<std::string
     FNAME   file;
     FILE*   fd;
     int     nb_objs;
-    int     k_objs_size;
-    KOBJ*   k_objs = NULL;
     bool    success;
     std::string error_msg;
     std::string name;
@@ -409,44 +408,39 @@ bool KDB::load_binary(const std::string& filename, const std::vector<std::string
     // -------- load names --------
     // check binary file version (1 and 2 -> old versions with short names)
     error_msg = prefix_error_msg + "Could not read object names";
-    if(version == 1 || version == 2) 
+    if(nb_objs < 0)
+    {
+        fclose(fd);
+        kwarning((error_msg + ": invalid number of objects").c_str());
+        return false;
+    }
+    if(version == 1 || version == 2)
     {
         // OKOBJ -> short names
-        OKOBJ* okobj = (OKOBJ *) SW_nalloc(sizeof(OKOBJ) * nb_objs);
-        success = kread((char *) okobj, sizeof(OKOBJ), nb_objs, fd);
+        std::vector<OKOBJ> okobj(nb_objs);
+        success = kread((char *) okobj.data(), sizeof(OKOBJ), nb_objs, fd);
         if(!success)
         {
             fclose(fd);
-            SW_nfree(okobj);
             kwarning(error_msg.c_str());
             return false;
         }
         v_names.reserve(nb_objs);
         for(int j = 0; j < nb_objs; j++)
             v_names.push_back(std::string(okobj[j].o_name));
-        SW_nfree(okobj);
     }
-    else 
+    else
     {
-        k_objs_size = (nb_objs / K_CHUNCK + 1) * K_CHUNCK;
-        k_objs = (KOBJ *) SW_nalloc(sizeof(KOBJ) * k_objs_size);
-        if(k_objs == NULL)
-        {
-            fclose(fd);
-            error_msg += ".\nFailed allocating string array to store object names";
-            kwarning(error_msg.c_str());
-            return false;
-        }
+        std::vector<KOBJ> k_objs(nb_objs);
 
         // no compression
-        if(this->k_compressed == 0) 
+        if(this->k_compressed == 0)
         {
             // load names
-            success = kread((char *) k_objs, sizeof(KOBJ), (int) nb_objs, fd);
+            success = kread((char *) k_objs.data(), sizeof(KOBJ), (int) nb_objs, fd);
             if(!success)
             {
                 fclose(fd);
-                SW_nfree(k_objs);
                 kwarning(error_msg.c_str());
                 return false;
             }
@@ -458,7 +452,6 @@ bool KDB::load_binary(const std::string& filename, const std::vector<std::string
             if(K_read_len(fd, version, &len))
             {
                 fclose(fd);
-                SW_nfree(k_objs);
                 error_msg += "Could not read object names";
                 kwarning(error_msg.c_str());
                 return false;
@@ -468,18 +461,16 @@ bool KDB::load_binary(const std::string& filename, const std::vector<std::string
             if(!K_read_compressed(fd, -len, names, error_msg) || names.size() != sizeof(KOBJ) * nb_objs)
             {
                 fclose(fd);
-                SW_nfree(k_objs);
                 kwarning(error_msg.c_str());
                 return false;
             }
-            memcpy((char *) k_objs, names.data(), names.size());
+            if(!names.empty())
+                memcpy((char *) k_objs.data(), names.data(), names.size());
         }
 
         v_names.reserve(nb_objs);
-        for(i = 0; i < nb_objs; i++) 
+        for(i = 0; i < nb_objs; i++)
             v_names.push_back(std::string(k_objs[i].o_name));
-
-        SW_nfree(k_objs);
     }
 
     // -------- load values --------
@@ -497,29 +488,27 @@ bool KDB::load_binary(const std::string& filename, const std::vector<std::string
             if(K_read_len(fd, version, &len)) 
                 goto error;
 
-            if(len < 0) 
+            std::vector<unsigned char> data;
+            if(len < 0)
             {
                 // Si len < 0 => version zippée
-                std::vector<unsigned char> data;
                 if(!K_read_compressed(fd, -len, data, error_msg) || data.empty())
                     goto error;
-                ptr = SW_nalloc((int) data.size());
-                memcpy(ptr, data.data(), data.size());
             }
-            else 
+            else
             {
                 // Si len >= 0 => version non zippée (dft)
-                ptr = SW_nalloc(len);
-                success = kread(ptr, len, 1, fd);
-                if(!success) 
+                data.resize(len);
+                success = kread((char*) data.data(), len, 1, fd);
+                if(!success)
                     goto error;
             }
+            ptr = (char*) data.data();
             K_xdrobj[this->k_type]((unsigned char*) ptr, NULL);
             char* converted_ptr = convert_obj_version(name, ptr, version);
+            // new pack allocated by convert_obj_version() (old file versions): freed at the end of the block
+            std::unique_ptr<char[]> converted_pack((converted_ptr != ptr) ? converted_ptr : nullptr);
             this->binary_to_obj(name, converted_ptr);
-            if(converted_ptr != ptr)
-                SW_nfree(converted_ptr);
-            SW_nfree(ptr);
         }
     }
     // load only the objects in the list objs
@@ -593,28 +582,26 @@ bool KDB::load_binary(const std::string& filename, const std::vector<std::string
             name = std::string(c_name);
 
             // zipped object (len < 0)
+            std::vector<unsigned char> data;
             if(len < 0)
             {
-                std::vector<unsigned char> data;
                 if(!K_read_compressed(fd, -len, data, error_msg) || data.empty())
                     goto error;
-                ptr = SW_nalloc((int) data.size());
-                memcpy(ptr, data.data(), data.size());
             }
             else
             {
-                ptr = SW_nalloc(len);
-                success = kread(ptr, len, 1, fd);
-                if(!success) 
+                data.resize(len);
+                success = kread((char*) data.data(), len, 1, fd);
+                if(!success)
                     goto error;
             }
+            ptr = (char*) data.data();
 
             K_xdrobj[this->k_type]((unsigned char*) ptr, NULL);
             char* converted_ptr = convert_obj_version(name, ptr, version);
+            // new pack allocated by convert_obj_version() (old file versions): freed at the end of the block
+            std::unique_ptr<char[]> converted_pack((converted_ptr != ptr) ? converted_ptr : nullptr);
             this->binary_to_obj(name, converted_ptr);
-            if(converted_ptr != ptr)
-                SW_nfree(converted_ptr);
-            SW_nfree(ptr);
 
             lpos = pos + 1;
         }
@@ -1217,7 +1204,10 @@ bool KDB::save_binary(const std::string& filename, const bool override_filepath)
         len = P_len(ptr);
         K_xdrobj[this->k_type]((unsigned char*) ptr, (unsigned char**) &xdr_ptr);
         res = K_cwrite(this->k_compressed, xdr_ptr, len, 1, fd, 20);
-        SW_nfree(xdr_ptr);
+        P_free(xdr_ptr);
+        xdr_ptr = NULL;
+        P_free(ptr);        // pack allocated by obj_to_binary() (was never freed)
+        ptr = NULL;
         if(res < 0) 
         {
             error_msg += ":\nCannot write object '" + name + "'";

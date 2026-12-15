@@ -73,9 +73,9 @@
  */
 #pragma once
 #include "api/iode_scr4.h"
-#include "scr4/swap/s_swap.h"        // SW_nalloc(), SW_nrealloc(), SW_getptr(), SW_nfree()
 
 #include "api/pch.h"
+#include "api/utils/utils.h"         // resize_char_array()
 #include "api/utils/buf.h"
 #include "api/objs/pack.h"
 
@@ -85,33 +85,32 @@
 /**
  * @brief Creates and initializes a "pack".
  * 
- * The packs are allocated in the heap via a SW_nalloc().
- * 
- * @return char *   Pointer to the empty pack or NULL if allocation fails
+ * The packs are allocated in the heap via new char[] (bytes set to 0) and must be freed
+ * with P_free() (delete[]).
+ *
+ * @return char *   Pointer to the empty pack
+ * @throw std::bad_alloc if the allocation fails
 */
 void *P_create()
 {
-    unsigned short* ptr;
-
-    ptr = (unsigned short *) SW_nalloc(2 * sizeof(OSIZE));     
-    if(!ptr) 
-        return NULL;
-    
-    ptr[0] = 2 * sizeof(OSIZE);                     
+    char* ptr = new char[2 * sizeof(OSIZE)]();
+    OSIZE* pos = (OSIZE*) ptr;
+    pos[0] = 2 * sizeof(OSIZE);
     return ptr;
 }
 
 
 /**
- * @brief Frees a pack.
- * 
- * @param ptr char * Pointer to a pack.
- * @return result of SW_nfree(), which is more or less equivalent to free()
+ * @brief Frees a pack (or any buffer allocated with new char[], e.g. by P_alloc_get_ptr()).
+ *
+ * @param ptr char * Pointer to a pack or NULL.
+ * @return    int    always 0
 */
 
 int P_free(char *ptr)
 {
-    return SW_nfree(ptr);
+    delete[] ptr;
+    return 0;
 }
 
 
@@ -124,8 +123,9 @@ int P_free(char *ptr)
  *  @param [in] void* vptr1    pointer to a pack
  *  @param [in] void* vptr2    pointer to a buffer to add to the pack vptr1
  *  @param [in] int    lg       length of vptr2
- *  @return     void*          pointer to the newly allocated pack or NULL if memory allocation error 
- *  
+ *  @return     void*          pointer to the newly allocated pack (vptr1 is freed)
+ *  @throw      std::bad_alloc if the allocation fails
+ *
  *  @note Uses BUF_alloc() to limit memory fragmentation.
  */
 
@@ -147,7 +147,7 @@ void *P_add(void *vptr1, void *vptr2, int lg)
         n_p = 2 * sizeof(OSIZE);
 
     // add lg2 + n_p to the buffer
-    ptr1 = (char*) SW_nrealloc(ptr1, (int) pos[0], (int) pos[0] + lg2 + n_p);
+    ptr1 = resize_char_array(ptr1, (size_t) pos[0], (size_t) (pos[0] + lg2 + n_p));
     pos = (OSIZE *) ptr1; // new pointer to the first long 
 
     // No element in the pack
@@ -256,7 +256,8 @@ OSIZE P_get_len(void *vptr, int i)
  * 
  * @param ptr   char *  Pointer to a pack. If null, the returned value is NULL.
  * @param p     int     element position in the pack (index 0)
- * @return      char *  pointer to an allocated buffer containing the p'th element or NULL if ptr is NULL or i > nb of elements in the pack
+ * @return      char *  pointer to a buffer allocated with new char[] (to be freed with P_free())
+ *                      containing the p'th element or NULL if ptr is NULL or i > nb of elements in the pack
  */
 
 void *P_alloc_get_ptr(void *ptr, int p)
@@ -265,10 +266,10 @@ void *P_alloc_get_ptr(void *ptr, int p)
     char    *val;
 
     len = P_get_len(ptr, p);
-    if(len <= 0) 
+    if(len <= 0)
         return NULL;
-    
-    val = SW_nalloc(len);
+
+    val = new char[len]();
     memcpy(val, P_get_ptr(ptr, p), len);
     return val;
 }

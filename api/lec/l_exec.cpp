@@ -274,8 +274,10 @@ int L_intlag(double lag)
  *  @param [in] char*       lec     LEC expression 
  *  @param [in] KDB*        dbv     KDB of variables used in lec 
  *  @param [in] KDB*        dbs     KDB of Scalar used in lec
- *  @return     double*          calculated lec expression on the whole dbv sample    
+ *  @return     double*          calculated lec expression on the whole dbv sample, allocated   
+ *                                  with new double[]: free it with delete[]
  *                                  NULL on error (error can be retrieved via a call to L_error()
+ *                                  or if the sample of dbv is empty
  */
 double* L_cc_link_exec(char* lec, KDBVariablesPtr dbv, KDBScalarsPtr dbs)
 {
@@ -301,9 +303,11 @@ double* L_cc_link_exec(char* lec, KDBVariablesPtr dbv, KDBScalarsPtr dbs)
         return vec;
 
     int nb = dbv->get_sample()->nb_periods;
-    vec = (double*) SW_nalloc(nb * sizeof(double));
+    if(nb <= 0)
+        return vec;
+    std::unique_ptr<double[]> res(new double[nb]());
     for(int t = 0 ; t < nb ; t++)
-        vec[t] = clec->execute(t);
+        res[t] = clec->execute(t);
 
-    return vec;
+    return res.release();
 }

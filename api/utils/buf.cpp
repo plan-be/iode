@@ -13,9 +13,6 @@
  * 
  *   - char *BUF_DATA : NULL or pointer to the allocated buffer
  */
-#include "api/iode_scr4.h"
-#include "scr4/swap/s_swap.h"
-
 #include "api/pch.h"
 #include "api/utils/buf.h"
 
@@ -44,8 +41,9 @@ char *BUF_alloc(int len)
     }
 
     if(BUF_LEN < len) {
-        SW_nfree(BUF_DATA);
-        BUF_DATA = SW_nalloc(len + 10240);
+        delete[] BUF_DATA;
+        BUF_DATA = nullptr;
+        BUF_DATA = new char[len + 10240]();
         BUF_LEN = len + 10240;
     }
 
@@ -62,7 +60,7 @@ char *BUF_alloc(int len)
  */
 void BUF_free()
 {
-    SW_nfree(BUF_DATA);
+    delete[] BUF_DATA;
     BUF_DATA = 0;
     BUF_LEN = 0;
 }

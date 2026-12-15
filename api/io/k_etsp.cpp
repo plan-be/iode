@@ -95,10 +95,10 @@ char* ExportObjsTSP::extract_comment(const KDBCommentsPtr dbc_ptr, char* name, c
     {
         std::shared_ptr<Comment> cmt_ptr = dbc_ptr->get_obj_ptr(name);
         Comment cmt = *cmt_ptr;
-        *code = (char*) SCR_stracpy((unsigned char*) cmt.c_str());
+        *code = copy_char_array((char*) cmt.c_str());
     }  
     else 
-        *code = (char*) SCR_stracpy((unsigned char*) " ");
+        *code = copy_char_array((char*) " ");
     
     return(*code);
 }
@@ -115,10 +115,10 @@ char* ExportObjsTSP::get_variable_value(const KDBVariablesPtr dbv_ptr, const std
     int olg = 0;
     if(*vec != NULL) 
         olg = (int) strlen(*vec);
-    *vec = (char*) SW_nrealloc(*vec, olg, olg + lg);
+    *vec = resize_char_array(*vec, olg, olg + lg);
 
     strcat(*vec, buf);
-    SW_nfree(buf);
+    delete[] buf;
     return *vec;
 }
 

@@ -156,10 +156,10 @@ static int LTOH_step(int type, double* f_vec, int f_nb, double* t_vec, int t_nb,
 static int LTOH_y2cs(double* y, int n, double* y2)
 {
     int     i, dim;
-    double    *u, p, s;
+    double    p, s;
 
     /* "natural" cubic spline */
-    u = (double *) SW_nalloc(n * sizeof(double));
+    std::vector<double> u(n);
     y2[0] = u[0] = 0.0;
 
     for(i = 1; i < n - 1 && IODE_IS_A_NUMBER(y[i]); i++) {
@@ -175,7 +175,6 @@ static int LTOH_y2cs(double* y, int n, double* y2)
     y2[dim] = 0.0;
 
     for(i = dim - 1; i >= 0; i--) y2[i] = y2[i] * y2[i + 1] + u[i];
-    SW_nfree(u);
 
     return(dim);
 }
@@ -206,8 +205,9 @@ static double LTOH_ycs(double* y, double* y2, double x)
 static int LTOH_cs(int type, double* f_vec, int f_nb, double* t_vec, int t_nb, int shift)
 {
     int     dim, j, f, t, beg;
-    double    *y2 = (double *) SW_nalloc(sizeof(double) * f_nb),
-                  x, sum, d;
+    double    x, sum, d;
+    std::vector<double> v_y2(f_nb);     // was never freed
+    double*   y2 = v_y2.data();
 
     for(t = 0; t < t_nb; t++) t_vec[t] = IODE_NAN;
     beg = f = 0;

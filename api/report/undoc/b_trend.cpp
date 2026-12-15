@@ -59,6 +59,7 @@ static int B_WsTrendAll(const std::string& arg, int std)
 {
     int     res, rc = 0, shift = 0, beg, dim = 0, nb;
     double  *t_vec = NULL, *f_vec = NULL;
+    std::vector<double> v_t_vec, v_f_vec;      // memory of t_vec, f_vec
     int     file_type;
     std::shared_ptr<Sample> t_smpl = nullptr;
     KDBVariablesPtr to = nullptr;
@@ -97,8 +98,10 @@ static int B_WsTrendAll(const std::string& arg, int std)
     to = KDBVariables::Create(false);
     nb = t_smpl->nb_periods;
     to->set_sample(*t_smpl);
-    t_vec = (double *) SW_nalloc(nb * sizeof(double));
-    f_vec = (double *) SW_nalloc(nb * sizeof(double));
+    v_t_vec.resize(nb);
+    v_f_vec.resize(nb);
+    t_vec = v_t_vec.data();
+    f_vec = v_f_vec.data();
 
     for(const auto& [from_name, from_var_ptr] : from->k_objs) 
     {
@@ -112,14 +115,14 @@ static int B_WsTrendAll(const std::string& arg, int std)
     KV_merge(global_ws_var, to, 1);
 
 done:
-    to->clear();
-    to.reset();
+    if(to)
+    {
+        to->clear();
+        to.reset();
+    }
 
     from->clear();
     from.reset();
-    
-    SW_nfree(t_vec);
-    SW_nfree(f_vec);
 
     if(rc < 0) 
         return -1;

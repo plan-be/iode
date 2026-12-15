@@ -22,7 +22,6 @@ from pyiode.objects.table cimport CTable
 
 
 cdef extern from "api/all.h":
-    ctypedef unsigned long SWHDL
     ctypedef char OFNAME[64]
     ctypedef char FNAME[512]
     ctypedef char ONAME[21]
