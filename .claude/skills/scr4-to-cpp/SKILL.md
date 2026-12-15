@@ -543,12 +543,12 @@ Rules for writing (`IniWriteParm`):
 `scr4/gzip` is a copy of the zlib library, **version 1.1.2** (1998, `ZLIB_VERSION` in
 `scr4/gzip/s_gzlib.h`: `compress2`, `uncompress`, `gz*`, files `s_gz*.c`), plus the scr4 wrappers
 of `scr4/gzip/s_gzip.c` (`GzipEncodeStr`, `GzipDecodeStr`, `GzipDecodeStrNA`, and the file
-functions `GzipCreate`, `GzipOpen`, `GzipRead`, `GzipWrite`...). Still used outside `scr4/` (the
-folder cannot be marked `scr4_only`): `GzipEncodeStr` (1 call) and `GzipDecodeStr` (3 calls), only
-in `api/objs/k_objfile.cpp`, to write (`K_cwrite()`) and read (`KDB::load_binary()`) the
-compressed IODE binary files (`KDB::save(filename, compress=true)`, `K_LZH = 2`). No other
-function, macro or type of `scr4/gzip` and no zlib function is used in `api/`, `tests/`,
-`pyiode/` or `gui/` (checked on 2026-12-15); `api/legacy/a2m/` uses none of them. (`compress` in
+functions `GzipCreate`, `GzipOpen`, `GzipRead`, `GzipWrite`...). The last calls, `GzipEncodeStr`
+(1 call) and `GzipDecodeStr` (3 calls) in `api/objs/k_objfile.cpp`, which write (`K_cwrite()`)
+and read (`KDB::load_binary()`) the compressed IODE binary files (`KDB::save(filename,
+compress=true)`, `K_LZH = 2`), were replaced by `compress_buffer()` and `uncompress_buffer()`
+(2026-12-15, see below). No other function, macro or type of `scr4/gzip` is used in `api/`,
+`tests/`, `pyiode/` or `gui/`; `api/legacy/a2m/` uses none of them. (`compress` in
 `api/` and `pyiode/` is the parameter of `KDB::save()`, not the zlib function.)
 
 | scr4 | C++ replacement | Notes |
@@ -567,27 +567,28 @@ The format must not change: the existing IODE files contain it. The header size 
 files, whose size differs between Windows and 64-bit Linux (the tests read other data files on
 Linux: `tests/data/linux_*`).
 
-**The callers in `k_objfile.cpp` ignore the return codes**, which hides two bugs:
+Replacements done in `api/objs/k_objfile.cpp` (2026-12-15). The callers ignored the return
+codes of the scr4 functions, which hid two bugs, fixed at the same time:
 - `GzipDecodeStr()` (3 calls in `KDB::load_binary()`): on a corrupted compressed block, `aptr`
-  is freed but not set to `NULL` and `len` = 0; the caller then does `memcpy(..., aptr, 0)` and
-  `SCR_free(aptr)`: a **double free**. With `uncompress_buffer()`, catch the exception and handle
-  it like the other read errors of `load_binary()` (`fclose(fd)`, free, `kwarning(error_msg)`,
-  `return false`);
+  was freed but not set to `NULL` and `len` = 0; the caller then did `memcpy(..., aptr, 0)` and
+  `SCR_free(aptr)`: a **double free**. The new static function `K_read_compressed()` reads a
+  compressed block and calls `uncompress_buffer()`; on an error (exception), `load_binary()` fails
+  like for the other read errors (warning with the reason, `return false`). The size of the
+  uncompressed names table is now checked (`nb_objs * sizeof(KOBJ)`) before it is copied;
 - `GzipEncodeStr()` (`K_cwrite()`): on a zlib error (only when out of memory), `cptr` = `NULL` and
-  `clen` = 0: `K_cwrite()` then writes a block length 0 and no data (a corrupted file), or the raw
-  data if `minlen > 0` and `len <= 4`. With `compress_buffer()`, the exception propagates (or
-  catch it and return -1, the error code of `K_cwrite()`).
+  `clen` = 0: `K_cwrite()` then wrote a block length 0 and no data (a corrupted file). It now
+  returns -1, and `KDB::save_binary()` reports the error.
 
-To replace the calls: `GzipDecodeStr(cptr, clen, &aptr, &len); memcpy(dest, aptr, len);
-SCR_free(aptr);` becomes `std::vector<unsigned char> buf = uncompress_buffer(cptr, clen);
-memcpy(dest, buf.data(), buf.size());` (check that `buf.size()` is the expected length before
-copying into a buffer of fixed size, as `k_objs` in `load_binary()`), and in `K_cwrite()`
-`GzipEncodeStr(buf, len, &cptr, &clen); ... SCR_free(cptr);` becomes
-`std::vector<unsigned char> cbuf = compress_buffer(buf, len);` with `clen = cbuf.size()`.
+A third bug was found in `KDB::load_binary(filename, objs)` (load only the objects of `objs`):
+in the loop reading the selected objects, the line `if(len < 0) len = -len + sizeof(OSIZE);`
+(copied from the loop that skips the other objects) made the compressed branch dead code, so a
+compressed object was read as an uncompressed one. Fixed (the line was removed) and tested in
+`KDBGlobalTest.LoadBinaryCompressedSubset` (comments, equations and variables saved compressed,
+then 3 objects reloaded), which failed before the fix. No caller of `api/` uses this argument.
 
-The C++ tests do not read or write compressed IODE files: only the Python test
-`test_workspace_save_compressed` (`pyiode/iode/tests/test_iode.py`) saves the 7 workspaces with
-`compress=True` and reloads them. Run it (or add a C++ test) after replacing the calls.
+Saving and reloading whole compressed files is tested by `LegacyAPITest.Tests_B_WsSaveCmp`
+(`tests/test_c_api/test_c_api.cpp`, the 7 types) and by the Python test
+`test_workspace_save_compressed` (`pyiode/iode/tests/test_iode.py`).
 
 zlib 1.1.2 has known security issues in its decompressor (e.g. the double free CVE-2002-0059,
 fixed in 1.1.4): reading an untrusted compressed IODE file goes through this old code. Replacing

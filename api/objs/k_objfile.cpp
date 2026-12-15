@@ -107,6 +107,45 @@ static int K_read_len(FILE* fd, int vers, OSIZE* len)
     return 0;
 }
 
+/**
+ *  Reads a compressed block written by K_cwrite() and uncompresses it.
+ *
+ *  The block contains the length -clen (on sizeof(OSIZE) bytes, already peeked by K_read_len()),
+ *  then clen bytes created by compress_buffer() (original length + zlib stream).
+ *
+ *  @param [in]  fd         FILE*                         binary input stream
+ *  @param [in]  clen       OSIZE                         length of the compressed data (> 0)
+ *  @param [out] data       std::vector<unsigned char>&   uncompressed data
+ *  @param [out] error_msg  std::string&                  the reason of a failed uncompression
+ *                                                        is appended to it
+ *  @return                 bool                          false on a read or uncompression error
+ */
+static bool K_read_compressed(FILE* fd, const OSIZE clen, std::vector<unsigned char>& data,
+    std::string& error_msg)
+{
+    OSIZE   neg_clen;
+
+    if(clen <= 0)
+        return false;
+    if(!kread(&neg_clen, sizeof(OSIZE), 1, fd))
+        return false;
+
+    std::vector<unsigned char> cbuf(clen);
+    if(!kread(cbuf.data(), clen, 1, fd))
+        return false;
+
+    try
+    {
+        data = uncompress_buffer(cbuf.data(), cbuf.size());
+    }
+    catch(const std::exception& e)
+    {
+        error_msg += std::string(" (") + e.what() + ")";
+        return false;
+    }
+    return true;
+}
+
 
 // LOAD AND SAVE IODE FILES
 // ------------------------
@@ -276,8 +315,8 @@ static int index_of_name(const std::vector<std::string>& vec, const std::string&
 bool KDB::load_binary(const std::string& filename, const std::vector<std::string>& objs)
 {
     int     pos, nf;
-    char    *ptr, *cptr, *aptr, label[512];
-    OSIZE   len, clen;
+    char    *ptr, label[512];
+    OSIZE   len;
     KDB*    tkdb = nullptr;
     FNAME   file;
     FILE*   fd;
@@ -424,29 +463,16 @@ bool KDB::load_binary(const std::string& filename, const std::vector<std::string
                 kwarning(error_msg.c_str());
                 return false;
             }
-            clen = len = -len;
-            cptr = SW_nalloc(clen);
-            success = kread(&len, sizeof(OSIZE), 1, fd);
-            if(!success) 
+            // the names table must contain exactly nb_objs KOBJ (see KDB::save_binary())
+            std::vector<unsigned char> names;
+            if(!K_read_compressed(fd, -len, names, error_msg) || names.size() != sizeof(KOBJ) * nb_objs)
             {
                 fclose(fd);
                 SW_nfree(k_objs);
                 kwarning(error_msg.c_str());
                 return false;
             }
-            success = kread(cptr, clen, 1, fd);
-            if(!success) 
-            {
-                fclose(fd);
-                SW_nfree(k_objs);
-                kwarning(error_msg.c_str());
-                return false;
-            }
-            //LzhDecodeStr(cptr, clen, &aptr, &len);
-            GzipDecodeStr((unsigned char*) cptr, clen, (unsigned char**) &aptr, (unsigned long*) &len);
-            memcpy((char *) k_objs, aptr, len);
-            SW_nfree(cptr);
-            SCR_free(aptr);
+            memcpy((char *) k_objs, names.data(), names.size());
         }
 
         v_names.reserve(nb_objs);
@@ -474,20 +500,11 @@ bool KDB::load_binary(const std::string& filename, const std::vector<std::string
             if(len < 0) 
             {
                 // Si len < 0 => version zippée
-                clen = len = -len;
-                cptr = SW_nalloc(clen);
-                success = kread(&len, sizeof(OSIZE), 1, fd);
-                if(!success) 
+                std::vector<unsigned char> data;
+                if(!K_read_compressed(fd, -len, data, error_msg) || data.empty())
                     goto error;
-                success = kread(cptr, clen, 1, fd);
-                if(!success) 
-                    goto error;
-                //LzhDecodeStr(cptr, clen, &aptr, &len);
-                GzipDecodeStr((unsigned char*) cptr, clen, (unsigned char**) &aptr, (unsigned long*) &len);
-                ptr = SW_nalloc(len);
-                memcpy(ptr, aptr, len);
-                SW_nfree(cptr);
-                SCR_free(aptr);
+                ptr = SW_nalloc((int) data.size());
+                memcpy(ptr, data.data(), data.size());
             }
             else 
             {
@@ -570,31 +587,19 @@ bool KDB::load_binary(const std::string& filename, const std::vector<std::string
             // read next object
 
             // get the size (length) of the object in the file (compressed or not)
-            if(K_read_len(fd, version, &len)) 
+            if(K_read_len(fd, version, &len))
                 goto error;
-            
-            // zipped file
-            if(len < 0) 
-                len = -len + sizeof(OSIZE);
 
             name = std::string(c_name);
 
-            if(len < 0) 
+            // zipped object (len < 0)
+            if(len < 0)
             {
-                clen = len = -len;
-                cptr = SW_nalloc(clen);
-                success = kread(&len, sizeof(OSIZE), 1, fd);
-                if(!success) 
+                std::vector<unsigned char> data;
+                if(!K_read_compressed(fd, -len, data, error_msg) || data.empty())
                     goto error;
-                success = kread(cptr, clen, 1, fd);
-                if(!success) 
-                    goto error;
-                //LzhDecodeStr(cptr, clen, &aptr, &len);
-                GzipDecodeStr((unsigned char*) cptr, clen, (unsigned char**) &aptr, (unsigned long*) &len);
-                ptr = SW_nalloc(len);
-                memcpy(ptr, aptr, len);
-                SW_nfree(cptr);
-                SCR_free(aptr);
+                ptr = SW_nalloc((int) data.size());
+                memcpy(ptr, data.data(), data.size());
             }
             else
             {
@@ -997,7 +1002,6 @@ bool KDB::take_backup(const std::string& filepath)
  */
 static int K_cwrite(int method, char* buf, OSIZE len, int nb, FILE* fd, int minlen)
 {
-    char* cptr;
     OSIZE clen;
     bool  success;
 
@@ -1012,29 +1016,37 @@ static int K_cwrite(int method, char* buf, OSIZE len, int nb, FILE* fd, int minl
         return len;
     }
 
-    GzipEncodeStr((unsigned char*) buf, len, (unsigned char**) &cptr, (unsigned long*) &clen);
-    if(minlen > 0 && len <= clen + sizeof(OSIZE)) 
+    // original length + zlib stream
+    std::vector<unsigned char> cbuf;
+    try
+    {
+        cbuf = compress_buffer(buf, (size_t) len);
+    }
+    catch(const std::exception&)
+    {
+        return -1;
+    }
+    clen = (OSIZE) cbuf.size();
+
+    // compression not worth it -> write the data uncompressed
+    if(minlen > 0 && len <= clen + (OSIZE) sizeof(OSIZE))
     {
         success = kwrite(buf, len, 1, fd);
-        SCR_free(cptr);
         if(!success)
             return -1;
-        
-        clen = -len;
-    }
-    else 
-    {
-        clen = -clen;
-        success = kwrite(&clen, sizeof(OSIZE), 1, fd);
-        if(!success)
-            return -1;
-        success = kwrite(cptr, -clen, 1, fd);
-        SCR_free(cptr);
-        if(!success)
-            return -1;
+        return len;
     }
 
-    return -clen;
+    // compressed block: -clen, then the clen compressed bytes
+    OSIZE neg_clen = -clen;
+    success = kwrite(&neg_clen, sizeof(OSIZE), 1, fd);
+    if(!success)
+        return -1;
+    success = kwrite(cbuf.data(), clen, 1, fd);
+    if(!success)
+        return -1;
+
+    return clen;
 }
 
 
