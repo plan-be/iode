@@ -1249,13 +1249,13 @@ int A2mFrPrintGrf(A2MGRF& agrf)
 }
 
 /*NH*/
-int A2mFrGrfInit(A2MGRF * ag)
+int A2mFrGrfInit(A2MGRF& ag)
 {
     FILE    *fdfrw = A2M_fdfrw,
              *fdfrm = A2M_fdfrm;
-    double  width = ag->ag_size[0],
-            height = ag->ag_size[1];
-    A2MPAR  *prTitle = ag->ag_title.get();
+    double  width = ag.ag_size[0],
+            height = ag.ag_size[1];
+    A2MPAR  *prTitle = ag.ag_title.get();
 
     A2mFrGrfPrepare();
     if(prTitle)
@@ -1277,39 +1277,39 @@ int A2mFrGrfInit(A2MGRF * ag)
 }
 
 /*NH*/
-int A2mFrGrfEnd(A2MGRF * ag)
+int A2mFrGrfEnd(A2MGRF& ag)
 {
     FILE    *fd = A2M_fdfrm;
-    A2MPAR  *prFootnote = ag->ag_footnote.get();
+    A2MPAR  *prFootnote = ag.ag_footnote.get();
 
     fprintf(fd, " > # end frame %d\n", A2M_FRAMEID++);
     A2mFrPrintPar(prFootnote, 0, 0, 0, 0, -1, "");
     return(0);
 }
 
-int A2mFrGrfPen(A2MPEN * pen)
+int A2mFrGrfPen(const A2MPEN& pen)
 {
     int     i;
     FILE    *fd = A2M_fdfrm;
 
-    fprintf(fd, "<PenWidth %3.1lf pt> <ObColor `%s'> ", pen->p_width, pen->p_color);
-    if(pen->p_nbsegments == 0) fprintf(fd, "<DashedPattern <DashedStyle Solid>>");
+    fprintf(fd, "<PenWidth %3.1lf pt> <ObColor `%s'> ", pen.p_width, pen.p_color);
+    if(pen.p_nbsegments == 0) fprintf(fd, "<DashedPattern <DashedStyle Solid>>");
     else {
-        fprintf(fd, "<DashedPattern <DashedStyle Dashed> <NumSegments %d>", pen->p_nbsegments);
-        for(i = 0; i < pen->p_nbsegments; i++)
-            fprintf(fd, "<DashSegment  %3.1lf pt> ", pen->p_segment[i]);
+        fprintf(fd, "<DashedPattern <DashedStyle Dashed> <NumSegments %d>", pen.p_nbsegments);
+        for(i = 0; i < pen.p_nbsegments; i++)
+            fprintf(fd, "<DashSegment  %3.1lf pt> ", pen.p_segment[i]);
         fprintf(fd, ">");
     }
     return(0);
 }
 
 /*NH*/
-int A2mFrGrfBrush(A2MBRUSH * brush)
+int A2mFrGrfBrush(const A2MBRUSH& brush)
 {
     FILE    *fd = A2M_fdfrm;
 
     fprintf(fd, "<DashedPattern <DashedStyle Solid>>");
-    fprintf(fd, "<Fill %d> <ObColor `%s'> ", brush->b_fill, brush->b_color);
+    fprintf(fd, "<Fill %d> <ObColor `%s'> ", brush.b_fill, brush.b_color);
     return(0);
 }
 
@@ -1337,8 +1337,8 @@ int A2mFrGrfLine(int axis, double x1, double y1, double x2, double y2, int props
     }
 
     fprintf(fd, " <PolyLine <GroupID %d> <Pen 0> ", GR_obj_id);
-    A2mFrGrfGetPen(props, &pen);
-    A2mFrGrfPen(&pen);
+    A2mFrGrfGetPen(props, pen);
+    A2mFrGrfPen(pen);
 
     fprintf(fd, " <NumPoints 2> <Point %5.2f %5.2f> <Point %5.2f %5.2f>",
             x1, GR_HEIGHT -  y1,
@@ -1396,7 +1396,7 @@ int A2mFrGrfLabel(int nbr, int type, A2MPAR * title, int props)
 }
 */
 /*NH*/
-int A2mFrGrfPar(int axis, double x, double y, A2MPAR *par, const std::string& align, const std::string& color)
+int A2mFrGrfPar(int axis, double x, double y, A2MPAR& par, const std::string& align, const std::string& color)
 {
     int         i;
     FILE        *fd = A2M_fdfrm;
@@ -1415,10 +1415,10 @@ int A2mFrGrfPar(int axis, double x, double y, A2MPAR *par, const std::string& al
     }
 
     fprintf(fd, "<TextLine <GroupID %d>", GR_obj_id);
-    fprintf(fd, "  <Font <FTag `%s'> <FColor `%s'>>", par->ap_tag.c_str(), color.c_str());
+    fprintf(fd, "  <Font <FTag `%s'> <FColor `%s'>>", par.ap_tag.c_str(), color.c_str());
     fprintf(fd, "  <TLAlignment %s> <TLOrigin %5.2f %5.2f>", align.c_str(),
             x,  GR_HEIGHT - y);
-    for(i = 0 ; i < par->ap_strs.size() ; i++) A2mFrPrintStr(fd, *par, i);
+    for(i = 0 ; i < par.ap_strs.size() ; i++) A2mFrPrintStr(fd, par, i);
     fprintf(fd, ">\n");
     return(0);
 }
@@ -1463,8 +1463,8 @@ int A2mFrGrfBox(int axis, double x, double y, double w, double h, int props)
     }
 
     fprintf(fd,"<Rectangle <GroupID %d> <Pen 0> <PenWidth 0.2 pt>", GR_obj_id);
-    A2mFrGrfGetBrush(props, &brush);
-    A2mFrGrfBrush(&brush);
+    A2mFrGrfGetBrush(props, brush);
+    A2mFrGrfBrush(brush);
 
     if(h >= 0) t = y + h;
     else t = y;
@@ -1475,9 +1475,11 @@ int A2mFrGrfBox(int axis, double x, double y, double w, double h, int props)
 }
 
 /*NH*/
-int A2mFrGrfPolyLine(int axis, int nobs, double * vals, int props)
+// vals: x,y pairs
+int A2mFrGrfPolyLine(int axis, std::span<const double> vals, int props)
 {
     int     i;
+    int     nobs = (int)vals.size() / 2;
     A2MPEN  pen;
     FILE    *fd = A2M_fdfrm;
     double  y_0;
@@ -1486,8 +1488,8 @@ int A2mFrGrfPolyLine(int axis, int nobs, double * vals, int props)
     else y_0 = GR_Z_0;
 
     fprintf(fd, "<PolyLine <GroupID %d> <Fill 15> <Pen 0>", GR_obj_id);
-    A2mFrGrfGetPen(props, &pen);
-    A2mFrGrfPen(&pen);
+    A2mFrGrfGetPen(props, pen);
+    A2mFrGrfPen(pen);
 
     fprintf(fd, "<NumPoints %d>", nobs);
     for(i = 0; i < nobs; i++) {
@@ -1499,7 +1501,7 @@ int A2mFrGrfPolyLine(int axis, int nobs, double * vals, int props)
 }
 
 /*NH*/
-int A2mFrGrfPolyBar(int axis, int nobs, double * vals, double width, int props)
+int A2mFrGrfPolyBar(int axis, std::span<const double> vals, double width, int props)
 {
     /*
         int     i,
@@ -1516,25 +1518,25 @@ int A2mFrGrfPolyBar(int axis, int nobs, double * vals, double width, int props)
 
 /*********** TEMPORARY OBJECTS *******************/
 /*NH*/
-int A2mFrGrfGetPen(int props, A2MPEN * pen)
+int A2mFrGrfGetPen(int props, A2MPEN& pen)
 {
     extern A2MPEN      A2mFrGridPen;
     extern  A2MPEN     *A2mFrGrfdPen;
 
     if(props < 0)
-        memcpy(pen, &A2mFrGridPen, sizeof(A2MPEN));
+        pen = A2mFrGridPen;
     else
-        memcpy(pen, &(A2mFrGrfdPen[props]), sizeof(A2MPEN));
+        pen = A2mFrGrfdPen[props];
     return(0);
 }
 
 
 /*NH*/
-int A2mFrGrfGetBrush(int props, A2MBRUSH * brush)
+int A2mFrGrfGetBrush(int props, A2MBRUSH& brush)
 {
     extern  A2MBRUSH    *A2mFrGrfdBrush;
 
-    memcpy(brush, &(A2mFrGrfdBrush[props]), sizeof(A2MBRUSH));
+    brush = A2mFrGrfdBrush[props];
     return(0);
 }
 

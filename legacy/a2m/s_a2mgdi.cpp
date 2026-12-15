@@ -1148,32 +1148,32 @@ int A2mGdiTsf(double x1, double y1, int *gx1, int *gy1)
 }
 
 /*NH*/
-int A2mGdiGrfInit(A2MGRF * ag)
+int A2mGdiGrfInit(A2MGRF& ag)
 {
     A2mGdiGrfPrepare();
-    if(ag->ag_title) {          /* JMP 19-02-98 */
-	A2mGdiWritePar(ag->ag_title.get(), 0, A2M_GDI_CURY, ag->ag_w, ag->ag_title->ap_ppr.pp_just);  /* JMP 24-02-98 */
-	A2M_GDI_CURY += ag->ag_title->ap_h + ag->ag_title->ap_spacea;
+    if(ag.ag_title) {          /* JMP 19-02-98 */
+	A2mGdiWritePar(ag.ag_title.get(), 0, A2M_GDI_CURY, ag.ag_w, ag.ag_title->ap_ppr.pp_just);  /* JMP 24-02-98 */
+	A2M_GDI_CURY += ag.ag_title->ap_h + ag.ag_title->ap_spacea;
 	}
-    A2M_GDI_GRW = ag->ag_w;
-    A2M_GDI_GRH = ag->ag_h;
-    WprSetPen(1, A2mPtsToPix(ag->ag_box), 0); /* JMP 20-02-98 */
-    WprSetBrush(ag->ag_fillbrush); /* JMP 20-02-98 */
-    if(A2M_GDI_COLOR) WprSetColor(ag->ag_fillcolor);  /* JMP 20-02-98 */
+    A2M_GDI_GRW = ag.ag_w;
+    A2M_GDI_GRH = ag.ag_h;
+    WprSetPen(1, A2mPtsToPix(ag.ag_box), 0); /* JMP 20-02-98 */
+    WprSetBrush(ag.ag_fillbrush); /* JMP 20-02-98 */
+    if(A2M_GDI_COLOR) WprSetColor(ag.ag_fillcolor);  /* JMP 20-02-98 */
     else              WprSetColor(0); /* JMP 24-02-98 */
-    if(ag->ag_fillbrush || ag->ag_box) /* JMP 20-02-98 */
+    if(ag.ag_fillbrush || ag.ag_box) /* JMP 20-02-98 */
        WprRectangle(A2M_GDI_MARGX, A2M_GDI_MARGY + A2M_GDI_CURY,
 		 A2M_GDI_GRW, A2M_GDI_GRH);
     return(0);
 }
 
 /*NH*/
-int A2mGdiGrfEnd(A2MGRF * ag)
+int A2mGdiGrfEnd(A2MGRF& ag)
 {
-    if(ag->ag_footnote == 0) return(0);
-    A2M_GDI_CURY += ag->ag_h + ag->ag_footnote->ap_spaceb;
-    A2mGdiWritePar(ag->ag_footnote.get(), 0, A2M_GDI_CURY, ag->ag_w, -1);
-    A2M_GDI_CURY += ag->ag_footnote->ap_h;
+    if(ag.ag_footnote == 0) return(0);
+    A2M_GDI_CURY += ag.ag_h + ag.ag_footnote->ap_spaceb;
+    A2mGdiWritePar(ag.ag_footnote.get(), 0, A2M_GDI_CURY, ag.ag_w, -1);
+    A2M_GDI_CURY += ag.ag_footnote->ap_h;
     return(0);
 }
 
@@ -1214,7 +1214,7 @@ int A2mGdiGrfText(int axis, double x, double y, const std::string& string, const
 */
 
 /*NH*/
-int A2mGdiGrfPar(int axis, double x, double y, A2MPAR *par, const std::string& align, const std::string& color)
+int A2mGdiGrfPar(int axis, double x, double y, A2MPAR& par, const std::string& align, const std::string& color)
 {
     int     gx1, gy1;
 
@@ -1229,18 +1229,18 @@ int A2mGdiGrfPar(int axis, double x, double y, A2MPAR *par, const std::string& a
     gx1 -= A2M_GDI_MARGX;
     gy1 -= A2M_GDI_MARGY;
 
-    A2mGdiPrepPar1(par);
-    A2mGdiPrepPar2(par, A2M_GDI_GRW);
-    par->ap_spaceb = 0;
-    par->ap_lmarg = 0;
+    A2mGdiPrepPar1(&par);
+    A2mGdiPrepPar2(&par, A2M_GDI_GRW);
+    par.ap_spaceb = 0;
+    par.ap_lmarg = 0;
     switch(align[0]) {
 	case 'L' : break;
-	case 'C' : gx1 -= par->ap_w / 2; break;
-	case 'R' : gx1 -= par->ap_w; break;
+	case 'C' : gx1 -= par.ap_w / 2; break;
+	case 'R' : gx1 -= par.ap_w; break;
 	}
 
-    gy1 -= par->ap_h / 2;
-    A2mGdiWritePar(par, gx1, gy1, par->ap_w, -1);
+    gy1 -= par.ap_h / 2;
+    A2mGdiWritePar(&par, gx1, gy1, par.ap_w, -1);
     return(0);
 }
 
@@ -1284,9 +1284,11 @@ int A2mGdiGrfBox(int axis, double x, double y, double w, double h, int props)
 }
 
 /*NH*/
-int A2mGdiGrfPolyLine(int axis, int nobs, double * vals, int props)
+// vals: x,y pairs
+int A2mGdiGrfPolyLine(int axis, std::span<const double> vals, int props)
 {
     int     i;
+    int     nobs = (int)vals.size() / 2;
     double  y_0;
     long    *lvals = (long *)SCR_malloc(nobs * 2 * sizeof(long));
 
@@ -1304,9 +1306,11 @@ int A2mGdiGrfPolyLine(int axis, int nobs, double * vals, int props)
 }
 
 /*NH*/
-int A2mGdiGrfPolyBar(int axis, int nobs, double * vals, double width, int props)
+// vals: x,y pairs
+int A2mGdiGrfPolyBar(int axis, std::span<const double> vals, double width, int props)
 {
     int     i;
+    int     nobs = (int)vals.size() / 2;
 
     for(i = 0; i < nobs; i++) {
 	A2mGdiGrfBox(axis, vals[i*2] - width/2.0, 0.0, width, vals[i*2+1], props);
