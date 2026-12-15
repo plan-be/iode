@@ -151,7 +151,7 @@ Ces variables sont définies dans la section [GDI] du fichier .ini.
 int A2mToGdiEMF(const std::string& a2mfile, const std::string& outfile, int w, int h)
 {
     std::unique_ptr<A2MFILE> af;
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
 
     af = std::make_unique<A2MFILE>(a2mfile, 0);
     if(!af->is_open()) return(-1);
@@ -164,7 +164,7 @@ int A2mToGdiEMF(const std::string& a2mfile, const std::string& outfile, int w, i
     while(1) {
 	ao = af->read_obj();
 	if(ao == 0) break;
-	A2mGdiPrintObj(ao);
+	A2mGdiPrintObj(ao.release());
 	}
 
     A2mGdiPrintObj((A2MOBJ *)0);
@@ -185,7 +185,7 @@ en un fichier EMF outfile.
 int A2mGdiEMFGrf(const std::string& a2mfile, const std::string& outfile)
 {
     std::unique_ptr<A2MFILE> af;
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
     A2MGRF  *ag;
     int     w, h;
 
@@ -209,7 +209,7 @@ int A2mGdiEMFGrf(const std::string& a2mfile, const std::string& outfile)
 	A2mGdiEMFEnd();
 
 	if(A2mGdiEMFInit(outfile, w, h)) goto fin;
-	A2mGdiPrintObj(ao);
+	A2mGdiPrintObj(ao.release());
 	A2mGdiPrintObj((A2MOBJ *)0);
 	A2mGdiEMFEnd();
 	}

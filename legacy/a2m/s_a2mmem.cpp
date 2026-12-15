@@ -227,7 +227,7 @@ partie d'un objet est en enregistrée, soit l'objet n'est pas imprimé
 
 int A2MFILE::mem_flush()
 {
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
 
     if(af_dest == A2M_DESTDUMMY) return(0);
 
@@ -238,13 +238,13 @@ int A2MFILE::mem_flush()
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
             case A2M_DESTGDIPRT :
             case A2M_DESTGDIWMF :
-            case A2M_DESTGDIEMF : A2mGdiPrintObj(ao); break;
+            case A2M_DESTGDIEMF : A2mGdiPrintObj(ao.release()); break;
 #endif
-            case A2M_DESTRTF    : A2mRtfPrintObj(ao); break;
-            case A2M_DESTHTML   : A2mHtmlPrintObj(ao, 1); break; /* JMP 19-10-99 */
-            case A2M_DESTFRM    : A2mFrPrintObj(ao); break;
-            case A2M_DESTCSV    : A2mCsvPrintObj(ao); break;
-            case A2M_DESTTCHRT  : A2mChrtPrintObj(ao); break;
+            case A2M_DESTRTF    : A2mRtfPrintObj(ao.release()); break;
+            case A2M_DESTHTML   : A2mHtmlPrintObj(ao.release(), 1); break; /* JMP 19-10-99 */
+            case A2M_DESTFRM    : A2mFrPrintObj(ao.release()); break;
+            case A2M_DESTCSV    : A2mCsvPrintObj(ao.release()); break;
+            case A2M_DESTTCHRT  : A2mChrtPrintObj(ao.release()); break;
             default : break;
             }
         }

@@ -257,15 +257,15 @@ std::string A2MFILE::def_par()
 /*NH*/
 
 /*NH*/
-A2MOBJ *A2MFILE::read_line(
+std::unique_ptr<A2MOBJ> A2MFILE::read_line(
     int     type
 )
 
 {
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;
     A2MLINE *al;
 
-    ao = new A2MOBJ(A2M_LINE);
+    ao = std::make_unique<A2MOBJ>(A2M_LINE);
     al = ao->get<A2MLINE>();
 
     al->al_type = type;
@@ -275,13 +275,13 @@ A2MOBJ *A2MFILE::read_line(
 }
 
 /*NH*/
-A2MOBJ *A2MFILE::read_goto()
+std::unique_ptr<A2MOBJ> A2MFILE::read_goto()
 
 {
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;
     A2MGOTO *ag;
 
-    ao = new A2MOBJ(A2M_GOTO);
+    ao = std::make_unique<A2MOBJ>(A2M_GOTO);
     ag = ao->get<A2MGOTO>();
 
     ag->ag_x = CppReadDbl(af_cpp.get());
@@ -291,13 +291,13 @@ A2MOBJ *A2MFILE::read_goto()
 }
 
 /*NH*/
-A2MOBJ *A2MFILE::read_margins()
+std::unique_ptr<A2MOBJ> A2MFILE::read_margins()
 
 {
-    A2MOBJ      *ao;
+    std::unique_ptr<A2MOBJ> ao;
     A2MMARGINS  *am;
 
-    ao = new A2MOBJ(A2M_MARGINS);
+    ao = std::make_unique<A2MOBJ>(A2M_MARGINS);
     am = ao->get<A2MMARGINS>();
 
     am->am_left     = CppReadDbl(af_cpp.get());
@@ -310,12 +310,12 @@ A2MOBJ *A2MFILE::read_margins()
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2MFILE::read_page()
+std::unique_ptr<A2MOBJ> A2MFILE::read_page()
 {
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;
     A2MPAGE *apg;
 
-    ao = new A2MOBJ(A2M_PAGE);
+    ao = std::make_unique<A2MOBJ>(A2M_PAGE);
     apg = ao->get<A2MPAGE>();
 
     CppSkipToEol(af_cpp.get());
@@ -324,12 +324,12 @@ A2MOBJ *A2MFILE::read_page()
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2MFILE::read_topic()
+std::unique_ptr<A2MOBJ> A2MFILE::read_topic()
 {
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;
     A2MTOP  *atp;
 
-    ao = new A2MOBJ(A2M_TOPIC);
+    ao = std::make_unique<A2MOBJ>(A2M_TOPIC);
     atp = ao->get<A2MTOP>();
 
     A2M_CURTOPIC = atp->atp_nb = (short)CppReadLong(af_cpp.get());
@@ -359,12 +359,12 @@ void A2MFILE::read_topic_keyws(A2MTOP& atp)
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2MFILE::read_topic_alias()
+std::unique_ptr<A2MOBJ> A2MFILE::read_topic_alias()
 {
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;
     A2MTOP  *atp;
 
-    ao = new A2MOBJ(A2M_TOPICALIAS);
+    ao = std::make_unique<A2MOBJ>(A2M_TOPICALIAS);
     atp = ao->get<A2MTOP>();
 
     atp->atp_nb = A2M_CURTOPIC;
@@ -440,15 +440,15 @@ int A2MFILE::read_topics_link()
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2MFILE::read_par()
+std::unique_ptr<A2MOBJ> A2MFILE::read_par()
 {
     int     ch, i;
-    A2MOBJ  *ao;
+    std::unique_ptr<A2MOBJ> ao;
     A2MPAR  *ap;
     U_ch    *line;
     U_ch    ignorechars[256]; /* JMP 24-07-2014 */
 
-    ao = new A2MOBJ(A2M_PAR, af_pprs);
+    ao = std::make_unique<A2MOBJ>(A2M_PAR, af_pprs);
     ap = ao->get<A2MPAR>();
 
     ap->ap_lfon = A2M_LFON;
@@ -490,10 +490,7 @@ A2MOBJ *A2MFILE::read_par()
         ap->add_line(txt);
     }
 
-    if(ap->ap_strs.empty()) {
-        delete ao;
-        ao = 0;
-    }
+    if(ap->ap_strs.empty()) ao.reset();
 
     return(ao);
 }
@@ -694,9 +691,9 @@ int A2MFILE::read_par_line(std::unique_ptr<A2MPAR>& ap)
 }
 
 /*NH*/
-A2MOBJ *A2MFILE::read_tbl()
+std::unique_ptr<A2MOBJ> A2MFILE::read_tbl()
 {
-    A2MOBJ  *ao = new A2MOBJ(A2M_TBL);
+    auto    ao = std::make_unique<A2MOBJ>(A2M_TBL);
     A2MTBL  *at = ao->get<A2MTBL>();
     U_ch    str[51];
     int     ch, pos = 1, i;
@@ -1103,10 +1100,10 @@ int A2MFILE::skip_brackets()
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2MFILE::read_graph()
+std::unique_ptr<A2MOBJ> A2MFILE::read_graph()
 
 {
-    A2MOBJ  *ao = new A2MOBJ(A2M_GRF, af_pprs);
+    auto    ao = std::make_unique<A2MOBJ>(A2M_GRF, af_pprs);
     A2MGRF  *ag = ao->get<A2MGRF>();
     U_ch    str[51];
     int     ch, i;
@@ -1253,15 +1250,14 @@ fin:
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2MFILE::read_cmd()
+std::unique_ptr<A2MOBJ> A2MFILE::read_cmd()
 {
     char    str[51];
-    A2MOBJ  *ao = 0;
 
     CppReadWord(af_cpp.get(), (U_ch *)str, 50);
 
     SCR_lower((U_ch *)str);
-    if(read_cmd_no_obj(str)) return(ao);
+    if(read_cmd_no_obj(str)) return(nullptr);
     else if(strcmp(str, "page")  == 0) {
         return(read_page());
     }
@@ -1294,7 +1290,7 @@ A2MOBJ *A2MFILE::read_cmd()
     }
     else {
         print_error("Unrecognized command");
-        return(ao);
+        return(nullptr);
     }
 }
 
@@ -1442,14 +1438,14 @@ int A2MFILE::read_tshading()
 
 /*NH*/
 /*NH*/
-A2MOBJ *A2MFILE::read_obj()
+std::unique_ptr<A2MOBJ> A2MFILE::read_obj()
 {
     int     ch;
-    A2MOBJ  *ao = 0;
+    std::unique_ptr<A2MOBJ> ao;
 
     while(1) {
         ch = CppGetc(af_cpp.get());
-        if(ch == EOF) return(ao);
+        if(ch == EOF) return(nullptr);
         if(ch == A2M_CMDCH) {
             ao = read_cmd();
             if(ao) return(ao);
@@ -1982,7 +1978,6 @@ int A2mAdd1Topic(A2MOBJ& ao)
 int A2MFILE::read_all_topics()
 {
     int     ch;
-    A2MOBJ  *ao;
     char    str[51];
 
     while(1) {
@@ -2012,14 +2007,10 @@ int A2MFILE::read_all_topics()
                 read_topics_link();
             }
             else if(strcmp(str, "topic") == 0) {
-                ao = read_topic();
-                A2mAdd1Topic(*ao);
-                delete ao;
+                A2mAdd1Topic(*read_topic());
             }
             else if(strcmp(str, "topicalias") == 0) {
-                ao = read_topic_alias();
-                A2mAdd1Topic(*ao);
-                delete ao;
+                A2mAdd1Topic(*read_topic_alias());
             }
             else if(strcmp(str, "bminidoc") == 0) {
                 read_anchor(1);
@@ -2230,7 +2221,7 @@ int A2MFILE::read_anchor(int save)
     int         aa_i = -1;  // index of the new anchor in A2M_ANCHORS (read_obj() may add other anchors)
     int         ch, nl = 0;
     U_ch        str[128];
-    A2MOBJ      *ao;
+    std::unique_ptr<A2MOBJ> ao;
     bool        eof;
 
     if(save) {
@@ -2247,7 +2238,6 @@ int A2MFILE::read_anchor(int save)
         ao = read_obj();
         eof = (ao == 0);
         if(save && ao) A2M_ANCHORS[aa_i].aa_aos.push_back(std::move(*ao));
-        delete ao;
 
         while(1) {
             ch = CppGetc(af_cpp.get());
