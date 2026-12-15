@@ -75,41 +75,41 @@ int     ask
     switch(dest) {
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
         case A2M_DESTGDIPRT :
-            if(A2mGdiPrinterInit(0L, ask, A2mStr(outfile))) goto err;
+            if(A2mGdiPrinterInit(0L, ask, af->af_outfile)) goto err;
             A2mGdiSetCatalog(af->af_pprs);
             break;
 #ifndef NOEMF // Suppression des EMF/WMF pour iodew
         case A2M_DESTGDIEMF :
-            if(A2mGdiEMFInit(outfile, 120, 90)) goto err;
+            if(A2mGdiEMFInit(af->af_outfile, 120, 90)) goto err;
             A2mGdiSetCatalog(af->af_pprs);
             break;
         case A2M_DESTGDIWMF :
-            if(A2mGdiWMFInit(outfile, 120, 90)) goto err;
+            if(A2mGdiWMFInit(af->af_outfile, 120, 90)) goto err;
             A2mGdiSetCatalog(af->af_pprs);
             break;
 #endif
 #endif            
         case A2M_DESTRTF :
-            if(A2mRtfInit((char *)outfile, ask)) goto err;
+            if(A2mRtfInit(af->af_outfile, ask)) goto err;
             break;
         case A2M_DESTHTML :
-            if(A2mHtmlInit((char *)outfile, ask)) goto err; /* JMP 29-04-99 */
+            if(A2mHtmlInit(af->af_outfile, ask)) goto err; /* JMP 29-04-99 */
             break;
         case A2M_DESTFRM :
-            if(A2mFrInit((char *)outfile)) goto err;
+            if(A2mFrInit(af->af_outfile)) goto err;
             break;
         case A2M_DESTA2M :
             if(ask)
-                af->af_fda2m = fopen((char *)outfile, "a+");
+                af->af_fda2m.reset(fopen(af->af_outfile.c_str(), "a+"));
             else
-                af->af_fda2m = fopen((char *)outfile, "w+");
-            if(af->af_fda2m == 0) goto err;
+                af->af_fda2m.reset(fopen(af->af_outfile.c_str(), "w+"));
+            if(!af->af_fda2m) goto err;
             break;
         case A2M_DESTCSV :
-            if(A2mCsvInit((char *)outfile)) goto err;
+            if(A2mCsvInit(af->af_outfile)) goto err;
             break;
         case A2M_DESTTCHRT :
-            if(A2mChrtInit((char *)outfile)) goto err;
+            if(A2mChrtInit(af->af_outfile)) goto err;
             break;
         case A2M_DESTDUMMY : break;
         default : return(af);
@@ -151,9 +151,9 @@ int A2MFILE::mem_record(U_ch * str)
     if(af_dest == A2M_DESTDUMMY) return(0);
 
     if(af_dest == A2M_DESTA2M)
-        fprintf(af_fda2m, "%s", str);
+        fprintf(af_fda2m.get(), "%s", str);
     else
-        CppRecordLILO(af_cpp, str);
+        CppRecordLILO(af_cpp.get(), str);
 
     return(0);
 }
@@ -196,9 +196,9 @@ int A2MFILE::mem_record_file(const std::string& filename)
         if(SCR_read_line(fd, buf, 511) < 0) break;
         strcat((char *)buf, "\n");
         if(af_dest == A2M_DESTA2M)
-            fprintf(af_fda2m, "%s", buf);
+            fprintf(af_fda2m.get(), "%s", buf);
         else
-            CppRecordLILO(af_cpp, buf);
+            CppRecordLILO(af_cpp.get(), buf);
         }
     fclose(fd);
     return(0);
@@ -306,16 +306,16 @@ int A2MFILE::mem_end(A2MFILE * af)
 #endif
 #endif
         case A2M_DESTRTF :
-            A2mRtfEnd((char *)af->af_outfile.c_str(), *af->af_pprs);
+            A2mRtfEnd(af->af_outfile, *af->af_pprs);
             break;
         case A2M_DESTHTML :
             A2mHtmlEnd();
             break;
         case A2M_DESTFRM :
-            A2mFrEnd((char *)af->af_outfile.c_str(), *af->af_pprs);
+            A2mFrEnd(af->af_outfile, *af->af_pprs);
             break;
         case A2M_DESTA2M :
-            fclose(af->af_fda2m);
+            af->af_fda2m.reset();
             break;
         case A2M_DESTCSV :
             A2mCsvEnd();
