@@ -13,7 +13,8 @@ int A2mChrtInit(const std::string& outfile)
 }
 
 /*NH*/
-int A2mChrtPrintObj(A2MOBJ *ao)
+// prints the object ao and frees it
+int A2mChrtPrintObj(std::unique_ptr<A2MOBJ> ao)
 {
     int     hdl;
 
@@ -23,7 +24,6 @@ int A2mChrtPrintObj(A2MOBJ *ao)
 	ChrtEnd(hdl);
 	}
 
-    delete ao;
     return(0);
 }
 

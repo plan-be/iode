@@ -29,8 +29,8 @@ void A2mGdiSetCatalog(const std::shared_ptr<A2MPPRCAT>& pprs)
 {
     A2M_GDI_PPRS = pprs;
 }
-A2MOBJ  **A2M_OBJS;
-int     A2M_NBOBJS = 0;
+// objects waiting to be printed on the current page (kept with the next object)
+static std::vector<std::unique_ptr<A2MOBJ>> A2M_OBJS;
 extern int A2M_CUROBJ;
 
 /******** Paramètres *************/
@@ -72,9 +72,7 @@ int A2mGdiPrinterEnd()
 /*NH*/
 int A2mGdiAllEnd()
 {
-    SCR_free(A2M_OBJS);
-    A2M_OBJS = 0;
-    A2M_NBOBJS = 0;
+    A2M_OBJS.clear();
     return(0);
 }
 
@@ -181,7 +179,7 @@ Ces variables sont définies dans la section [GDI] du fichier .ini.
 int A2mToGdiPrinter(HWND hWndOwner, int Dlg, U_ch* JobTitle, U_ch* a2mfile)
 {
     std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
 
     af = std::make_unique<A2MFILE>((char *)a2mfile, 0);
     if(!af->is_open()) return(-1);
@@ -195,53 +193,46 @@ int A2mToGdiPrinter(HWND hWndOwner, int Dlg, U_ch* JobTitle, U_ch* a2mfile)
     while(1) {
 	ao = af->read_obj();
 	if(ao == 0) break;
-	A2mGdiPrintObj(ao.release());
+	A2mGdiPrintObj(std::move(ao));
 	}
 
-    A2mGdiPrintObj((A2MOBJ *)0);
+    A2mGdiPrintObj(nullptr);
     A2mGdiPrinterEnd();
     af.reset();
     return(0);
 }
 
 /*NH*/
-int A2mGdiPrintObj(A2MOBJ *ao)
+// prints the object ao and frees it; ao null: prints the objects waiting and ends the page
+int A2mGdiPrintObj(std::unique_ptr<A2MOBJ> ao)
 {
-    int     i, h, toth;
+    int     h = 0, toth;
     char    msg[80];
 
-    for(i = h = 0 ; i < A2M_NBOBJS ; i++)
-	h += A2M_OBJS[i]->ao_h + A2M_OBJS[i]->ao_spacea +
-				 A2M_OBJS[i]->ao_spaceb;
+    for(const auto& obj : A2M_OBJS)
+	h += obj->ao_h + obj->ao_spacea + obj->ao_spaceb;
     if(ao) {
 	A2mCalcObjSize(*ao, A2M_GDI_W);
 	toth = h + ao->ao_h + ao->ao_spaceb;
 	if(ao->ao_kwn && (!ao->ao_newpage) &&
 			    toth + ao->ao_spacea < A2M_GDI_H) {
-	    A2M_OBJS = (A2MOBJ **)
-		    SCR_realloc(A2M_OBJS, sizeof(A2MOBJ *),
-				A2M_NBOBJS, A2M_NBOBJS + 1);
-	    A2M_OBJS[A2M_NBOBJS] = ao;
-	    A2M_NBOBJS++;
+	    A2M_OBJS.push_back(std::move(ao));
 	    return(0);
 	    }
 	if(toth + A2M_GDI_CURY > A2M_GDI_H) A2mFormFeed();
 	}
 
-    for(i = 0 ; i < A2M_NBOBJS ; i++) {
+    for(const auto& obj : A2M_OBJS) {
 	sprintf(msg, "Printing Page %d - Object %d",
 			    A2M_GDI_CURPAGE, A2M_CUROBJ++);
 	A2mMessage(msg);
-	A2mGdiWriteObj(*A2M_OBJS[i]);
-	delete A2M_OBJS[i];
-	A2M_OBJS[i] = 0;
+	A2mGdiWriteObj(*obj);
 	}
-    A2M_NBOBJS = 0;
+    A2M_OBJS.clear();
 
     if(ao) {
 	if(ao->ao_newpage) A2mFormFeed(); /* JMP 08-09-97 */
 	A2mGdiWriteObj(*ao);
-	delete ao;
 	}
     else { /* Fin de l'impression */
 	A2mPageHead();

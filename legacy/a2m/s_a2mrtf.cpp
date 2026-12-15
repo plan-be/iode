@@ -150,7 +150,7 @@ d'aide de Microsot : hcw.exe. Le processus se déroule comme suit :
 int A2mToRtf(const std::string& a2mfile, const std::string& outfile, int wh)
 {
     std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
     int     rc;
 
     A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
@@ -169,7 +169,7 @@ int A2mToRtf(const std::string& a2mfile, const std::string& outfile, int wh)
     while(1) {
 	ao = af->read_obj();
 	if(ao == 0) break;
-	A2mRtfPrintObj(ao.release());
+	A2mRtfPrintObj(std::move(ao));
 	}
 
     A2mFreeTopics();  /* JMP 24-05-99 */
@@ -253,7 +253,8 @@ void A2mRtfPrintPgHeadFoot(const std::string& txt, int type)
 
 
 /*NH*/
-int A2mRtfPrintObj(A2MOBJ * ao)
+// prints the object ao and frees it
+int A2mRtfPrintObj(std::unique_ptr<A2MOBJ> ao)
 {
     char        msg[80];
     extern int  A2M_CUROBJ;
@@ -268,33 +269,26 @@ int A2mRtfPrintObj(A2MOBJ * ao)
     
     if(ao->ao_type == A2M_PAR) {
         A2mRtfPrintPar(ao->get<A2MPAR>(), 0);
-        delete ao;
         return(0);
 	}
 
     if(ao->ao_type == A2M_TOPIC) {
         A2mRtfPrintTopic(ao->get<A2MTOP>());
-        delete ao;
         return(0);
 	}
 
     if(ao->ao_type == A2M_TBL) {
         A2mRtfPrintTbl(*ao->get<A2MTBL>());
-        delete ao;
         return(0);
 	}
 
     if(ao->ao_type == A2M_GRF) {
-        A2mRtfPrintGrf(*ao);
-#if !defined(SCRW32) && !defined(DOSW32) && !defined(SCRGNOME)
-        delete ao;
-#endif
+        A2mRtfPrintGrf(std::move(ao));
         return(0);
 	}
 
     if(ao->ao_type == A2M_PAGE) {
         A2mRtfPrintPage(*ao->get<A2MPAGE>(), 0);
-        delete ao;
         return(0);
 	}
     return(0);

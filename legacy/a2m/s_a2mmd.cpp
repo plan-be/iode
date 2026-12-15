@@ -108,7 +108,7 @@ Ces variables sont définies dans la section [HTML] du fichier .ini.
 int A2mToMD(const std::string& a2mfile, const std::string& outfile)
 {
     std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
 
     A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
     af = std::make_unique<A2MFILE>(a2mfile, 0);
@@ -126,7 +126,7 @@ int A2mToMD(const std::string& a2mfile, const std::string& outfile)
     while(1) {
         ao = af->read_obj();
         if(ao == 0) break;
-        A2mMDPrintObj(ao.release(), 1);
+        A2mMDPrintObj(std::move(ao));
     }
 
     A2mMDEnd(outfile);
@@ -238,30 +238,36 @@ int A2mMDEnd(const std::string& outfile)
 }
 
 /*NH*/
-int A2mMDPrintObj(A2MOBJ* ao, int del)
+// prints the object ao (not freed)
+int A2mMDPrintObj(A2MOBJ& ao)
 {
     char        msg[80];
     extern int  A2M_CUROBJ;
 
     sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
     A2mMessage(msg);
-    if(ao->ao_type == A2M_PAR)
-        A2mMDPrintPar(*ao->get<A2MPAR>(), 0, 0);
+    if(ao.ao_type == A2M_PAR)
+        A2mMDPrintPar(*ao.get<A2MPAR>(), 0, 0);
 
-    if(ao->ao_type == A2M_TOPIC)
-        A2mMDPrintTopic(*ao->get<A2MTOP>(), 0);
+    if(ao.ao_type == A2M_TOPIC)
+        A2mMDPrintTopic(*ao.get<A2MTOP>(), 0);
 
-    if(ao->ao_type == A2M_TOPICALIAS) /* JMP 09-09-99 */
-        A2mMDPrintTopic(*ao->get<A2MTOP>(), 1);
+    if(ao.ao_type == A2M_TOPICALIAS) /* JMP 09-09-99 */
+        A2mMDPrintTopic(*ao.get<A2MTOP>(), 1);
 
-    if(ao->ao_type == A2M_TBL)
-        A2mMDPrintTbl(*ao->get<A2MTBL>());
+    if(ao.ao_type == A2M_TBL)
+        A2mMDPrintTbl(*ao.get<A2MTBL>());
 
-    if(ao->ao_type == A2M_GRF)
-        A2mMDPrintGrf(*ao->get<A2MGRF>());
+    if(ao.ao_type == A2M_GRF)
+        A2mMDPrintGrf(*ao.get<A2MGRF>());
 
-    if(del) delete ao;
     return(0);
+}
+
+// prints the object ao and frees it
+int A2mMDPrintObj(std::unique_ptr<A2MOBJ> ao)
+{
+    return A2mMDPrintObj(*ao);
 }
 
 /*NH*/
@@ -845,7 +851,7 @@ int A2mMDAnchor(const std::string& ref)
     aa_nb = A2mFindAnchor(ref);
     if(aa_nb < 0) return(-1);
     for(A2MOBJ& ao : A2M_ANCHORS[aa_nb].aa_aos)
-        A2mMDPrintObj(&ao, 0);
+        A2mMDPrintObj(ao);
 
     return(0);
 }

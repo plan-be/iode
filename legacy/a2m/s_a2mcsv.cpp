@@ -73,7 +73,7 @@ Ces variables sont définies dans la section [CSV] du fichier .ini.
 int A2mToCsv(const std::string& a2mfile, const std::string& outfile)
 {
     std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
 
     af = std::make_unique<A2MFILE>(a2mfile, 0);
     if(!af->is_open()) return(-1);
@@ -86,7 +86,7 @@ int A2mToCsv(const std::string& a2mfile, const std::string& outfile)
     while(1) {
 	ao = af->read_obj();
 	if(ao == 0) break;
-	A2mCsvPrintObj(ao.release());
+	A2mCsvPrintObj(std::move(ao));
 	}
 
     A2mCsvEnd();
@@ -114,7 +114,8 @@ int A2mCsvEnd(void)
 }
 
 /*NH*/
-int A2mCsvPrintObj(A2MOBJ * ao)
+// prints the object ao and frees it
+int A2mCsvPrintObj(std::unique_ptr<A2MOBJ> ao)
 {
     char        msg[80];
     extern int  A2M_CUROBJ;
@@ -130,7 +131,6 @@ int A2mCsvPrintObj(A2MOBJ * ao)
     if(ao->ao_type == A2M_GRF)
 	    A2mCsvPrintGrf(*ao->get<A2MGRF>());
 
-    delete ao;
     return(0);
 }
 
