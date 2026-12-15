@@ -401,7 +401,7 @@ struct A2MGRF
     double  ag_mins[3] = {};
     double  ag_maxs[3] = {};
 
-    short   ag_grid[3] = {};        /* N = none, M = Major, m = Minor , T, t = time */
+    std::array<short, 3> ag_grid = {};        /* N = none, M = Major, m = Minor , T, t = time */
     std::vector<A2MGRID> ag_grids[3];
     std::vector<A2MLAB>  ag_labs[3];
 
@@ -600,7 +600,7 @@ struct A2MFILE
     // reading (s_a2mrd.cpp)
     std::string read_var();
     int read_int();
-    int def_ch(int *escch);
+    int def_ch(int& escch);
     std::string def_par();
     A2MOBJ *read_line(int type);
     A2MOBJ *read_goto();
@@ -609,7 +609,7 @@ struct A2MFILE
     A2MOBJ *read_topic();
     A2MOBJ *read_topic_alias();
     void read_topic_keyws(A2MTOP& atp);
-    int read_topic_link(A2MTOP *atp);
+    int read_topic_link(A2MTOP& atp);
     int read_topics_link();
     int read_all_topics();
     A2MOBJ *read_par();
@@ -621,7 +621,7 @@ struct A2MFILE
     double read_1dbl();
     int read_gr_grids(std::vector<A2MGRID>& grds);
     int read_gr_labs(std::vector<A2MLAB>& labs);
-    int read_gr_grid(short *grid);
+    int read_gr_grid(std::array<short, 3>& grid);
     int read_gr_xy(std::vector<A2MGXY>& gxys, int axis);
     int read_align();
     int read_gr_ty(std::vector<A2MGXY>& gxys, int axis);

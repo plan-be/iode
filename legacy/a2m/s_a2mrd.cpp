@@ -230,7 +230,7 @@ int A2MFILE::read_int()
 }
 
 /*NH*/
-int A2MFILE::def_ch(int * escch)
+int A2MFILE::def_ch(int& escch)
 {
     int     ch;
 
@@ -238,7 +238,7 @@ int A2MFILE::def_ch(int * escch)
     ch = CppGetc(af_cpp.get());
     if(ch == EOF) return(0);
     if(ch == '\n') return(0);
-    *escch = ch;
+    escch = ch;
     CppSkipToEol(af_cpp.get());
     return(0);
 }
@@ -375,7 +375,8 @@ A2MOBJ *A2MFILE::read_topic_alias()
 }
 
 /*NH*/
-int A2MFILE::read_topic_link(A2MTOP * atp)
+// atp receives the link options read
+int A2MFILE::read_topic_link(A2MTOP& atp)
 {
     char    buf[65];
     int     ch, val;
@@ -389,19 +390,19 @@ int A2MFILE::read_topic_link(A2MTOP * atp)
         SCR_lower((U_ch *)buf);
         if(strcmp(buf, "auto") == 0) {
             val = read_par_chars("NY", 1);
-            if(atp) atp->atp_linkauto = val;
+            atp.atp_linkauto = val;
         }
         else if(strcmp(buf, "case") == 0) {
             val = read_par_chars("NY", 1);
-            if(atp) atp->atp_linkcase = val;
+            atp.atp_linkcase = val;
         }
         else if(strcmp(buf, "partial") == 0) {
             val = read_par_chars("NY", 1);
-            if(atp) atp->atp_linkpart = val;
+            atp.atp_linkpart = val;
         }
         else if(strcmp(buf, "title") == 0) {
             val = read_par_chars("NY", 1);
-            if(atp) atp->atp_linktitle = val;
+            atp.atp_linktitle = val;
         }
         else {
             print_error("Syntax error");
@@ -890,7 +891,7 @@ int A2MFILE::read_gr_labs(std::vector<A2MLAB>& labs)
 }
 
 /*NH*/
-int A2MFILE::read_gr_grid(short * grid)
+int A2MFILE::read_gr_grid(std::array<short, 3>& grid)
 {
     int     i;
     U_ch    str[256];
@@ -1189,7 +1190,6 @@ A2MOBJ *A2MFILE::read_graph()
                 ag->ag_maxs[2] = read_1dbl();
 
             else if(strcmp("ggrid", (char *)str) == 0)
-                //A2mReadGrGrid(af, &(ag->ag_grid));
                 read_gr_grid(ag->ag_grid);
 
             else if(strcmp("gxgrids", (char *)str) == 0)
@@ -1308,21 +1308,21 @@ int A2MFILE::read_cmd_no_obj(const std::string& str)
     }
 
     if(str == "cmd")         {
-        def_ch(&A2M_CMDCH);
+        def_ch(A2M_CMDCH);
         CPP_DIRCH = A2M_CMDCH;
         return(1);
     }
     else if(str == "esc") {
-        def_ch(&A2M_ESCCH);
+        def_ch(A2M_ESCCH);
         return(1);
     }
     else if(str == "def") {
-        def_ch(&A2M_DEFCH);    /* JMP 08-05-97 */
+        def_ch(A2M_DEFCH);    /* JMP 08-05-97 */
         CPP_DEFCH = A2M_DEFCH;
         return(1);
     }
     else if(str == "sep") {
-        def_ch(&A2M_SEPCH);
+        def_ch(A2M_SEPCH);
         return(1);
     }
     else if(str == "ignore") {
@@ -1390,7 +1390,8 @@ int A2MFILE::read_cmd_no_obj(const std::string& str)
         return(1);
     }
     else if(str == "topiclink")  {
-        read_topic_link((A2MTOP *)0);
+        A2MTOP  dummy;              // options read but not kept
+        read_topic_link(dummy);
         return(1);
     }
     else if(str == "topicslink") {
@@ -1982,7 +1983,6 @@ int A2MFILE::read_all_topics()
 {
     int     ch;
     A2MOBJ  *ao;
-    A2MTOP  *atp;
     char    str[51];
 
     while(1) {
@@ -1993,17 +1993,20 @@ int A2MFILE::read_all_topics()
             CppReadWord(af_cpp.get(), (U_ch *)str, 50);
             SCR_lower((U_ch *)str);
             if(strcmp(str, "cmd") == 0) {
-                def_ch(&A2M_CMDCH);
+                def_ch(A2M_CMDCH);
                 CPP_DIRCH = A2M_CMDCH;
             }
             else if(strcmp(str, "def") == 0) {
-                def_ch(&A2M_DEFCH);
+                def_ch(A2M_DEFCH);
                 CPP_DEFCH = A2M_DEFCH;
             }
             else if(strcmp(str, "topiclink") == 0) {
-                atp = 0;
-                if(!A2M_TOPICS.empty()) atp = A2M_TOPICS.back().get();
-                read_topic_link(atp);
+                if(!A2M_TOPICS.empty())
+                    read_topic_link(*A2M_TOPICS.back());
+                else {
+                    A2MTOP  dummy;      // options read but not kept
+                    read_topic_link(dummy);
+                }
             }
             else if(strcmp(str, "topicslink") == 0) {
                 read_topics_link();
