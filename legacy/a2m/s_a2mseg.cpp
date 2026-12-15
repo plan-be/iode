@@ -3,12 +3,9 @@
 
 /******** Catalogue de paragraphes *********************/
 
-int A2M_FONTSIZE = 10, A2M_FONTINCR = 2, A2M_TFONTSIZE = 8,
-    A2M_FONTFAMILY = 'H', A2M_TFONTFAMILY = 'H',
-    A2M_DFT_LMARGIN = 0; /* JMP 23-03-98 */
+int A2M_DFT_LMARGIN = 0; /* JMP 23-03-98 */
 
 //int A2M_MAXPARLEVEL = 3;
-int A2M_MAXPARLEVEL = 7; // JMP 11/1/2017
 
 int A2MFILE::create_par_catalog()
 {
@@ -291,7 +288,6 @@ int A2MSTR::split_str(A2MSTR *** pas2, int * pn, U_ch * txt, A2MFNT * fnt)
 }
 
 int A2M_NUMB[10];
-int A2M_NUMBERS = 1;
 
 int A2mCalcNumbering(int numb, U_ch * txt)
 {

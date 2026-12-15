@@ -19,7 +19,6 @@ int A2mGdiSetBrush(int props);
 
 /* Variables générales */
 int     A2M_GDI_CURX, A2M_GDI_CURY, A2M_GDI_H, A2M_GDI_W;
-int     A2M_GDI_TWIDTH_FIXED = 0; /* JMP 21-03-05 */
 int     A2M_GDI_CURPAGE, A2M_GDI_MARGX, A2M_GDI_MARGY, A2M_GDI_MARGX2, A2M_GDI_MARGY2;
 int     A2M_GDI_GCOLOR;
 A2MOBJ  **A2M_OBJS;
@@ -27,11 +26,6 @@ int     A2M_NBOBJS = 0;
 extern int A2M_CUROBJ;
 
 /******** Paramètres *************/
-int A2M_GDI_COLOR = 1, A2M_GDI_TBORDER = 2;
-int A2M_GDI_LMARG = 12;
-int A2M_GDI_RMARG = 12;
-int A2M_GDI_TMARG = 12;
-int A2M_GDI_BMARG = 12;
 
 
 /*NH*/
@@ -1107,8 +1101,6 @@ int A2mGdiReadIni(char * filename)
 
 #define A2M_STD_COLOR 4
 
-extern int (*A2M_GDI_GRF_FNS[])();
-
 /*NH*/
 int A2mGdiPrepGrf(A2MGRF * ag)
 {
@@ -1133,7 +1125,7 @@ int A2mGdiPrepGrf(A2MGRF * ag)
 int A2mGdiWriteGrf(A2MGRF * ag)
 {
     if(ag == 0) return(0);
-    A2M_GRF_FNS = A2M_GDI_GRF_FNS;
+    A2M_GRF_DEV = &A2M_GDI_GRF_DEV;
     ag->print();
     return(0);
 }
@@ -1413,24 +1405,6 @@ int A2mGdiGrfPrepare()
 
 /******* FUNCTION TABLE FOR GDI **********/
 
-int (*A2M_GDI_GRF_FNS[])() = {
-	(int (*)())A2mGdiGrfInit,
-	(int (*)())A2mGdiGrfEnd,
-    0,          /*A2mGdiGrfPen,*/
-    0,          /*A2mGdiGrfBrush,*/
-	(int (*)())A2mGdiGrfLine,
-    0,          /*A2mGdiGrfText,*/
-    0,
-	(int (*)())A2mGdiGrfPar,
-    A2mGdiGrfGroupObj,
-    A2mGdiGrfGroup,
-	(int (*)())A2mGdiGrfBox,
-	(int (*)())A2mGdiGrfPolyLine,
-	(int (*)())A2mGdiGrfPolyBar,
-	(int (*)())A2mGdiGrfPrepare,
-    0,          /*A2mGdiGrfGetPen, */
-    0           /*A2mGdiGrfGetBrush */
-};
 
 #endif
 
