@@ -571,8 +571,9 @@ struct A2MFCLOSE
 };
 
 /**
- *  @brief A2M file (or memory stream, see mem_begin()) being read.
- *         Use open() / close() (or mem_begin() / mem_end()) to create and destroy it.
+ *  @brief A2M file (type 0) or memory stream (type 2) being read.
+ *         A memory stream sends the A2M text recorded by mem_record() to the destination started
+ *         by mem_begin() and ended by mem_end().
  */
 struct A2MFILE 
 {
@@ -643,8 +644,8 @@ struct A2MFILE
     int print_error(const std::string& msg);
 
     // memory stream (s_a2mmem.cpp)
-    static A2MFILE *mem_begin(int dest, U_ch *outfile, int ask);
-    static int mem_end(A2MFILE *af);
+    int mem_begin(int dest, const std::string& outfile, int ask);
+    int mem_end();
     int mem_record(U_ch *str);
     int mem_record_file(const std::string& filename);
     int mem_flush();

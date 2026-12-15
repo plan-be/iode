@@ -117,7 +117,7 @@ static int W_SetPrinterSettings();
 
 static int      W_cont = 0;                     // Indicates that a printing session is active
 static int      W_cancel = 0;                   // Indicates that the current printing session is cancelled (cannot open the output file for ex.) until the next call to W_open().
-static A2MFILE* W_af;                           // Current A2M memory stream
+static std::unique_ptr<A2MFILE> W_af;           // Current A2M memory stream
 
 // ====================================================================================================
 // FUNCTIONS
@@ -400,9 +400,10 @@ static int W_open()
         W_SetPrinterSettings();
     }
 
-    W_af = A2MFILE::mem_begin(W_type, (unsigned char*) W_filename, ask);  /* JMP 06-02-98 */
-    if(W_af == NULL) 
+    W_af = std::make_unique<A2MFILE>("", 2);   // memory stream
+    if(W_af->mem_begin(W_type, W_filename, ask))  /* JMP 06-02-98 */
     {
+        W_af.reset();
         if(W_type == W_GDI) 
             W_ResetPrinterSettings();
         W_cancel = 1;
@@ -425,8 +426,8 @@ int W_close()
 {
     if(W_af && W_cont) 
     {
-        A2MFILE::mem_end(W_af);
-        W_af = 0;
+        W_af->mem_end();
+        W_af.reset();
         W_cont = 0;
     }
     
