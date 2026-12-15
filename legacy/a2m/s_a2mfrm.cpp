@@ -54,19 +54,11 @@ int A2mFrUnlinkFiles(const std::string& outfile)
 
     SCR_change_ext(buf, (char *)outfile.c_str(), "frt");
     
-#ifdef __GNUC__
-    unlink(buf);
-#else
-    _unlink(buf);
-#endif
+    std::remove(buf);
 
     SCR_change_ext(buf, (char *)outfile.c_str(), "frw");
 
-#ifdef __GNUC__
-    unlink(buf);
-#else
-    _unlink(buf);
-#endif
+    std::remove(buf);
     
     return(0);
 }

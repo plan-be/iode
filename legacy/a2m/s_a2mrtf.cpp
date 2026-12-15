@@ -224,11 +224,7 @@ int A2mRtfEnd(const std::string& outfile, const A2MPPRCAT& pprs)
     fclose(A2M_fdrtf);
     A2M_fdrtf = 0;
     SCR_change_ext(buf, (char *)outfile.c_str(), "tmp");
-#ifdef __GNUC__
-    unlink(buf);
-#else
-    _unlink(buf);
-#endif
+    std::remove(buf);
 
     if(A2M_RTF_HELP) {
 	A2mRtfEndTopicCnt();

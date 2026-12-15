@@ -18,6 +18,7 @@
 #include <memory>
 #include <optional>
 #include <algorithm>
+#include <cstdio>
 
 /******** DEFINES **************/
 
@@ -1086,6 +1087,8 @@ int A2mGdiWMFInit(const std::string& filename,int w,int h);
 int A2mToGdiEMF(const std::string& a2mfile,const std::string& outfile,int w,int h);
 int A2mGdiEMFGrf(const std::string& a2mfile,const std::string& outfile);
 
+#endif /* DOSWIN ... */
+
 /* s_a2mswf.cpp */
 int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt);
 int A2mSWFIni(void);
@@ -1126,7 +1129,6 @@ int A2mChrtPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mChrtEnd(int hdl);
 int A2mChrtPrintGrf(int hdl, A2MGRF& grf);
 
-#endif /* DOSWIN ... */
 
 /****** GRAPH DEVICES (tables) ************/
 
