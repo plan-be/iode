@@ -48,13 +48,13 @@ preserve the behaviour, CP850 encoding, CRLF line endings).
    git grep -nw "NAME" -- api tests pyiode ':!archives'
    ```
    Ignore `archives/`, the build directories (`out/`, `build/`, `_deps/`) and the generated
-   files (`*.pyi`, `gui/**/ui_*.py`). Count apart the calls in `api/legacy/a2m/`: this legacy C
+   files (`*.pyi`, `gui/**/ui_*.py`). Count apart the calls in `legacy/a2m/`: this legacy C
    engine of the A2M language (formerly `scr4/a2m/`) is not migrated and is allowed to call scr4
    (see the general rule 8 of `scr4-to-cpp`); list them in the final report, not in the table. Ignore the matches in comments and in strings, and the
    names that only appear in a comment such as `// same as SCR_xxx()`.
-   `api/legacy/zlib/` is a copy of the zlib files of `scr4/gzip` compiled in `iode_c_api`: its
-   functions (`compress2`, `uncompress`, `deflate`...) are defined there too, so a match in
-   `api/` for one of them is not a use of `scr4/gzip`.
+   `legacy/zlib/` is a copy of the zlib files of `scr4/gzip` compiled as the target
+   `legacy_zlib`: its functions (`compress2`, `uncompress`, `deflate`...) are defined there too,
+   so a match in `api/` or `legacy/zlib/` for one of them is not a use of `scr4/gzip`.
 3. **Keep only the symbols that are used.** For each one, note the number of uses and the
    files (e.g. `SCR_strip`: 23 uses in 9 files of `api/`).
 4. **Show the list to the user** (a table: symbol, kind (function / macro / variable),
@@ -147,12 +147,12 @@ repeated in many callers, or the behaviour is specific: CP850, fixed widths, scr
 ## Step 4: mark the folder `scr4_only`
 
 When **no function of the sub-folder is used outside `scr4/` any more** (calls from the legacy
-A2M engine `api/legacy/a2m/` excepted), mark the folder.
+A2M engine `legacy/a2m/` excepted), mark the folder.
 This can be true from step 1 on, or only once the user has removed the last calls.
 
-1. **Check it**: no function defined in `scr4/<sub>/*.c` appears in `api/` (except
-   `api/legacy/a2m/`), `tests/`, `pyiode/` or `gui/` (same search as in step 1, with `gui`
-   added, comments excluded).
+1. **Check it**: no function defined in `scr4/<sub>/*.c` appears in `api/`, `legacy/zlib/`,
+   `tests/`, `pyiode/` or `gui/` (same search as in step 1, with `gui` added, comments
+   excluded).
    Functions declared in the headers of the sub-folder but defined in another sub-folder do
    not count: they belong to the folder that defines them.
 
@@ -160,15 +160,18 @@ This can be true from step 1 on, or only once the user has removed the last call
    a helper: the whole `scr4/` folder will be moved to `archives/` one day, so the library must
    live outside it. With the user's agreement (it is a build change), copy **only the files the
    used functions need** (follow the `#include`s and the functions they call) into a new folder
-   `api/legacy/<name>/`, compiled in the target `iode_c_api` like `api/legacy/a2m/`: a
-   `CMakeLists.txt` with `target_sources(iode_c_api PRIVATE ...)`, `SKIP_PRECOMPILE_HEADERS ON`
-   and the scr4 compile options, and an `add_subdirectory(<name>)` in `api/legacy/CMakeLists.txt`.
+   `legacy/<name>/` (at the root of the repository), compiled as a new static library
+   `legacy_<name>` like `legacy/zlib/`: a `CMakeLists.txt` with `add_library(legacy_<name> STATIC)`,
+   its sources and the scr4 compile options, an `add_subdirectory(<name>)` in
+   `legacy/CMakeLists.txt`, and `legacy_<name>` added to `target_link_libraries(iode_c_api PUBLIC ...)`
+   in `api/CMakeLists.txt`. The library must not use any function of `iode_c_api` (no circular
+   dependency between static libraries).
    Keep the file names and the code; only remove the includes of the scr4 headers when the
-   library does not use them (`api/legacy/zlib/s_gzconf.h` no longer includes `scr4.h`). Keep the
+   library does not use them (`legacy/zlib/s_gzconf.h` no longer includes `scr4.h`). Keep the
    copyright notices of the library.
-   The same symbols are then defined in `iode_c_api` and in `iode_scr4`. This is safe only if
+   The same symbols are then defined in `legacy_<name>` and in `iode_scr4`. This is safe only if
    nothing outside the sub-folder still uses it: the linker then takes the symbols from
-   `iode_c_api` and never pulls the objects of the sub-folder from the static library
+   `legacy_<name>` and never pulls the objects of the sub-folder from the static library
    `iode_scr4`. **Check it with a build**: comment out `add_subdirectory(<sub>)` in
    `scr4/CMakeLists.txt`, reconfigure (`cmake --preset windows-debug`), build
    `test_debug_c_api` and run the tests of the helpers, then **restore `scr4/CMakeLists.txt`**
@@ -179,24 +182,23 @@ This can be true from step 1 on, or only once the user has removed the last call
    `scr4/`), with this text (date of the check):
    ```
    scr4_only: the functions of this folder (scr4/<sub>) are only used inside the scr4/ folder
-   (and by the legacy A2M engine api/legacy/a2m/, formerly scr4/a2m/).
+   (and by the legacy A2M engine legacy/a2m/, formerly scr4/a2m/).
 
-   Checked on <YYYY-MM-DD>: no function defined in scr4/<sub>/*.c is used in api/ (except
-   api/legacy/a2m/), tests/, pyiode/ or gui/.
+   Checked on <YYYY-MM-DD>: no function defined in scr4/<sub>/*.c is used in api/, tests/,
+   pyiode/ or gui/.
 
    Do not call them from api/, tests/, pyiode/ or gui/: use the C++ replacement documented
    in the section "scr4/<sub>/" of .claude/skills/scr4-to-cpp/SKILL.md.
    If a new call is really needed, remove this file and update that section.
    ```
    No build file lists it: it changes nothing in the build. When the functions of a library
-   were copied to `api/legacy/<name>/`, add a sentence after the "Checked on" paragraph saying
+   were copied to `legacy/<name>/`, add a sentence after the "Checked on" paragraph saying
    that they are compiled from that copy (see `scr4/gzip/scr4_only`).
 3. **Update [scr4-to-cpp](../scr4-to-cpp/SKILL.md)**: in the section of the sub-folder, say
-   that no function of it is used outside `scr4/` (and `api/legacy/a2m/`) and that the folder is marked by
+   that no function of it is used outside `scr4/` (and `legacy/a2m/`) and that the folder is marked by
    `scr4/<sub>/scr4_only`; add the sub-folder to the list *Marked folders* of the general
-   rule 8. If a library was copied to `api/legacy/<name>/`, list the copied files, the change
-   made to them and the files not copied, and update the `api/` table of the main `CLAUDE.md`
-   (row `legacy/...`).
+   rule 8. If a library was copied to `legacy/<name>/`, list the copied files, the change
+   made to them and the files not copied, and update the `legacy/` table of the main `CLAUDE.md`.
 
 If a function of the sub-folder is still used outside `scr4/`, do not create the marker: list
 the remaining calls in the final report.
@@ -213,5 +215,5 @@ Give the user:
 - whether the folder was marked `scr4_only` (step 4), or the calls that still prevent it.
 
 Commit only when the user asks. Commit message: `C++ API: (new_function, ...)` for the helpers
-of `utils.h` and their tests, `CMAKE:` for a new folder `api/legacy/<name>/`, `C API: (scr4/<sub>)`
+of `utils.h` and their tests, `CMAKE:` for a new folder `legacy/<name>/` (target `legacy_<name>`), `C API: (scr4/<sub>)`
 for the marker file, `DOC: (skill scr4-to-cpp)` for the documentation (see CLAUDE.md).

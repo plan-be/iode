@@ -24,7 +24,6 @@ add_subdirectory(simulation)
 add_subdirectory(estimation)
 add_subdirectory(io)
 add_subdirectory(report)
-add_subdirectory(legacy)
 
 target_sources(iode_c_api PRIVATE b_args.cpp)		# MISC
 target_sources(iode_c_api PRIVATE k_super.cpp) 		# KSUPER
@@ -39,6 +38,8 @@ endif()
 if(NOT SKBUILD)
 	target_link_libraries(iode_c_api PUBLIC gtest_main)
 endif()
+# legacy C libraries (see ../legacy): A2M engine and copy of zlib 1.1.2
+target_link_libraries(iode_c_api PUBLIC legacy_a2m legacy_zlib)
 target_link_libraries(iode_c_api PUBLIC "iode_scr4")
 target_link_libraries(iode_c_api PUBLIC Eigen3::Eigen)
 target_include_directories(iode_c_api PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
