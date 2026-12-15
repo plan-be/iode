@@ -685,53 +685,59 @@ inline A2MGRFDEV *A2M_GRF_DEV = 0;
 /* Calls to the current graph device: return 0 if the device does not implement the operation */
 inline int A2mDEVGrfInit(A2MGRF& ag)
     { return A2M_GRF_DEV->init ? A2M_GRF_DEV->init(ag) : 0; }
+
 inline int A2mDEVGrfEnd(A2MGRF& ag)
     { return A2M_GRF_DEV->end ? A2M_GRF_DEV->end(ag) : 0; }
+
 inline int A2mDEVGrfPen(const A2MPEN& pen)
     { return A2M_GRF_DEV->pen ? A2M_GRF_DEV->pen(pen) : 0; }
+
 inline int A2mDEVGrfBrush(const A2MBRUSH& brush)
     { return A2M_GRF_DEV->brush ? A2M_GRF_DEV->brush(brush) : 0; }
+
 inline int A2mDEVGrfLine(int axis, double x1, double y1, double x2, double y2, int props)
     { return A2M_GRF_DEV->line ? A2M_GRF_DEV->line(axis, x1, y1, x2, y2, props) : 0; }
+
 inline int A2mDEVGrfText(int axis, double x, double y, const std::string& string, const std::string& align, const std::string& color)
     { return A2M_GRF_DEV->text ? A2M_GRF_DEV->text(axis, x, y, string, align, color) : 0; }
+
 inline int A2mDEVGrfLabel(int axis, double x, double y, char line, char bar, const std::string& title)
     { return A2M_GRF_DEV->label ? A2M_GRF_DEV->label(axis, x, y, line, bar, title) : 0; }
+
 inline int A2mDEVGrfPar(int axis, double x, double y, A2MPAR& par, const std::string& align, const std::string& color)
     { return A2M_GRF_DEV->par ? A2M_GRF_DEV->par(axis, x, y, par, align, color) : 0; }
+
 inline int A2mDEVGrfGroupObj()
     { return A2M_GRF_DEV->group_obj ? A2M_GRF_DEV->group_obj() : 0; }
+
 inline int A2mDEVGrfGroup()
     { return A2M_GRF_DEV->group ? A2M_GRF_DEV->group() : 0; }
+
 inline int A2mDEVGrfBox(int axis, double x, double y, double w, double h, int props)
     { return A2M_GRF_DEV->box ? A2M_GRF_DEV->box(axis, x, y, w, h, props) : 0; }
+
 inline int A2mDEVGrfPolyLine(int axis, std::span<const double> vals, int props)
     { return A2M_GRF_DEV->poly_line ? A2M_GRF_DEV->poly_line(axis, vals, props) : 0; }
+
 inline int A2mDEVGrfPolyBar(int axis, std::span<const double> vals, double width, int props)
     { return A2M_GRF_DEV->poly_bar ? A2M_GRF_DEV->poly_bar(axis, vals, width, props) : 0; }
+
 inline int A2mDEVGrfPrepare()
     { return A2M_GRF_DEV->prepare ? A2M_GRF_DEV->prepare() : 0; }
+
 inline int A2mDEVGrfGetPen(int props, A2MPEN& pen)
     { return A2M_GRF_DEV->get_pen ? A2M_GRF_DEV->get_pen(props, pen) : 0; }
+
 inline int A2mDEVGrfGetBrush(int props, A2MBRUSH& brush)
     { return A2M_GRF_DEV->get_brush ? A2M_GRF_DEV->get_brush(props, brush) : 0; }
 
 /* C string (global variable) as a std::string: empty if null */
-inline std::string A2mStr(const char *s) { return s ? s : ""; }
-inline std::string A2mStr(const U_ch *s) { return s ? (const char *)s : ""; }
+inline std::string A2mStr(const char *s) 
+    { return s ? s : ""; }
 
-/* The A2M structures created with new must not be freed with SCR_free() */
-int SCR_free(A2MFILE *) = delete;
-int SCR_free(A2MSTR *) = delete;
-int SCR_free(A2MOBJ *) = delete;
-int SCR_free(A2MPAR *) = delete;
-int SCR_free(A2MTBL *) = delete;
-int SCR_free(A2MGRF *) = delete;
-int SCR_free(A2MTOP *) = delete;
-int SCR_free(A2MPAGE *) = delete;
-int SCR_free(A2MLINE *) = delete;
-int SCR_free(A2MGOTO *) = delete;
-int SCR_free(A2MMARGINS *) = delete;
+inline std::string A2mStr(const U_ch *s) 
+    { return s ? (const char *)s : ""; }
+
 
 
 /************** VARIABLES ********************/
@@ -883,7 +889,8 @@ int A2mToHtml(const std::string& a2mfile,const std::string& outfile, int wh);
 int A2mToHtmlStrip(const std::string& a2mfile, const std::string& outfile, int strp, int wh);
 int A2mHtmlInit(const std::string& outfile,int wh);
 int A2mHtmlEnd(void);
-int A2mHtmlPrintObj(A2MOBJ *ao, int del);
+int A2mHtmlPrintObj(A2MOBJ& ao);
+int A2mHtmlPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mHtmlCalcBlc(A2MPAR& ap);
 int A2mHtmlOpenTab(int blc);
 int A2mHtmlPrintPar(A2MPAR *ap,int tbl,int tcol);
@@ -917,7 +924,7 @@ void A2mMessage_toggle(int IsOn);
 int A2mToCsv(const std::string& a2mfile,const std::string& outfile);
 int A2mCsvInit(const std::string& outfile);
 int A2mCsvEnd(void);
-int A2mCsvPrintObj(A2MOBJ *ao);
+int A2mCsvPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mCsvPrintPar(A2MPAR *ap,int tbl,int tcol);
 int A2mCsvPrintStr(A2MPAR& ap,int n);
 int A2mCsvPrintChar(int ch);
@@ -930,7 +937,7 @@ int A2mCsvReadIni(const std::string& filename);
 int A2mToRtf(const std::string& a2mfile,const std::string& outfile,int wh);
 int A2mRtfInit(const std::string& outfile,int wh);
 int A2mRtfEnd(const std::string& outfile, const A2MPPRCAT& pprs);
-int A2mRtfPrintObj(A2MOBJ *ao);
+int A2mRtfPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mRtfHpj(const std::string& outfile);
 int A2mRtfPrintTopic(A2MTOP *atp);
 int A2mRtfPrintCntTxt(const std::string& txt);
@@ -947,7 +954,7 @@ int A2mRtfPrintTblLines(A2MTBL& at,int hbf);
 int A2mRtfCellxs(A2MTBL& at,int line,int hbf,int hline);
 int A2mRtfCalcFirstLine(A2MTBL& at,int hbf);
 int A2mRtfCalcLastLine(A2MTBL& at,int hbf);
-int A2mRtfPrintGrf(A2MOBJ& ao);
+int A2mRtfPrintGrf(std::unique_ptr<A2MOBJ> ao);
 int A2mRtfAFrame(const std::string& filename,int type);
 int A2mRtfHeader(void);
 int A2mRtfStyles(const A2MPPRCAT& pprs);
@@ -960,7 +967,7 @@ FILE *A2mFrOpenFile(const std::string& outfile,const std::string& ext);
 int A2mFrUnlinkFiles(const std::string& outfile);
 int A2mToMif(const std::string& a2mfile,const std::string& outfile);
 int A2mFrInit(const std::string& outfile);
-int A2mFrPrintObj(A2MOBJ *ao);
+int A2mFrPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mFrEnd(const std::string& outfile, const A2MPPRCAT& pprs);
 int A2mFrPrintPar(A2MPAR *ap,int dest,int shift,int tbl,int grf,int just, const std::string& var);
 int A2mFrPrintStr(FILE *fd,A2MPAR& ap,int n);
@@ -1019,7 +1026,7 @@ int A2mGdiAllInit(void);
 int A2mGdiPrinterEnd(void);
 int A2mGdiAllEnd(void);
 int A2mToGdiPrinter(HWND hWndOwner,int Dlg,unsigned char *JobTitle,unsigned char *a2mfile);
-int A2mGdiPrintObj(A2MOBJ *ao);
+int A2mGdiPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mCalcObjSize(A2MOBJ& ao,int w);
 int A2mGdiWriteObj(A2MOBJ& ao);
 int A2mGdiPrepPar1(A2MPAR *ap);
@@ -1085,7 +1092,8 @@ int A2mToMD(const std::string& a2mfile, const std::string& outfile);
 int A2mMDInit(const std::string& outfile);
 U_ch *A2mReadFile(const std::string& filename);
 int A2mMDEnd(const std::string& outfile);
-int A2mMDPrintObj(A2MOBJ* ao, int del);
+int A2mMDPrintObj(A2MOBJ& ao);
+int A2mMDPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mMDPrintTopic(A2MTOP& atp, int alias);
 int A2mMDCalcBlc(A2MPAR& ap);
 U_ch* A2mMDCalcResetAttrSTATIC(void);
@@ -1109,7 +1117,7 @@ char* A2mMDacatff(char* txt1, char* txt2);
 
 /* s_a2mtch.cpp */
 int A2mChrtInit(const std::string& outfile);
-int A2mChrtPrintObj(A2MOBJ *ao);
+int A2mChrtPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mChrtEnd(int hdl);
 int A2mChrtPrintGrf(int hdl, A2MGRF& grf);
 

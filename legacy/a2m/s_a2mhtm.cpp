@@ -139,7 +139,7 @@ int A2mToHtml(const std::string& a2mfile, const std::string& outfile, int wh)
 int A2mToHtmlStrip(const std::string& a2mfile, const std::string& outfile, int strp, int wh)
 {
     std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, released to the *PrintObj() function
+    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
     int     ostrp = A2M_HTML_STRIP;
 
     A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
@@ -160,7 +160,7 @@ int A2mToHtmlStrip(const std::string& a2mfile, const std::string& outfile, int s
     while(1) {
         ao = af->read_obj();
         if(ao == 0) break;
-        A2mHtmlPrintObj(ao.release(), 1);
+        A2mHtmlPrintObj(std::move(ao));
     }
 
     A2mHtmlEnd();
@@ -379,30 +379,36 @@ int A2mHtmlEnd()
 }
 
 /*NH*/
-int A2mHtmlPrintObj(A2MOBJ * ao, int del)
+// prints the object ao (not freed)
+int A2mHtmlPrintObj(A2MOBJ& ao)
 {
     char        msg[80];
     extern int  A2M_CUROBJ;
 
     sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
     A2mMessage(msg);
-    if(ao->ao_type == A2M_PAR)
-        A2mHtmlPrintPar(ao->get<A2MPAR>(), 0, 0);
+    if(ao.ao_type == A2M_PAR)
+        A2mHtmlPrintPar(ao.get<A2MPAR>(), 0, 0);
 
-    if(ao->ao_type == A2M_TOPIC)
-        A2mHtmlPrintTopic(ao->get<A2MTOP>(), 0);
+    if(ao.ao_type == A2M_TOPIC)
+        A2mHtmlPrintTopic(ao.get<A2MTOP>(), 0);
 
-    if(ao->ao_type == A2M_TOPICALIAS) /* JMP 09-09-99 */
-        A2mHtmlPrintTopic(ao->get<A2MTOP>(), 1);
+    if(ao.ao_type == A2M_TOPICALIAS) /* JMP 09-09-99 */
+        A2mHtmlPrintTopic(ao.get<A2MTOP>(), 1);
 
-    if(ao->ao_type == A2M_TBL)
-        A2mHtmlPrintTbl(*ao->get<A2MTBL>());
+    if(ao.ao_type == A2M_TBL)
+        A2mHtmlPrintTbl(*ao.get<A2MTBL>());
 
-    if(ao->ao_type == A2M_GRF)
-        A2mHtmlPrintGrf(*ao->get<A2MGRF>());
+    if(ao.ao_type == A2M_GRF)
+        A2mHtmlPrintGrf(*ao.get<A2MGRF>());
 
-    if(del) delete ao;
     return(0);
+}
+
+// prints the object ao and frees it
+int A2mHtmlPrintObj(std::unique_ptr<A2MOBJ> ao)
+{
+    return A2mHtmlPrintObj(*ao);
 }
 
 /*NH*/
@@ -1355,7 +1361,7 @@ int A2mHtmlAnchor(const std::string& ref)
     aa_nb = A2mFindAnchor(ref);
     if(aa_nb < 0) return(-1);
     for(A2MOBJ& ao : A2M_ANCHORS[aa_nb].aa_aos)
-        A2mHtmlPrintObj(&ao, 0);
+        A2mHtmlPrintObj(ao);
 
     return(0);
 }
