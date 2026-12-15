@@ -99,7 +99,7 @@ Ces variables sont définies dans la section [A2M] du fichier ini.
 &EN int A2M_SEPCH = caractère de séparation des cellules ('&' par défaut)
 &EN int A2M_LFON = conserve les linefeed (1) ou non (0)
 &EN int A2M_BLON = conserve les blancs (1) ou non (0)
-&EN char A2M_CURTAG[41] = paragraphe par défaut ("par_0")
+&EN std::string A2M_CURTAG = paragraphe par défaut ("par_0")
 
 &IT Variables influençant l'impression
 ──────────────────────────────────
@@ -110,8 +110,8 @@ Ces variables sont définies dans la section [GDI] du fichier .ini.
 &EN int A2M_FONTINCR = incrément de taille de caractères (2 par défaut)
 &EN int A2M_TFONTSIZE = taille par défaut des caractères dans les
     tableaux (8 pts par défaut)
-&EN U_ch *A2M_PGHEAD = titre de page ("" par défaut)
-&EN U_ch *A2M_PGFOOT = pied de page ("" par défaut)
+&EN std::optional<std::string> A2M_PGHEAD = titre de page ("" par défaut)
+&EN std::optional<std::string> A2M_PGFOOT = pied de page ("" par défaut)
 &EN int A2M_TSHADING_COL[2] = couleurs de la brosse de hachurage des
     titres([0]) et corps([1]) des tableaux
 &EN2 0 = noir

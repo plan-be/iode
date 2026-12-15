@@ -864,7 +864,7 @@ int B_PrintHtmlStrip(const std::string& arg, int unused)
 
 int B_PrintHtmlStyle(const std::string& arg, int unused) 
 {
-    A2M_HTML_RELSTYLE = (char*) SCR_stracpy((unsigned char*) arg.c_str());
+    A2M_HTML_RELSTYLE = arg;
     return 0;
 }
 
@@ -994,8 +994,7 @@ int B_A2mSetCol(int *dest, int col)
 // TODO: add to manual
 int B_PrintHtmlTableClass(const std::string& table_class, int unused)
 {
-    SCR_free(A2M_HTML_TABLECLASS);
-    A2M_HTML_TABLECLASS = (char*) SCR_stracpy((unsigned char*) table_class.c_str());
+    A2M_HTML_TABLECLASS = table_class;
     return 0;
 }
 
@@ -1003,8 +1002,7 @@ int B_PrintHtmlTableClass(const std::string& table_class, int unused)
 // TODO: add to manual
 int B_PrintHtmlTRClass(const std::string& tr_class, int unused)
 {
-    SCR_free(A2M_HTML_TRCLASS);
-    A2M_HTML_TRCLASS = (char*) SCR_stracpy((unsigned char*) tr_class.c_str());
+    A2M_HTML_TRCLASS = tr_class;
     return 0;
 }
 
@@ -1013,8 +1011,7 @@ int B_PrintHtmlTRClass(const std::string& tr_class, int unused)
 // TODO: add to manual
 int B_PrintHtmlTHClass(const std::string& th_class, int unused)
 {
-    SCR_free(A2M_HTML_THCLASS);
-    A2M_HTML_THCLASS = (char*) SCR_stracpy((unsigned char*) th_class.c_str());
+    A2M_HTML_THCLASS = th_class;
     return 0;
 }
 
@@ -1023,7 +1020,6 @@ int B_PrintHtmlTHClass(const std::string& th_class, int unused)
 // TODO: add to manual
 int B_PrintHtmlTDClass(const std::string& td_class, int unused)
 {
-    SCR_free(A2M_HTML_TDCLASS);
-    A2M_HTML_TDCLASS = (char*) SCR_stracpy((unsigned char*) td_class.c_str());
+    A2M_HTML_TDCLASS = td_class;
     return 0;
 }

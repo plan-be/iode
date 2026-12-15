@@ -1,3 +1,6 @@
+from libcpp.string cimport string
+from libcpp.optional cimport optional
+
 cdef extern from "legacy/a2m/s_a2m.h":
     # Public (Modifiables par programme)
     cdef int    A2M_TFONTSIZE
@@ -8,9 +11,9 @@ cdef extern from "legacy/a2m/s_a2m.h":
     cdef int    A2M_TBREAK
     cdef int    A2M_TPAGE
     cdef int    A2M_GPAGE
-    cdef unsigned char      A2M_CURTAG[41]
-    cdef unsigned char*     A2M_PGHEAD
-    cdef unsigned char*     A2M_PGFOOT
+    cdef string            A2M_CURTAG
+    cdef optional[string]  A2M_PGHEAD
+    cdef optional[string]  A2M_PGFOOT
     cdef int    A2M_CMDCH 
     cdef int    A2M_ESCCH 
     cdef int    A2M_SEPCH
@@ -45,7 +48,7 @@ cdef extern from "legacy/a2m/s_a2m.h":
     cdef int    A2M_GIF_HEIGHT
     cdef int    A2M_GIF_KEEP
     cdef int    A2M_GIF_RESIZE
-    cdef char*  A2M_GIF_FRAC
+    cdef string  A2M_GIF_FRAC
     cdef int    A2M_GIF_FONT
     cdef int    A2M_GIF_FILLED
     
@@ -53,8 +56,8 @@ cdef extern from "legacy/a2m/s_a2m.h":
     cdef int    A2M_RTF_TCOLOR, 
     cdef int    A2M_RTF_TBORDER
     cdef int    A2M_RTF_TOC
-    cdef unsigned char*    A2M_RTF_TITLE
-    cdef unsigned char*    A2M_RTF_COPYRIGHT
+    cdef string           A2M_RTF_TITLE
+    cdef string           A2M_RTF_COPYRIGHT
     cdef int    A2M_RTF_TCOL1
     cdef int    A2M_RTF_TCOLN
     cdef int    A2M_RTF_TSPLIT
@@ -82,25 +85,25 @@ cdef extern from "legacy/a2m/s_a2m.h":
     cdef int    A2M_HTML_TCOLOR
     cdef int    A2M_HTML_TBORDER
     cdef int    A2M_HTML_TOC
-    cdef char*              A2M_HTML_BODY
-    cdef unsigned char*     A2M_HTML_TITLE
+    cdef optional[string]  A2M_HTML_BODY
+    cdef string            A2M_HTML_TITLE
     cdef int    A2M_HTML_LTGT
     cdef int    A2M_HTML_STRIP
     cdef int    A2M_HTML_TTITLE
     cdef int    A2M_HTML_GIFTOBMP
     cdef int    A2M_HTML_GIFTOPNG
-    cdef char*  A2M_HTML_STYLE
-    cdef char*  A2M_HTML_RELSTYLE
-    cdef char*  A2M_HTML_TARGET
+    cdef string  A2M_HTML_STYLE
+    cdef string  A2M_HTML_RELSTYLE
+    cdef string  A2M_HTML_TARGET
     cdef int    A2M_HTML_AUTOLINK
     cdef int    A2M_HTML_IMGWIDTH
     cdef int    A2M_HTML_IMGBORDER
     cdef int    A2M_HTML_OEMTOANSI
     cdef int    A2M_HTML_NOINLINESTYLE
-    cdef char*  A2M_HTML_TABLECLASS
-    cdef char*  A2M_HTML_TRCLASS
-    cdef char*  A2M_HTML_THCLASS
-    cdef char*  A2M_HTML_TDCLASS
+    cdef optional[string]  A2M_HTML_TABLECLASS
+    cdef optional[string]  A2M_HTML_TRCLASS
+    cdef optional[string]  A2M_HTML_THCLASS
+    cdef optional[string]  A2M_HTML_TDCLASS
 
     # Public CSV specific 
     cdef int    A2M_CSV_SEP

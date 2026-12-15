@@ -29,10 +29,11 @@
 void B_A2mSetRtfTitle(U_ch* title)
 {
     if(title == 0) return;
-    SCR_free(A2M_RTF_TITLE);
-    A2M_RTF_TITLE = SCR_stracpy(title);
-    SCR_strip(A2M_RTF_TITLE);
-    SCR_OemToAnsi(A2M_RTF_TITLE, A2M_RTF_TITLE);
+    U_ch* txt = SCR_stracpy(title);
+    SCR_strip(txt);
+    SCR_OemToAnsi(txt, txt);
+    A2M_RTF_TITLE = (char*) txt;
+    SCR_free(txt);
 }
 
 
@@ -45,8 +46,9 @@ void B_A2mSetRtfTitle(U_ch* title)
 void B_A2mSetRtfCopy(U_ch* title)
 {
     if(title == 0) return;
-    SCR_free(A2M_RTF_COPYRIGHT);
-    A2M_RTF_COPYRIGHT = SCR_stracpy(title);
-    SCR_strip(A2M_RTF_COPYRIGHT);
-    SCR_OemToAnsi(A2M_RTF_COPYRIGHT, A2M_RTF_COPYRIGHT);
+    U_ch* txt = SCR_stracpy(title);
+    SCR_strip(txt);
+    SCR_OemToAnsi(txt, txt);
+    A2M_RTF_COPYRIGHT = (char*) txt;
+    SCR_free(txt);
 }

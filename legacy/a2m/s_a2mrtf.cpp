@@ -63,7 +63,7 @@ Ces variables sont définies dans la secion [A2M] du fichier ini.
 &EN int A2M_SEPCH = caractére de séparation des cellules ('&' par défaut)
 &EN int A2M_LFON = conserve les linefeed (1) ou non (0)
 &EN int A2M_BLON = conserve les blancs (1) ou non (0)
-&EN char A2M_CURTAG[41] = paragraphe par défaut ("par_0")
+&EN std::string A2M_CURTAG = paragraphe par défaut ("par_0")
 
 &IT Variables influenéant le fichier généré
 ---------------------------------------
@@ -98,8 +98,8 @@ Ces variables sont définies dans la section [RTF] du fichier .ini.
 &EN int A2M_RTF_TCOLOR = 1 (dft) pour impression en couleur des
     tableaux, 0 en B/W
 &EN int A2M_RTF_TBORDER = épaisseur des cadres des tableaux (1 par dft)
-&EN U_ch *A2M_RTF_TITLE = titre du fichier d'aide (si wh == 1)
-&EN U_ch *A2M_RTF_COPYRIGHT = texte du Copyright de l'aide (si wh == 1)
+&EN std::string A2M_RTF_TITLE = titre du fichier d'aide (si wh == 1)
+&EN std::string A2M_RTF_COPYRIGHT = texte du Copyright de l'aide (si wh == 1)
 &EN int A2M_RTF_TCOL1 = largeur de la colonne 1 des tableaux en mm
 	(dft 60)
 &EN int A2M_RTF_TCOLN = largeur des autres colonnes des tableaux en mm
@@ -204,7 +204,7 @@ int A2mRtfInit(const std::string& outfile, int wh)
 	}
     SCR_change_ext(buf, (char *)outfile.c_str(), "hlp");
     fprintf(A2M_fdcnt, ":Base %s\n", buf);
-    if(A2M_RTF_TITLE) fprintf(A2M_fdcnt, ":Title %s\n", A2M_RTF_TITLE);
+    if(!A2M_RTF_TITLE.empty()) fprintf(A2M_fdcnt, ":Title %s\n", A2M_RTF_TITLE.c_str());
     return(0);
 }
 
@@ -261,11 +261,10 @@ int A2mRtfPrintObj(std::unique_ptr<A2MOBJ> ao)
 
     sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
     A2mMessage(msg);
-    if(A2M_PGHEAD) A2mRtfPrintPgHeadFoot((char *)A2M_PGHEAD, 0);
-    if(A2M_PGFOOT) A2mRtfPrintPgHeadFoot((char *)A2M_PGFOOT, 1);
-    SCR_free(A2M_PGHEAD);
-    SCR_free(A2M_PGFOOT);
-    A2M_PGHEAD = A2M_PGFOOT = 0;
+    if(A2M_PGHEAD) A2mRtfPrintPgHeadFoot(*A2M_PGHEAD, 0);
+    if(A2M_PGFOOT) A2mRtfPrintPgHeadFoot(*A2M_PGFOOT, 1);
+    A2M_PGHEAD.reset();
+    A2M_PGFOOT.reset();
     
     if(ao->ao_type == A2M_PAR) {
         A2mRtfPrintPar(ao->get<A2MPAR>(), 0);
@@ -305,12 +304,12 @@ int A2mRtfHpj(const std::string& outfile)
     if(A2M_fdrtf == 0) return(0);
 
     fprintf(A2M_fdrtf, "[OPTIONS]\n");
-    if(A2M_RTF_TITLE) fprintf(A2M_fdrtf, "TITLE=%s\n", A2M_RTF_TITLE);
+    if(!A2M_RTF_TITLE.empty()) fprintf(A2M_fdrtf, "TITLE=%s\n", A2M_RTF_TITLE.c_str());
     fprintf(A2M_fdrtf, "COMPRESS=%s\n", A2M_RTF_COMPRESS ? "True" : "False");
     SCR_change_ext(buf, (char *)outfile.c_str(), "cnt");
     fprintf(A2M_fdrtf, "CNT=%s\n", buf);
-    if(A2M_RTF_COPYRIGHT)
-	fprintf(A2M_fdrtf, "COPYRIGHT=%s\n", A2M_RTF_COPYRIGHT);
+    if(!A2M_RTF_COPYRIGHT.empty())
+	fprintf(A2M_fdrtf, "COPYRIGHT=%s\n", A2M_RTF_COPYRIGHT.c_str());
     fprintf(A2M_fdrtf, "CONTENTS=T0000\n");
     fprintf(A2M_fdrtf, "CITATION=Created by SCR4/AL1 Help Tools\n");
     fprintf(A2M_fdrtf, "ERRORLOG=tmp.log\n");
@@ -904,12 +903,12 @@ int A2mRtfReadIni(const std::string& filename)
 
     A2mReadA2mIni(filename);
     if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TITLE", buf, 255) == 0) {
-	A2M_RTF_TITLE = SCR_stracpy(buf);
-	SCR_OemToAnsi(A2M_RTF_TITLE, A2M_RTF_TITLE);
+	SCR_OemToAnsi(buf, buf);
+	A2M_RTF_TITLE = (char *)buf;
 	}
     if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"COPYRIGHT", buf, 255) == 0) {
-	A2M_RTF_COPYRIGHT = SCR_stracpy(buf);
-	SCR_OemToAnsi(A2M_RTF_COPYRIGHT, A2M_RTF_COPYRIGHT);
+	SCR_OemToAnsi(buf, buf);
+	A2M_RTF_COPYRIGHT = (char *)buf;
 	}
 
     if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"FONTFAMILY", buf, 255) == 0)

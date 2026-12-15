@@ -73,7 +73,7 @@ Ces variables sont définies dans la secion [A2M] du fichier ini.
 &EN int A2M_SEPCH = caractére de séparation des cellules ('&' par défaut)
 &EN int A2M_LFON = conserve les linefeed (1) ou non (0)
 &EN int A2M_BLON = conserve les blancs (1) ou non (0)
-&EN char A2M_CURTAG[41] = paragraphe par défaut ("par_0")
+&EN std::string A2M_CURTAG = paragraphe par défaut ("par_0")
 
 &IT Variables influenéant le fichier généré
 ---------------------------------------
@@ -108,8 +108,8 @@ Ces variables sont définies dans la section [HTML] du fichier .ini.
 &EN int A2M_HTML_TCOLOR = 1 (dft) pour impression en couleur des
     tableaux, 0 en B/W
 &EN int A2M_HTML_TBORDER = épaisseur des cadres des tableaux (1 par dft)
-&EN U_ch *A2M_HTML_TITLE = titre du fichier html
-&EN U_ch *A2M_HTML_BODY = contenu du tag <BODY> du fichier HTML
+&EN std::string A2M_HTML_TITLE = titre du fichier html
+&EN std::optional<std::string> A2M_HTML_BODY = contenu du tag <BODY> du fichier HTML
 &EN int A2M_HTML_LTGT = 0 si les caractéres < et > doivent apparaétre
     comme tel en HTML (&lt;) et non interprétés comme tag (on mettra 0
     dans ce cas).
@@ -170,7 +170,8 @@ int A2mToHtmlStrip(const std::string& a2mfile, const std::string& outfile, int s
     return(0);
 }
 /*NH*/
-int A2mHtmlPre(FILE * fd, char * base)
+// base: target of the links (<base target=...>), none if empty
+int A2mHtmlPre(FILE * fd, const std::string& base)
 {
     //int     i;
     extern  int A2M_SWF_NOGIF;
@@ -187,21 +188,21 @@ int A2mHtmlPre(FILE * fd, char * base)
 //       A2mHtmlPrintChar(fd, A2M_HTML_TITLE[i]);
     fprintf(fd, "\n</TITLE>\n");
 
-    if(A2M_HTML_STYLE) {
+    if(!A2M_HTML_STYLE.empty()) {
         // fprintf(fd, "<STYLE>\n<!--\n"); /* JMP 21-10-01 */
         fprintf(fd, "<!STARTSTYLE>\n");  /* JMP 14-03-11 */
-        SCR_dumpf_file(fd, A2M_HTML_STYLE);
+        SCR_dumpf_file(fd, (char *)A2M_HTML_STYLE.c_str());
         fprintf(fd, "<!ENDSTYLE>\n");  /* JMP 14-03-11 */
         // fprintf(fd, "\n-->\n</STYLE>\n"); /* JMP 21-10-01 */
     }
 
-    if(A2M_HTML_RELSTYLE) { /* JMP 29-01-2004 */
+    if(!A2M_HTML_RELSTYLE.empty()) { /* JMP 29-01-2004 */
         fprintf(fd, "<!STARTSTYLE>\n");  /* JMP 14-03-11 */
-        fprintf(fd, "<link rel=\"stylesheet\" type=\"text/css\" href=\"%s\">\n", A2M_HTML_RELSTYLE); /* JMP 29-01-2004 */
+        fprintf(fd, "<link rel=\"stylesheet\" type=\"text/css\" href=\"%s\">\n", A2M_HTML_RELSTYLE.c_str()); /* JMP 29-01-2004 */
         fprintf(fd, "<!ENDSTYLE>\n");  /* JMP 14-03-11 */
     }
-    if(base) /* JMP 01-02-2004 */
-        fprintf(fd, "<base target=\"%s\">\n", base);
+    if(!base.empty()) /* JMP 01-02-2004 */
+        fprintf(fd, "<base target=\"%s\">\n", base.c_str());
 
     if(A2M_SWF_NOGIF) {
         A2mSWFIni();
@@ -216,9 +217,9 @@ int A2mHtmlPre(FILE * fd, char * base)
     fprintf(fd, "\n<META NAME=\"GENERATOR\" CONTENT=\"SCR4_A2H\">\n");
     fprintf(fd, "</HEAD>\n");
     if(A2M_HTML_BODY)
-        fprintf(fd, "<BODY %s>\n", A2M_HTML_BODY);
+        fprintf(fd, "<BODY %s>\n", A2M_HTML_BODY->c_str());
     else {
-        if(A2M_HTML_STYLE == 0 && A2M_HTML_RELSTYLE == 0)
+        if(A2M_HTML_STYLE.empty() && A2M_HTML_RELSTYLE.empty())
             fprintf(fd, "<BODY TEXT=\"#000000\" BGCOLOR=\"#FFFFC0\" LINK=\"#0000FF\" ALINK=\"#FF00FF\" VLINK=\"#800080\">\n"); /* JMP 27-04-99 */
         else
             fprintf(fd, "<BODY>\n");
@@ -259,7 +260,7 @@ int A2mHtmlInit(const std::string& outfile, int wh)
 
     A2M_fdhtm = fopen(outfile.c_str(), "w+");
     if(A2M_fdhtm == 0) return(-2);
-    if(A2M_HTML_TITLE && A2M_HTML_OEMTOANSI) SCR_OemToAnsi(A2M_HTML_TITLE, A2M_HTML_TITLE); /* JMP 16-08-10 */
+    if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi((U_ch *)A2M_HTML_TITLE.data(), (U_ch *)A2M_HTML_TITLE.data()); /* JMP 16-08-10 */
     if(A2M_HTML_STRIP == 0) A2mHtmlPre(A2M_fdhtm, A2M_HTML_TARGET);
     A2mFreeFNotes(); /* JMP 05-09-99 */
 
@@ -271,7 +272,7 @@ int A2mHtmlInit(const std::string& outfile, int wh)
         fclose(A2M_fdhtm);
         return(-2);
     }
-    A2mHtmlPre(A2M_fdhhc, 0);
+    A2mHtmlPre(A2M_fdhhc, "");
     fprintf(A2M_fdhhc, "<UL>\n");
 
     SCR_change_ext(buf, (char *)outfile.c_str(), "hhk");
@@ -281,7 +282,7 @@ int A2mHtmlInit(const std::string& outfile, int wh)
         fclose(A2M_fdhhc);
         return(-2);
     }
-    A2mHtmlPre(A2M_fdhhk, 0);
+    A2mHtmlPre(A2M_fdhhk, "");
     fprintf(A2M_fdhhk, "<UL>\n");
 
     A2mHtmlHhp(outfile);
@@ -329,7 +330,7 @@ int A2mHtmlHhp(const std::string& outfile)
     SCR_change_ext(key, (char *)outfile.c_str(), "hhk");
     fprintf(fd, "Index file=%s\n", key);
     fprintf(fd, "Language=0x80c French (Belgian)\n");
-    if(A2M_HTML_TITLE) fprintf(fd, "Title=%s\n", A2M_HTML_TITLE);
+    if(!A2M_HTML_TITLE.empty()) fprintf(fd, "Title=%s\n", A2M_HTML_TITLE.c_str());
 
     fprintf(fd, "[WINDOWS]\n");
     fprintf(fd, "xxx=,\"%s\",\"%s\",\"t0000.htm\",,,,,,0x63521,,0x380e,,0x80000,,,,,,0\n",
@@ -374,7 +375,7 @@ int A2mHtmlEnd()
         A2M_fdtoc = 0;
     }
 
-    if(A2M_HTML_TITLE && A2M_HTML_OEMTOANSI) SCR_AnsiToOem(A2M_HTML_TITLE, A2M_HTML_TITLE); /* JMP 30-04-99 */
+    if(A2M_HTML_OEMTOANSI) SCR_AnsiToOem((U_ch *)A2M_HTML_TITLE.data(), (U_ch *)A2M_HTML_TITLE.data()); /* JMP 30-04-99 */
     return(0);
 }
 
@@ -434,7 +435,7 @@ int A2mHtmlPrintTopic(A2MTOP* atp, int alias)
 
     sprintf(buf, "T%04d.htm", atp->atp_nb);
     A2M_fdhtm = fopen(buf, "w+");
-    A2mHtmlPre(A2M_fdhtm, 0);
+    A2mHtmlPre(A2M_fdhtm, "");
 
 
     return(0);
@@ -539,7 +540,7 @@ int A2mHtmlPrintPar(A2MPAR * ap, int tbl, int tcol)
     if(tbl == 0 || tag != "P" || !ap->ap_tag.empty()) {
         if(tag[0] == 'H') fprintf(A2M_fdhtm, "<A NAME=\"REF%d\"></A>", ++A2M_HTMLREF); /* JMP 30-04-00 */
         fprintf(A2M_fdhtm, "<%s", tag.c_str());
-        if(just && A2M_HTML_STYLE == 0 && A2M_HTML_RELSTYLE == 0) /* JMP 29-01-2004 */
+        if(just && A2M_HTML_STYLE.empty() && A2M_HTML_RELSTYLE.empty()) /* JMP 29-01-2004 */
             fprintf(A2M_fdhtm, " ALIGN=%s", just);
         if(!ap->ap_tag.empty()) fprintf(A2M_fdhtm, " class=\"%s\"", ap->ap_tag.c_str());/* JMP 25-01-2004 */
         if(tcol == 0) {
@@ -759,7 +760,7 @@ int A2mHtmlPrintAttr(A2MPAR& ap, int n, A2MFNT& fntt)
         A2M_CURFONT.af_strike = 0;
     }
 
-    if(A2M_HTML_STYLE == 0 && A2M_HTML_RELSTYLE == 0 && fnt.af_size != fntp.af_size) { /* JMP 29-01-2004 */
+    if(A2M_HTML_STYLE.empty() && A2M_HTML_RELSTYLE.empty() && fnt.af_size != fntp.af_size) { /* JMP 29-01-2004 */
         if(fnt.af_size <= 7)       fprintf(A2M_fdhtm, "<FONT SIZE=-2>");
         else if(fnt.af_size <= 10) fprintf(A2M_fdhtm, "<FONT SIZE=-1>");
         else if(fnt.af_size <= 12) fprintf(A2M_fdhtm, "<FONT SIZE=+0>");
@@ -776,13 +777,13 @@ int A2mHtmlPrintAttr(A2MPAR& ap, int n, A2MFNT& fntt)
         A2M_CURFONT.af_color++;
     }
 
-    if(A2M_HTML_STYLE == 0 && A2M_HTML_RELSTYLE == 0 &&
+    if(A2M_HTML_STYLE.empty() && A2M_HTML_RELSTYLE.empty() &&
             fnt.af_family == 'H' && fntp.af_family != 'H') /* JMP 29-01-2004 */
     {
         fprintf(A2M_fdhtm, "<FONT FACE=\"Arial\">");
         A2M_CURFONT.af_color++;
     }
-    if(A2M_HTML_STYLE == 0 && A2M_HTML_RELSTYLE == 0 &&
+    if(A2M_HTML_STYLE.empty() && A2M_HTML_RELSTYLE.empty() &&
             fnt.af_family == 'V' && fntp.af_family != 'V') /* JMP 09-05-99 */
     {
         fprintf(A2M_fdhtm, "<FONT FACE=\"Verdana\">");
@@ -1142,13 +1143,14 @@ int A2mHtmlGetNowrap(A2MPAR *ap)
 }
 
 /*NH*/
-char *A2mHtmlClass(char *cls, char *dftclass)
+// cls not set: dftclass, cls empty: no class attribute
+const char *A2mHtmlClass(const std::optional<std::string>& cls, const char *dftclass)
 {
     static char res[256];
 
-    if(cls == 0)               sprintf(res, " class=\"%s\"", dftclass);
-    else if(strlen(cls) > 0)   sprintf(res, " class=\"%s\"", cls);
-    else                         res[0] = 0;
+    if(!cls)                   snprintf(res, sizeof(res), " class=\"%s\"", dftclass);
+    else if(!cls->empty())     snprintf(res, sizeof(res), " class=\"%s\"", cls->c_str());
+    else                       res[0] = 0;
 
     return(res);
 }
@@ -1159,7 +1161,8 @@ int A2mHtmlPrintTbl(A2MTBL& at)
     A2MTC   *tc;
     int     i, j, col;
     int     b = at.at_border;
-    char    *tdh, *baseclass, cellclass[256];
+    char    *tdh, cellclass[256];
+    std::string baseclass;
 
     A2M_NB_TABS = 0;
     if(b < 0) b = A2M_HTML_TBORDER;
@@ -1168,7 +1171,7 @@ int A2mHtmlPrintTbl(A2MTBL& at)
     if(A2M_HTML_TTITLE == 0) A2mHtmlPrintPar(at.at_title.get(), 0, 0);
 
     // <TABLE>
-    if(A2M_HTML_TABLECLASS == 0)
+    if(!A2M_HTML_TABLECLASS)
         fprintf(A2M_fdhtm, "<TABLE %s BORDER=%d cellspacing=\"0\" cellpadding=\"0\">\n", A2mHtmlClass(A2M_HTML_TABLECLASS, "A2mTable"), b);
     else
         fprintf(A2M_fdhtm, "<TABLE%s>\n", A2mHtmlClass(A2M_HTML_TABLECLASS, "A2mTable")); // JMP 3/10/2013
@@ -1190,13 +1193,11 @@ int A2mHtmlPrintTbl(A2MTBL& at)
         // <TD> or <TH> ? + Classe par défaut en fonction thead ou pas
         if(at.at_tls[i].atl_hbf == 1) {
             tdh = "TD";
-            baseclass = A2M_HTML_TDCLASS;
-            if(baseclass == 0)  baseclass =  "A2mTD";
+            baseclass = A2M_HTML_TDCLASS.value_or("A2mTD");
         }
         else {
             tdh = "TH";
-            baseclass = A2M_HTML_THCLASS;
-            if(baseclass == 0)  baseclass =  "A2mTH";
+            baseclass = A2M_HTML_THCLASS.value_or("A2mTH");
         }
 
         // <TR>
@@ -1250,8 +1251,8 @@ int A2mHtmlPrintTbl(A2MTBL& at)
                 cellclass[0] = 0;
                 break;
             }
-            if(baseclass[0] || cellclass[0])
-                fprintf(A2M_fdhtm, " class=\"%s %s\"", baseclass, cellclass);
+            if(!baseclass.empty() || cellclass[0])
+                fprintf(A2M_fdhtm, " class=\"%s %s\"", baseclass.c_str(), cellclass);
 
             // NOWRAP
             if(tc->atc_center == 6 || A2mHtmlGetNowrap(tc->atc_par.get()))
@@ -1425,9 +1426,9 @@ int A2mHtmlReadIni(const std::string& filename)
 
     A2mReadA2mIni(filename);
     if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"BODY", buf, 255) == 0)
-        A2M_HTML_BODY = (char *)SCR_stracpy(buf);
+        A2M_HTML_BODY = std::string((char *)buf);
     if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"TITLE", buf, 255) == 0)
-        A2M_HTML_TITLE = SCR_stracpy(buf);
+        A2M_HTML_TITLE = (char *)buf;
     if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"FONTFAMILY", buf, 255) == 0)
         A2M_FONTFAMILY = buf[0];
 

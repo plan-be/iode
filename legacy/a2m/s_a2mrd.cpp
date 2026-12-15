@@ -40,9 +40,8 @@ A2MFILE::A2MFILE(const std::string& filename, int type)
 A2MFILE::~A2MFILE()
 {
     if(!is_open()) return;
-    SCR_free(A2M_PGHEAD);
-    SCR_free(A2M_PGFOOT);
-    A2M_PGFOOT = A2M_PGHEAD = 0;
+    A2M_PGHEAD.reset();
+    A2M_PGFOOT.reset();
 }
 
 /**
@@ -57,7 +56,7 @@ A2MPAR::A2MPAR(const std::shared_ptr<A2MPPRCAT>& pprs, const std::string& tag) :
             set_tag(A2M_CURTAG1);
             A2M_CURTAG1.clear();
         }
-        else if(A2M_CURTAG[0]) set_tag((char *)A2M_CURTAG);
+        else if(!A2M_CURTAG.empty()) set_tag(A2M_CURTAG);
         else                   set_tag("par_0");
     }
 }
@@ -209,14 +208,6 @@ std::string A2MFILE::read_var()
     return(var);
 }
 
-/**
- *  @brief Replaces the value of the (SCR_malloc'ed) global variable `var` by a copy of `val`.
- */
-static void A2mSetVar(U_ch*& var, const std::string& val)
-{
-    SCR_free(var);
-    var = SCR_stracpy((U_ch *)val.c_str());
-}
 
 /*NH*/
 int A2MFILE::read_int()
@@ -1326,7 +1317,7 @@ int A2MFILE::read_cmd_no_obj(const std::string& str)
         return(1);
     }
     else if(str == "par") {
-        strcpy((char *)A2M_CURTAG, def_par().c_str());
+        A2M_CURTAG = def_par();
         return(1);
     }
     else if(str == "font") {
@@ -1354,11 +1345,11 @@ int A2MFILE::read_cmd_no_obj(const std::string& str)
         return(1);
     }
     else if(str == "pghead") {
-        A2mSetVar(A2M_PGHEAD, read_var());
+        A2M_PGHEAD = read_var();
         return(1);
     }
     else if(str == "pgfoot") {
-        A2mSetVar(A2M_PGFOOT, read_var());
+        A2M_PGFOOT = read_var();
         return(1);
     }
     else if(str == "tshading") {
@@ -1918,7 +1909,7 @@ int A2mReadA2mIni(const std::string& filename)
     if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"SEP", buf, 255) == 0)
         if(buf[0]) A2M_SEPCH = buf[0];
     if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"PAR", buf, 40) == 0)
-        strcpy((char *)A2M_CURTAG, (char *)buf);
+        A2M_CURTAG = (char *)buf;
 
     IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"LF_ON",       &A2M_LFON);
     IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"BL_ON",       &A2M_BLON);
@@ -2035,8 +2026,8 @@ int A2mReadTopics(const std::string& a2mfile)
     int     ttitle   = A2M_TOPS_TITLE;
     int     tpartial = A2M_TOPS_PARTIAL;
 
-    U_ch    *pghead   = A2M_PGHEAD;   // not reset by the destruction of af
-    U_ch    *pgfoot   = A2M_PGFOOT;
+    std::optional<std::string> pghead = A2M_PGHEAD;   // not kept by the destruction of af
+    std::optional<std::string> pgfoot = A2M_PGFOOT;
 
     auto af = std::make_unique<A2MFILE>(a2mfile, 0);
     if(!af->is_open()) return(-1);
@@ -2047,7 +2038,6 @@ int A2mReadTopics(const std::string& a2mfile)
         std::stable_sort(A2M_TOPICS.begin(), A2M_TOPICS.end(),
             [](const std::unique_ptr<A2MTOP>& t1, const std::unique_ptr<A2MTOP>& t2) { return t1->atp_lg > t2->atp_lg; });
 
-    A2M_PGHEAD = A2M_PGFOOT = 0;
     af.reset();
     A2M_PGHEAD = pghead;
     A2M_PGFOOT = pgfoot;
