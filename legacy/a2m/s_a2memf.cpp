@@ -16,9 +16,9 @@ extern int  A2M_GDI_W, A2M_GDI_H;
 extern int  A2M_GDI_MARGX, A2M_GDI_MARGY;
 
 /*NH*/
-int A2mGdiEMFInit(U_ch * filename, int w, int h)
+int A2mGdiEMFInit(const std::string& filename, int w, int h)
 {
-    if(WprEMFInit((char *)filename, w, h, 0L)) return(-1);
+    if(WprEMFInit((char *)filename.c_str(), w, h, 0L)) return(-1);
     A2mGdiAllInit();
     A2M_GDI_MARGX = A2M_GDI_MARGY = 0; /* JMP 24-02-98 */
     A2M_GDI_W = WprHORZRES;            /* JMP 24-02-98 */
@@ -43,9 +43,9 @@ int A2mGdiWMFEnd(void)
 }
 
 /*NH*/
-int A2mGdiWMFInit(U_ch * filename, int w, int h)
+int A2mGdiWMFInit(const std::string& filename, int w, int h)
 {
-    if(WprWMFInit((char *)filename, w, h)) return(-1);
+    if(WprWMFInit((char *)filename.c_str(), w, h)) return(-1);
     A2mGdiAllInit();
     A2M_GDI_MARGX = A2M_GDI_MARGY = 0; /* JMP 24-02-98 */
     A2M_GDI_W = WprHORZRES;            /* JMP 24-02-98 */
@@ -148,12 +148,12 @@ Ces variables sont définies dans la section [GDI] du fichier .ini.
     A2mToHtml(), A2mPrintError()
 ==================================================================== */
 
-int A2mToGdiEMF(U_ch * a2mfile, U_ch * outfile, int w, int h)
+int A2mToGdiEMF(const std::string& a2mfile, const std::string& outfile, int w, int h)
 {
     A2MFILE *af;
     A2MOBJ  *ao;
 
-    af = A2MFILE::open((char *)a2mfile, 0);
+    af = A2MFILE::open(a2mfile, 0);
     if(af == 0) return(-1);
 
     if(A2mGdiEMFInit(outfile, w, h)) {
@@ -182,7 +182,7 @@ en un fichier EMF outfile.
 
 ===========================================================*/
 
-int A2mGdiEMFGrf(char *a2mfile, char *outfile)
+int A2mGdiEMFGrf(const std::string& a2mfile, const std::string& outfile)
 {
     A2MFILE *af;
     A2MOBJ  *ao;
@@ -191,14 +191,14 @@ int A2mGdiEMFGrf(char *a2mfile, char *outfile)
 
     af = A2MFILE::open(a2mfile, 0);
     if(af == 0) return(-1);
-    if(outfile) af->af_outfile = outfile;
+    if(!outfile.empty()) af->af_outfile = outfile;
     af->af_dest = A2M_DESTGDIEMF;
     ao = af->read_obj();
     if(ao) {
 	if(ao->ao_type != A2M_GRF) goto fin;
 	ag = (A2MGRF *)ao->ao_ptr;
 
-	if(A2mGdiEMFInit((U_ch *)outfile, 120, 90)) goto fin;
+	if(A2mGdiEMFInit(outfile, 120, 90)) goto fin;
 	A2mCalcObjSize(*ao, A2M_GDI_W);
 	A2mGdiWriteObj(*ao);
 	w = 2 * A2M_GDI_MARGX + ao->ao_w;
@@ -208,7 +208,7 @@ int A2mGdiEMFGrf(char *a2mfile, char *outfile)
 	A2mGdiWriteObj(*ao);
 	A2mGdiEMFEnd();
 
-	if(A2mGdiEMFInit((U_ch *)outfile, w, h)) goto fin;
+	if(A2mGdiEMFInit(outfile, w, h)) goto fin;
 	A2mGdiPrintObj(ao);
 	A2mGdiPrintObj((A2MOBJ *)0);
 	A2mGdiEMFEnd();

@@ -93,14 +93,14 @@ int A2MGRF::bar_nbr()
 	A2MGRFBARWIDTH      = 10.0;
 
 
-	for(i = 0; ag_gxy[i]; i++) {
-		if((ag_gxy[i])->xy_axis == 1) A2MGRFHASZ = 1;
-		if((ag_gxy[i])->xy_type != 'B') continue;
+	for(i = 0; i < (int)ag_gxy.size(); i++) {
+		if(ag_gxy[i].xy_axis == 1) A2MGRFHASZ = 1;
+		if(ag_gxy[i].xy_type != 'B') continue;
 
 		A2MGRFBARNB++;
 		nobs = 0;
-		for(j = 1; j < 2 * (ag_gxy[i])->xy_nobs; j = j + 2) {
-		    if(SCR_ISAN((ag_gxy[i])->xy_vals[j])) nobs ++;
+		for(j = 1; j < 2 * ag_gxy[i].nobs(); j = j + 2) {
+		    if(SCR_ISAN(ag_gxy[i].xy_vals[j])) nobs ++;
 		}
 		if(nobs > maxobs) maxobs = nobs;
     }
@@ -123,12 +123,12 @@ A2MGRF  *agrf;
     A2MGRFBARCURRENT    = 0;
     A2MGRFBARWIDTH      = 10.0;
 
-    for(i = 0; agrf->ag_gxy[i]; i++) {
-	if((agrf->ag_gxy[i])->xy_type != 'B') continue;
+    for(i = 0; i < (int)agrf->ag_gxy.size(); i++) {
+	if(agrf->ag_gxy[i].xy_type != 'B') continue;
 
 	A2MGRFBARNB++;
-	if((agrf->ag_gxy[i])->xy_nobs > maxobs)
-	    maxobs = (agrf->ag_gxy[i])->xy_nobs;
+	if(agrf->ag_gxy[i].nobs() > maxobs)
+	    maxobs = agrf->ag_gxy[i].nobs();
     }
     if(A2MGRFBARNB != 0)
 	A2MGRFBARWIDTH = (agrf->ag_size[0] * A2MPCM)/
@@ -146,18 +146,20 @@ int A2MGRF::draw_grid()
 {
 	double  nb_axes;
 	int     i;
-	int     nbdec[3], nbgr;
-	double  mins[3], maxs[3], incr[3], left[3], right[3], lbar[3], diff;
+	int     nbgr;
+	double  diff;
+	std::array<int, 3>    nbdec;
+	std::array<double, 3> mins, maxs, incr, left, right, lbar;
 
 	// GB 16/03/2009
-	if(ag_gxy == NULL) return(0);
+	if(ag_gxy.empty()) return(0);
 	bar_nbr();
 	A2M_NBGR = calc_mins(mins, maxs); // GB 16/03/2009
 	if(A2M_NBGR > 2) nbgr = 3;
 	else  nbgr = A2M_NBGR;
 
 	for(i = 0; i < 3; i ++) {
-		calc_incr(ag_grid[i], mins[i], maxs[i], incr + i, nbdec + i, left + i, right + i, lbar +i);
+		calc_incr(ag_grid[i], mins[i], maxs[i], incr[i], nbdec[i], left[i], right[i], lbar[i]);
 
 		if(SCR_ISAN(ag_mins[i]) && left[i] < ag_mins[i])
 			left[i] = ag_mins[i];
@@ -198,14 +200,14 @@ int A2MGRF::draw_grid()
 		}
 	}
 
-	A2mGrfOrigin(left, right);
+	A2mGrfOrigin(left.data(), right.data());
 	plot_grid(left, right, incr, nbdec);
 	return(0);
 }
 
 int A2MGRF::draw_xy()
 {
-    if(ag_gxy == NULL) return(0);
+    if(ag_gxy.empty()) return(0);
 
     A2mGrfBeginObj();
     plot();
@@ -239,8 +241,8 @@ int A2MGRF::plot()
 	A2MGXY  *gxy;
 
 	A2MGRFBARNB = 0;
-	for(i = 0; ag_gxy[i]; i++) {
-		gxy = ag_gxy[i];
+	for(i = 0; i < (int)ag_gxy.size(); i++) {
+		gxy = &ag_gxy[i];
 		if(gxy->xy_type == 'B' && A2M_GR_MULTIBAR == 0) A2MGRFBARNB++;
 	}
 
@@ -252,19 +254,19 @@ int A2MGRF::plot()
 		A2MGRFMULTI_Z_STACK = 0;
 	}
 
-	for(i = 0; ag_gxy[i]; i++) {
-		gxy = ag_gxy[i];
+	for(i = 0; i < (int)ag_gxy.size(); i++) {
+		gxy = &ag_gxy[i];
 
 		A2mGrfBeginObj();
 
 		switch(gxy->xy_type) {
 			case 'L' :  A2mGrfPlotXy(gxy->xy_axis, gxy->xy_type,
-				gxy->xy_nobs, gxy->xy_vals, pen);
+				gxy->nobs(), gxy->xy_vals.data(), pen);
 				A2mGrfLabel(i, gxy->xy_type, *gxy->xy_title, pen);
 				pen++;
 				break;
 			case 'B' :  A2mGrfPlotXy(gxy->xy_axis, gxy->xy_type,
-				gxy->xy_nobs, gxy->xy_vals, brush);
+				gxy->nobs(), gxy->xy_vals.data(), brush);
 				A2mGrfLabel(i, gxy->xy_type, *gxy->xy_title, brush);
 				if(A2M_GR_MULTIBAR > 0) {
 					if(gxy->xy_axis == 0) A2MGRFMULTI_Y_STACK = 1;
@@ -362,13 +364,11 @@ int A2mGrfLine(int axis, double x1, double y1, double x2, double y2, int props)
 	return(0);
 }
 
-int A2MGRF::plot_grid(double *left, double *right, double *incr, int *nbdec)
+int A2MGRF::plot_grid(const std::array<double, 3>& left, const std::array<double, 3>& right, const std::array<double, 3>& incr, const std::array<int, 3>& nbdec)
 {
 	int      i, k, l, level, clevel;
 	double   j, start, stop;
 	char     fmt[10], label[80];
-	A2MLAB   **labs;
-	A2MGRID  **grids;
 
 //    A2mGrfBox(0, left[0], left[1], right[0] - left[0], right[1] - left[1], 0);
 	for(i = 0; i < 3; i++) {
@@ -387,7 +387,7 @@ int A2MGRF::plot_grid(double *left, double *right, double *incr, int *nbdec)
 		for(j = start; j <= stop; j += incr[i]) {
 			if(clevel == level) clevel = 0;
 			sprintf(label, fmt, j);
-			A2MPAR  par("Graph", label);
+			A2MPAR  par(ag_pprs, "Graph", label);
 			grid_line(ag_grid[i], left[k], right[k], j, &par, i, right[i], clevel % level); // GB 22/04/04
 			clevel ++;
 		}
@@ -395,29 +395,27 @@ int A2MGRF::plot_grid(double *left, double *right, double *incr, int *nbdec)
 	}
 
 	for(i = 0; i < 3; i++) {
-		if(ag_labs[i] == NULL) continue;
+		if(ag_labs[i].empty()) continue;
 
 		A2mGrfBeginObj();
 		if(i == 0) k = 1;
 		else k = 0;
 
-		labs = ag_labs[i];
-		for(l = 0; labs[l]; l++) {
-			grid_line('M', left[k], right[k], labs[l]->al_val, labs[l]->al_par, i, right[i], 0); // GB 22/04/04
+		for(A2MLAB& lab : ag_labs[i]) {
+			grid_line('M', left[k], right[k], lab.al_val, lab.al_par.get(), i, right[i], 0); // GB 22/04/04
 		}
 		A2mGrfEndObj();
 	}
 
 	for(i = 0; i < 3; i++) {
-		if(ag_grids[i] == NULL) continue;
+		if(ag_grids[i].empty()) continue;
 
 		A2mGrfBeginObj();
 		if(i == 0) k = 1;
 		else k = 0;
 
-		grids = ag_grids[i];
-		for(l = 0; grids[l]; l++) {
-			grid_line(grids[l]->ag_type, left[k], right[k], grids[l]->ag_val, NULL, i, right[i], 0);          // GB 22/04/04
+		for(const A2MGRID& grid : ag_grids[i]) {
+			grid_line(grid.ag_type, left[k], right[k], grid.ag_val, NULL, i, right[i], 0);          // GB 22/04/04
 		}
 		A2mGrfEndObj();
 	}
@@ -500,7 +498,7 @@ int A2MGRF::grid_line(int type, double left, double right, double span, A2MPAR *
     return(0);
 }
 
-int A2mGrfPar(int axis, double x1, double y1, A2MPAR& par, char *align, char *color)
+int A2mGrfPar(int axis, double x1, double y1, A2MPAR& par, const std::string& align, const std::string& color)
 {
     char    *ptr;
     double  y_origin, y_scale;
@@ -609,7 +607,7 @@ int A2mGrfPolyBar(int axis, int nobs, double *vals, double width, int props)
 	return(0);
 }
 
-int A2MGRF::calc_mins(double mins[3], double maxs[3]) // GB 16/03/2009
+int A2MGRF::calc_mins(std::array<double, 3>& mins, std::array<double, 3>& maxs) // GB 16/03/2009
 {
 	int     i, j, a, nbgr,hasZ;
 	A2MGXY  *gxy;
@@ -624,9 +622,9 @@ int A2MGRF::calc_mins(double mins[3], double maxs[3]) // GB 16/03/2009
 	if(A2M_GR_MULTIBAR > 0) {
 /*
 		maxnobs = 0;
-		for(i = 0; agrf->ag_gxy[i]; i++) {
-			gxy = agrf->ag_gxy[i];
-			maxnobs = _max_(maxnobs, gxy->xy_nobs);
+		for(i = 0; i < (int)agrf->ag_gxy.size(); i++) {
+			gxy = &agrf->ag_gxy[i];
+			maxnobs = _max_(maxnobs, gxy->nobs());
 		}
 */
 		multiy = (double *) SCR_malloc(A2MGRFMAXOBS * sizeof(double));
@@ -634,10 +632,10 @@ int A2MGRF::calc_mins(double mins[3], double maxs[3]) // GB 16/03/2009
 	}
 
 	nbgr = 0;
-	for(i = 0; ag_gxy[i]; i++) {
+	for(i = 0; i < (int)ag_gxy.size(); i++) {
 		nbgr ++;
-		gxy = ag_gxy[i];
-		for(j = 0; j < gxy->xy_nobs; j++) {
+		gxy = &ag_gxy[i];
+		for(j = 0; j < gxy->nobs(); j++) {
 			a = 1 + gxy->xy_axis;
 
 			if(SCR_ISAN(gxy->xy_vals[2*j])) {
@@ -706,13 +704,13 @@ int A2MGRF::calc_mins(double mins[3], double maxs[3]) // GB 16/03/2009
 	return(nbgr);
 }
 
-int A2MGRF::calc_incr(short grid, double mini, double maxi, double *incr, int *nbdec, double *left, double *right, double *lbar)
+int A2MGRF::calc_incr(short grid, double mini, double maxi, double& incr, int& nbdec, double& left, double& right, double& lbar)
 {
     double  d, ld, x;
 
     if(!SCR_ISAN(mini) || !SCR_ISAN(maxi)) {
-		*left = *incr = *right = SCR_NAN;
-		*nbdec = -1;
+		left = incr = right = SCR_NAN;
+		nbdec = -1;
 		return(0);
 	}
 
@@ -720,37 +718,37 @@ int A2MGRF::calc_incr(short grid, double mini, double maxi, double *incr, int *n
 	ld =  pow(10.0, floor(log10(d)));
 
 	while(d/ld  <= 3) ld /= 2;
-	*incr = ld;
-//  *lbar = ld;
-	if(ld > 1) *lbar = ld/5.0;
-	else *lbar = ld;
+	incr = ld;
+//  lbar = ld;
+	if(ld > 1) lbar = ld/5.0;
+	else lbar = ld;
 
 	if(grid == 'T' || grid == 't') {  /* GB 22/04/2004  */
-		if (A2M_GALIGN == 'M' || A2M_GALIGN == 'm') *incr = 1;
-		else *incr = _max_(1.0, floor(*incr));
+		if (A2M_GALIGN == 'M' || A2M_GALIGN == 'm') incr = 1;
+		else incr = _max_(1.0, floor(incr));
 	}
 
 	/* get nbr of significant decimals */
-	x = *incr - floor(*incr);
-	if (x == 0.0) x = *incr;
-	*nbdec = 0;
+	x = incr - floor(incr);
+	if (x == 0.0) x = incr;
+	nbdec = 0;
 	while(x < 1 && x != 0) {
-		(*nbdec)++;
+		nbdec++;
 		x *= 10;
 		x =  x - floor(x);
 	}
 
 	if(grid == 'T' || grid == 't') {  /* GB 20/05/2004 no gap at right and left*/
-		*left = mini;
-		*right = maxi;
+		left = mini;
+		right = maxi;
 	}
 	else {
-		*left = (ceil(mini/(*incr)) - 1) * *incr;
-		*right= (floor(maxi/(*incr)) + 1) * *incr;
+		left = (ceil(mini/incr) - 1) * incr;
+		right= (floor(maxi/incr) + 1) * incr;
 	}
 
-	if(fabs(mini) - fabs(*left) == *incr) *left = mini;
-	if(fabs(*right) - fabs(maxi) == *incr) *right = maxi;
+	if(fabs(mini) - fabs(left) == incr) left = mini;
+	if(fabs(right) - fabs(maxi) == incr) right = maxi;
 
 	return(0);
 }
@@ -760,9 +758,9 @@ int A2MPAR::is_empty()
 	int             i;
 	A2MSTR  *as;
 
-	for(i = 0; ap_strs[i]; i++) {
-		as = ap_strs[i];
-		if(as  && as->as_txt && as->as_txt[0] != 0) return(0);   // Not Empty
+	for(i = 0; i < ap_strs.size(); i++) {
+		as = &ap_strs[i];
+		if(!as->as_txt.empty()) return(0);   // Not Empty
 	}
 	return(1); // Empty Par
 }

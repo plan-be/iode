@@ -70,7 +70,7 @@ Ces variables sont définies dans la section [CSV] du fichier .ini.
 &SA A2mCsvReadIni(), A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
 ==================================================================== */
 
-int A2mToCsv(char * a2mfile, char * outfile)
+int A2mToCsv(const std::string& a2mfile, const std::string& outfile)
 {
     A2MFILE *af;
     A2MOBJ  *ao;
@@ -95,11 +95,11 @@ int A2mToCsv(char * a2mfile, char * outfile)
 }
 
 /*NH*/
-int A2mCsvInit(char * outfile)
+int A2mCsvInit(const std::string& outfile)
 {
     extern int  A2M_CUROBJ;
 
-    A2M_fdcsv = fopen(outfile, "w+");
+    A2M_fdcsv = fopen(outfile.c_str(), "w+");
     if(A2M_fdcsv == 0) return(-2);
     A2M_CUROBJ = 1;
     return(0);
@@ -139,8 +139,8 @@ int A2mCsvPrintPar(A2MPAR * ap, int tbl, int tcol)
 {
     int     i;
 
-    if(ap == 0 || ap->ap_strs == 0) return(0);
-    ap->ap_ppr.set_props(ap->ap_tag);
+    if(ap == 0 || ap->ap_strs.empty()) return(0);
+    ap->set_ppr();
 
     fprintf(A2M_fdcsv, "\"");
     if(ap->ap_ppr.pp_bullet) {
@@ -148,7 +148,7 @@ int A2mCsvPrintPar(A2MPAR * ap, int tbl, int tcol)
 	fprintf(A2M_fdcsv, " - ");
 	}
 
-    for(i = 0 ; ap->ap_strs[i] ; i++)
+    for(i = 0 ; i < ap->ap_strs.size() ; i++)
 	A2mCsvPrintStr(*ap, i);
 
     fprintf(A2M_fdcsv, "\"");
@@ -161,22 +161,21 @@ int A2mCsvPrintPar(A2MPAR * ap, int tbl, int tcol)
 /*NH*/
 int A2mCsvPrintStr(A2MPAR& ap, int n)
 {
-    A2MSTR  *as = ap.ap_strs[n];
-    int     i;
-    char    buf[65];
+    A2MSTR  *as = &ap.ap_strs[n];
+    std::string buf;
 
     if(A2M_NUMBERS && n == 0 && ap.ap_ppr.pp_number >= 1) {
-	A2mCalcNumbering(ap.ap_ppr.pp_number - 1, (U_ch *)buf);
-	for(i = 0 ; buf[i] ; i++) A2mCsvPrintChar(buf[i]);
+	A2mCalcNumbering(ap.ap_ppr.pp_number - 1, buf);
+	for(char c : buf) A2mCsvPrintChar(c);
 	}
 
     switch(as->as_type) {
 	case A2M_TEXT :
-	    if(A2M_CSV_NA && strcmp((char *)as->as_txt, "-.-") == 0)
+	    if(A2M_CSV_NA && as->as_txt == "-.-")
 		fprintf(A2M_fdcsv, "#N/A");
 	    else {
-		for(i = 0 ; as->as_txt[i] ; i++)
-		    A2mCsvPrintChar(as->as_txt[i]);
+		for(U_ch c : as->as_txt)
+		    A2mCsvPrintChar(c);
 		}
 	    break;
 
@@ -232,9 +231,9 @@ int A2mCsvPrintGrf(A2MGRF& ag)
 }
 
 /*NH*/
-int A2mCsvAFrame(char * filename)
+int A2mCsvAFrame(const std::string& filename)
 {
-    fprintf(A2M_fdcsv, "\"*** IMAGE %s ***\"\n", filename);
+    fprintf(A2M_fdcsv, "\"*** IMAGE %s ***\"\n", filename.c_str());
     return(0);
 }
 
@@ -266,17 +265,17 @@ d'interprétation et d'impression.
 
 &SA A2mToGdi(), A2mToRtf(), A2mToMif(), A2mToCsv(), A2mPrintError()
 ==================================================================== */
-int A2mCsvReadIni(char * filename)
+int A2mCsvReadIni(const std::string& filename)
 {
     U_ch    buf[256];
 
     A2mReadA2mIni(filename);
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"CSV", (U_ch *)"SEP", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"CSV", (U_ch *)"SEP", buf, 255) == 0)
 	A2M_CSV_SEP = buf[0];
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"CSV", (U_ch *)"QUOTE", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"CSV", (U_ch *)"QUOTE", buf, 255) == 0)
 	A2M_CSV_QUOTE = buf[0];
 
-    IniReadNumParm((U_ch *)filename, (U_ch *)"CSV", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"CSV", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
     return(0);
 }
 

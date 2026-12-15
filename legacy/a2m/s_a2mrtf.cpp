@@ -147,7 +147,7 @@ d'aide de Microsot : hcw.exe. Le processus se déroule comme suit :
 &SA A2mRtfReadIni(), A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
 ==================================================================== */
 
-int A2mToRtf(char * a2mfile, char * outfile, int wh)
+int A2mToRtf(const std::string& a2mfile, const std::string& outfile, int wh)
 {
     A2MFILE *af;
     A2MOBJ  *ao;
@@ -173,13 +173,13 @@ int A2mToRtf(char * a2mfile, char * outfile, int wh)
 	}
 
     A2mFreeTopics();  /* JMP 24-05-99 */
-    rc = A2mRtfEnd(outfile);
+    rc = A2mRtfEnd(outfile, *af->af_pprs);
     A2MFILE::close(af); /* JMP 12-04-07 : déplacé pour avoir le catalogue sinon free avant dump */
     return(rc);
 }
 
 /*NH*/
-int A2mRtfInit(char * outfile, int wh)
+int A2mRtfInit(const std::string& outfile, int wh)
 {
     char        buf[256];
     extern int  A2M_CUROBJ;
@@ -191,39 +191,39 @@ int A2mRtfInit(char * outfile, int wh)
     A2M_RTF_CURFIG = 1;
     A2M_RTF_INTOPIC = 0;
 
-    SCR_change_ext(buf, outfile, "tmp");
+    SCR_change_ext(buf, (char *)outfile.c_str(), "tmp");
     A2M_fdrtf = fopen(buf, "w+");
     if(A2M_fdrtf == 0) return(-2);
 
     if(A2M_RTF_HELP == 0) return(0);
-    SCR_change_ext(buf, outfile, "cnt");
+    SCR_change_ext(buf, (char *)outfile.c_str(), "cnt");
     A2M_fdcnt = fopen(buf, "w+");
     if(A2M_fdcnt == 0) {
 	fclose(A2M_fdrtf);
 	return(-2);
 	}
-    SCR_change_ext(buf, outfile, "hlp");
+    SCR_change_ext(buf, (char *)outfile.c_str(), "hlp");
     fprintf(A2M_fdcnt, ":Base %s\n", buf);
     if(A2M_RTF_TITLE) fprintf(A2M_fdcnt, ":Title %s\n", A2M_RTF_TITLE);
     return(0);
 }
 
 /*NH*/
-int A2mRtfEnd(char * outfile)
+int A2mRtfEnd(const std::string& outfile, const A2MPPRCAT& pprs)
 {
     char    buf[256];
 
     fclose(A2M_fdrtf);
-    A2M_fdrtf = fopen(outfile, "w+");
+    A2M_fdrtf = fopen(outfile.c_str(), "w+");
     if(A2M_fdrtf == 0) return(-2);
 
     A2mRtfHeader();
-    A2mRtfStyles();
+    A2mRtfStyles(pprs);
     A2mFrCatFile(A2M_fdrtf, outfile, "tmp");
     fprintf(A2M_fdrtf, "\n}\n");
     fclose(A2M_fdrtf);
     A2M_fdrtf = 0;
-    SCR_change_ext(buf, outfile, "tmp");
+    SCR_change_ext(buf, (char *)outfile.c_str(), "tmp");
 #ifdef __GNUC__
     unlink(buf);
 #else
@@ -240,18 +240,15 @@ int A2mRtfEnd(char * outfile)
 }
 
 /*NH JMP 30-08-11 */
-void A2mRtfPrintPgHeadFoot(U_ch * txt, int type)
+void A2mRtfPrintPgHeadFoot(const std::string& txt, int type)
 {
-    char    buf[1024];
-    if(txt) {
-	if(strlen((char *)txt) > 512) txt[512] = 0;
-	strcpy(buf, (char *)txt);
-	SCR_replace((U_ch *)buf, (U_ch *)"%d", (U_ch *)"{\\field{\\fldinst page}}");
+    std::string buf = txt.substr(0, 512);
 
-	if(type) fprintf(A2M_fdrtf, "{\\footer{\\pard\\plain \\s1\\sb60\\sa60\\f2\\fs18\\qc %s \\par}}\n", buf);
-	else     fprintf(A2M_fdrtf, "{\\header{\\pard\\plain \\s2\\sb60\\sa60\\f2\\fs18\\qc %s \\par}}\n", buf);
-	}
-    SCR_free(txt);
+    const std::string page = "{\\field{\\fldinst page}}";
+    for(size_t pos = buf.find("%d"); pos != std::string::npos; pos = buf.find("%d", pos + page.size()))
+        buf.replace(pos, 2, page);
+    if(type) fprintf(A2M_fdrtf, "{\\footer{\\pard\\plain \\s1\\sb60\\sa60\\f2\\fs18\\qc %s \\par}}\n", buf.c_str());
+    else     fprintf(A2M_fdrtf, "{\\header{\\pard\\plain \\s2\\sb60\\sa60\\f2\\fs18\\qc %s \\par}}\n", buf.c_str());
 }
 
 
@@ -263,8 +260,10 @@ int A2mRtfPrintObj(A2MOBJ * ao)
 
     sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
     A2mMessage(msg);
-    A2mRtfPrintPgHeadFoot(A2M_PGHEAD, 0);
-    A2mRtfPrintPgHeadFoot(A2M_PGFOOT, 1);
+    if(A2M_PGHEAD) A2mRtfPrintPgHeadFoot((char *)A2M_PGHEAD, 0);
+    if(A2M_PGFOOT) A2mRtfPrintPgHeadFoot((char *)A2M_PGFOOT, 1);
+    SCR_free(A2M_PGHEAD);
+    SCR_free(A2M_PGFOOT);
     A2M_PGHEAD = A2M_PGFOOT = 0;
     
     if(ao->ao_type == A2M_PAR) {
@@ -303,18 +302,18 @@ int A2mRtfPrintObj(A2MOBJ * ao)
 
 
 /*NH*/
-int A2mRtfHpj(char* outfile)
+int A2mRtfHpj(const std::string& outfile)
 {
     char    buf[256];
 
-    SCR_change_ext(buf, outfile, "hpj");
+    SCR_change_ext(buf, (char *)outfile.c_str(), "hpj");
     A2M_fdrtf = fopen(buf, "w+");
     if(A2M_fdrtf == 0) return(0);
 
     fprintf(A2M_fdrtf, "[OPTIONS]\n");
     if(A2M_RTF_TITLE) fprintf(A2M_fdrtf, "TITLE=%s\n", A2M_RTF_TITLE);
     fprintf(A2M_fdrtf, "COMPRESS=%s\n", A2M_RTF_COMPRESS ? "True" : "False");
-    SCR_change_ext(buf, outfile, "cnt");
+    SCR_change_ext(buf, (char *)outfile.c_str(), "cnt");
     fprintf(A2M_fdrtf, "CNT=%s\n", buf);
     if(A2M_RTF_COPYRIGHT)
 	fprintf(A2M_fdrtf, "COPYRIGHT=%s\n", A2M_RTF_COPYRIGHT);
@@ -325,7 +324,7 @@ int A2mRtfHpj(char* outfile)
     fprintf(A2M_fdrtf, "OLDKEYPHRASE=No\n");
     fprintf(A2M_fdrtf, "WARNING=1\n");
     fprintf(A2M_fdrtf, "\n[FILES]\n");
-    fprintf(A2M_fdrtf, "%s\n", outfile);
+    fprintf(A2M_fdrtf, "%s\n", outfile.c_str());
 
     fprintf(A2M_fdrtf, "\n[BITMAPS]\n\n");
 
@@ -346,10 +345,10 @@ int A2mRtfPrintTopic(A2MTOP * atp)
 
     fprintf(A2M_fdrtf, "#{\\footnote T%04d}\n", atp->atp_nb);
     fprintf(A2M_fdrtf, "${\\footnote ");
-    A2mRtfPrintTxt(A2M_fdrtf, (U_ch *)atp->atp_keyws.c_str());
+    A2mRtfPrintTxt(A2M_fdrtf, atp->atp_keyws);
     fprintf(A2M_fdrtf, "}\n");
     fprintf(A2M_fdrtf, "K{\\footnote ");
-    A2mRtfPrintTxt(A2M_fdrtf, (U_ch *)atp->atp_keyws.c_str());
+    A2mRtfPrintTxt(A2M_fdrtf, atp->atp_keyws);
     fprintf(A2M_fdrtf, "}\n");
     fprintf(A2M_fdrtf, "+{\\footnote T%04d}\n", atp->atp_nb + 1);
 
@@ -394,7 +393,7 @@ int A2mRtfPrintTopicCnt(A2MTOP * atp)
 */
 
 /*NH*/
-int A2mRtfPrintCntTxt(U_ch * txt)
+int A2mRtfPrintCntTxt(const std::string& txt)
 {
     int     i;
 
@@ -416,15 +415,15 @@ int A2mRtfPrintTopicCnt(A2MTOP * atp)
 	if(clevel <= A2M_RTF_TOCLEVEL &&
 	   A2M_RTF_TOCLEVEL >= A2M_RTF_TOCPLEVEL)  {
 	    fprintf(A2M_fdcnt, "%d ", A2M_RTF_TOCLEVEL + 1);
-	    A2mRtfPrintCntTxt(A2M_RTF_TOCTXT);
+	    A2mRtfPrintCntTxt(A2mStr(A2M_RTF_TOCTXT));
 	    fprintf(A2M_fdcnt, "=T%04d\n", A2M_RTF_TOCNB);
 	    }
 	else {
 	    fprintf(A2M_fdcnt, "%d ", A2M_RTF_TOCLEVEL + 1);
-	    A2mRtfPrintCntTxt(A2M_RTF_TOCTXT);
+	    A2mRtfPrintCntTxt(A2mStr(A2M_RTF_TOCTXT));
 	    fprintf(A2M_fdcnt, "\n");
 	    fprintf(A2M_fdcnt, "%d", A2M_RTF_TOCLEVEL + 2);
-	    A2mRtfPrintCntTxt(A2M_RTF_TOCTXT);
+	    A2mRtfPrintCntTxt(A2mStr(A2M_RTF_TOCTXT));
 	    fprintf(A2M_fdcnt, "=T%04d\n", A2M_RTF_TOCNB);
 	    A2M_RTF_TOCLEVEL++;
 	    }
@@ -447,13 +446,13 @@ int A2mRtfPrintPar(A2MPAR * ap, int tbl)
 {
     int     i, curimg;
 
-    if(ap == 0 || ap->ap_strs == 0) return(0);
+    if(ap == 0 || ap->ap_strs.empty()) return(0);
     A2mRtfSetParProps(*ap, tbl);
 
     curimg = A2M_RTF_CURFIG;
-    for(i = 0 ; ap->ap_strs[i] ; i++) A2mRtfPrintStr(*ap, i);
+    for(i = 0 ; i < ap->ap_strs.size() ; i++) A2mRtfPrintStr(*ap, i);
     A2M_RTF_CURFIG = curimg;
-    for(i = 0 ; ap->ap_strs[i] ; i++) A2mRtfPrintStrImage(*ap, i);
+    for(i = 0 ; i < ap->ap_strs.size() ; i++) A2mRtfPrintStrImage(*ap, i);
 
     if(A2M_RTF_HELP && A2M_RTF_TOPIC >= 0) {
 	fprintf(A2M_fdrtf, "}{\\v T%04d}", A2M_RTF_TOPIC);
@@ -480,9 +479,9 @@ int A2mRtfSetParProps(A2MPAR& ap, int tbl)
     A2MPPR  *pp = &(ap.ap_ppr);
     int     parnb;
 
-    pp->set_props(ap.ap_tag);
+    ap.set_ppr();
 
-    parnb = 1 + A2MPPR::find(ap.ap_tag);
+    parnb = 1 + (ap.ap_pprs ? ap.ap_pprs->find(ap.ap_tag) : -1);
     if(parnb <= 0) parnb = 1;
     fprintf(A2M_fdrtf, "\\pard\\plain\\s%d ", parnb);
     if(tbl) {
@@ -517,26 +516,24 @@ int A2mRtfSetParProps(A2MPAR& ap, int tbl)
 }
 
 /*NH*/
-int A2mRtfPrintTxt(FILE * fd, U_ch * txt)
+int A2mRtfPrintTxt(FILE * fd, const std::string& txt)
 {
-    int     i;
-
-    if(txt == 0) return(0);
-    for(i = 0 ; txt[i] ; i++) A2mRtfPrintChar(fd, txt[i]);
+    for(U_ch c : txt) A2mRtfPrintChar(fd, c);
     return(0);
 }
 
 /*NH*/
 int A2mRtfPrintStr(A2MPAR& ap, int n)
 {
-    A2MSTR  *as = ap.ap_strs[n];
+    A2MSTR  *as = &ap.ap_strs[n];
     char    buf[65];
 
     if(A2M_NUMBERS && n == 0 && ap.ap_ppr.pp_number >= 1) {
-	A2mCalcNumbering(ap.ap_ppr.pp_number - 1, (U_ch *)buf);
+	std::string num;
+	A2mCalcNumbering(ap.ap_ppr.pp_number - 1, num);
 	fprintf(A2M_fdrtf, "{");
 	A2mRtfPrintAttr(ap, n);
-	A2mRtfPrintTxt(A2M_fdrtf, (U_ch *)buf);
+	A2mRtfPrintTxt(A2M_fdrtf, num);
 	fprintf(A2M_fdrtf, "}");
 	}
 
@@ -552,7 +549,7 @@ int A2mRtfPrintStr(A2MPAR& ap, int n)
 		fprintf(A2M_fdrtf, "{");
 		sprintf(buf, "Figure %d", A2M_RTF_CURFIG);
 		A2mRtfPrintAttr(ap, n);
-		A2mRtfPrintTxt(A2M_fdrtf, (U_ch *)buf);
+		A2mRtfPrintTxt(A2M_fdrtf, buf);
 		fprintf(A2M_fdrtf, "}");
 		break;
 	case A2M_IMAGEF :
@@ -561,11 +558,11 @@ int A2mRtfPrintStr(A2MPAR& ap, int n)
 		break;
 	case A2M_NEWLINE: fprintf(A2M_fdrtf, "\\line "); break;
 	case A2M_TAB    : fprintf(A2M_fdrtf, "\\tab "); break;
-	case A2M_BHREF  : fprintf(A2M_fdrtf, "%s", as->as_txt); return(0);
+	case A2M_BHREF  : fprintf(A2M_fdrtf, "%s", as->as_txt.c_str()); return(0);
 	case A2M_TOPIC  :
 			if(A2M_RTF_HELP) {
 			    fprintf(A2M_fdrtf, "{\\uldb ");
-			    A2M_RTF_TOPIC = atoi((char *)as->as_txt);
+			    A2M_RTF_TOPIC = atoi(as->as_txt.c_str());
 			    }
 			else
 			    fprintf(A2M_fdrtf, "\\ul ");
@@ -585,7 +582,7 @@ int A2mRtfPrintStr(A2MPAR& ap, int n)
 /*NH*/
 int A2mRtfPrintStrImage(A2MPAR& ap, int n)
 {
-    A2MSTR  *as = ap.ap_strs[n];
+    A2MSTR  *as = &ap.ap_strs[n];
 
     switch(as->as_type) {
 	case A2M_IMAGEFR :
@@ -594,7 +591,7 @@ int A2mRtfPrintStrImage(A2MPAR& ap, int n)
 	case A2M_IMAGE  :
 		if(as->as_type == A2M_IMAGER || as->as_type == A2M_IMAGEFR) /* JMP 17-04-00 */
 		    fprintf(A2M_fdrtf, "{\\line {\\f1\\fs24\\b Figure %d}\\line} ", A2M_RTF_CURFIG);
-		A2mRtfAFrame((char *)as->as_txt, as->as_type);
+		A2mRtfAFrame(as->as_txt, as->as_type);
 		A2M_RTF_CURFIG++;
 		break;
 	}
@@ -790,15 +787,15 @@ int A2mRtfPrintGrf(A2MOBJ * ao)
 */
 
 /*NH*/
-int A2mRtfAFrame(char * filename, int type)
+int A2mRtfAFrame(const std::string& filename, int type)
 {
     char    buf[128];
 
-    strcpy(buf, filename);
+    strcpy(buf, filename.c_str());
     if(A2M_RTF_GIFTOBMP && U_index((U_ch *)buf, (U_ch *)".gif") > 0)
-	SCR_change_ext(buf, filename, "bmp");
+	SCR_change_ext(buf, (char *)filename.c_str(), "bmp");
     if(A2M_RTF_GIFTOPNG && U_index((U_ch *)buf, (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
-	SCR_change_ext(buf, filename, "png");        /* JMP 23-08-2015 */
+	SCR_change_ext(buf, (char *)filename.c_str(), "png");        /* JMP 23-08-2015 */
 
     SCR_std_filename((U_ch *)buf);              /* JMP 25-05-99 */
     SCR_replace((U_ch *)buf, (U_ch *)"\\", (U_ch *)"\\\\");     /* JMP 25-05-99 */
@@ -836,10 +833,10 @@ int A2mRtfHeader()
 }
 
 /*NH*/
-int A2mRtfStyles()
+int A2mRtfStyles(const A2MPPRCAT& pprs)
 {
-    A2MPPR  *pp;
-    A2MFNT  *fnt;
+    const A2MPPR  *pp;
+    const A2MFNT  *fnt;
     int     i, f;
 
     fprintf(A2M_fdrtf, "{\\stylesheet\n");
@@ -848,8 +845,8 @@ int A2mRtfStyles()
     fprintf(A2M_fdrtf, "{\\s254\\sb240 \\b\\f2\\ul\\lang1036 \\sbasedon0\\snext0 heading 1;}\n");
     fprintf(A2M_fdrtf, "{\\f2\\fs20\\lang1036 \\snext0 Normal;}\n");
 
-    for(i = 0; i < (int)A2M_PPRS.size() ; i++) {
-	pp = &A2M_PPRS[i];
+    for(i = 0; i < pprs.size() ; i++) {
+	pp = &pprs[i];
 	fnt = &(pp->pp_fnt);
 	fprintf(A2M_fdrtf, "{\\s%d", i + 1);
 	switch(fnt->af_family) {
@@ -907,36 +904,36 @@ d'interprétation et d'impression.
 &SA A2mToGdi(), A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
 ==================================================================== */
 
-int A2mRtfReadIni(char * filename)
+int A2mRtfReadIni(const std::string& filename)
 {
     U_ch    buf[256];
 
     A2mReadA2mIni(filename);
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TITLE", buf, 255) == 0) {
+    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TITLE", buf, 255) == 0) {
 	A2M_RTF_TITLE = SCR_stracpy(buf);
 	SCR_OemToAnsi(A2M_RTF_TITLE, A2M_RTF_TITLE);
 	}
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"COPYRIGHT", buf, 255) == 0) {
+    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"COPYRIGHT", buf, 255) == 0) {
 	A2M_RTF_COPYRIGHT = SCR_stracpy(buf);
 	SCR_OemToAnsi(A2M_RTF_COPYRIGHT, A2M_RTF_COPYRIGHT);
 	}
 
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"FONTFAMILY", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"FONTFAMILY", buf, 255) == 0)
 	A2M_FONTFAMILY = buf[0];
 
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLECOLOR",     &A2M_RTF_TCOLOR);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLECOL1",      &A2M_RTF_TCOL1);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLECOLN",      &A2M_RTF_TCOLN);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLESPLIT",     &A2M_RTF_TSPLIT);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLEWIDTH",     &A2M_RTF_TWIDTH);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLEBORDER",    &A2M_RTF_TBORDER);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLEHLINES",    &A2M_RTF_HLINES);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TABLEVLINES",    &A2M_RTF_VLINES);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"TOC",            &A2M_RTF_TOC);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"RTF", (U_ch *)"COMPRESS",       &A2M_RTF_COMPRESS);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLECOLOR",     &A2M_RTF_TCOLOR);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLECOL1",      &A2M_RTF_TCOL1);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLECOLN",      &A2M_RTF_TCOLN);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLESPLIT",     &A2M_RTF_TSPLIT);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLEWIDTH",     &A2M_RTF_TWIDTH);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLEBORDER",    &A2M_RTF_TBORDER);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLEHLINES",    &A2M_RTF_HLINES);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLEVLINES",    &A2M_RTF_VLINES);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TOC",            &A2M_RTF_TOC);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"COMPRESS",       &A2M_RTF_COMPRESS);
     return(0);
 }
