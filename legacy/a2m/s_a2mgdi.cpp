@@ -181,24 +181,24 @@ int A2mToGdiPrinter(HWND hWndOwner, int Dlg, U_ch* JobTitle, U_ch* a2mfile)
     A2MFILE *af;
     A2MOBJ  *ao;
 
-    af = A2mOpen((char *)a2mfile, 0);
+    af = A2MFILE::open((char *)a2mfile, 0);
     if(af == 0) return(-1);
 
     if(JobTitle == 0) JobTitle = a2mfile;
     if(A2mGdiPrinterInit(hWndOwner, Dlg, JobTitle)) {
-	A2mClose(af);
+	A2MFILE::close(af);
 	return(-2);
 	}
 
     while(1) {
-	ao = A2mRead(af);
+	ao = af->read_obj();
 	if(ao == 0) break;
 	A2mGdiPrintObj(ao);
 	}
 
     A2mGdiPrintObj((A2MOBJ *)0);
     A2mGdiPrinterEnd();
-    A2mClose(af);
+    A2MFILE::close(af);
     return(0);
 }
 
@@ -231,7 +231,7 @@ int A2mGdiPrintObj(A2MOBJ *ao)
 			    A2M_GDI_CURPAGE, A2M_CUROBJ++);
 	A2mMessage(msg);
 	A2mGdiWriteObj(A2M_OBJS[i]);
-	A2mFreeObj(A2M_OBJS[i]);
+	delete A2M_OBJS[i];
 	A2M_OBJS[i] = 0;
 	}
     A2M_NBOBJS = 0;
@@ -239,7 +239,7 @@ int A2mGdiPrintObj(A2MOBJ *ao)
     if(ao) {
 	if(ao->ao_newpage) A2mFormFeed(); /* JMP 08-09-97 */
 	A2mGdiWriteObj(ao);
-	A2mFreeObj(ao);
+	delete ao;
 	}
     else { /* Fin de l'impression */
 	A2mPageHead();
@@ -398,7 +398,7 @@ int A2mGdiPrepPar1(A2MPAR* ap)
     A2MPPR  *pp;
 
     if(ap == 0 || ap->ap_strs == 0) return(0);
-    A2mSplitStrs(ap);
+    ap->split_strs();
     A2mGdiCalcSizes(ap);
     pp = &(ap->ap_ppr);
     ap->ap_spacea = (pp->pp_spacea * WprLOGY) / 72;
@@ -1015,9 +1015,9 @@ int A2mPageTitle(U_ch* txt, int yt, int yr, int just)
     if(txt == 0 || txt[0] == 0) return(0);
 
     sprintf((char *)buf, (char *)txt, A2M_GDI_CURPAGE, A2M_GDI_CURPAGE, A2M_GDI_CURPAGE);
-    ap = A2mNewPar("PageNum");
+    ap = new A2MPAR("PageNum");
     A2mSupdbl(buf, 1);
-    ap->ap_strs = A2mAddParLine(ap->ap_strs, buf);
+    ap->ap_strs = A2MSTR::add_par_line(ap->ap_strs, buf);
     A2mGdiPrepPar1(ap);
     A2mGdiPrepPar2(ap, A2M_GDI_W);
 
@@ -1027,7 +1027,7 @@ int A2mPageTitle(U_ch* txt, int yt, int yr, int just)
 
     A2mGdiWritePar(ap, 0, yt - ap->ap_h, A2M_GDI_W, just);
 
-    A2mFreePar(ap);
+    delete ap;
     return(0);
 }
 
@@ -1134,7 +1134,7 @@ int A2mGdiWriteGrf(A2MGRF * ag)
 {
     if(ag == 0) return(0);
     A2M_GRF_FNS = A2M_GDI_GRF_FNS;
-    A2mGrfPrint(ag);
+    ag->print();
     return(0);
 }
 

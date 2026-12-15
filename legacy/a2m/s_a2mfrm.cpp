@@ -186,22 +186,22 @@ int A2mToMif(char * a2mfile, char * outfile)
     A2MFILE *af;
     A2MOBJ  *ao;
 
-    af = A2mOpen(a2mfile, 0);
+    af = A2MFILE::open(a2mfile, 0);
     if(af == 0) return(-1);
 
     if(A2mFrInit(outfile)) {
-        A2mClose(af);
+        A2MFILE::close(af);
         return(-2);
     }
 
     while(1) {
-        ao = A2mRead(af);
+        ao = af->read_obj();
         if(ao == 0) break;
         A2mFrPrintObj(ao);
     }
 
     A2mFrEnd(outfile);
-    A2mClose(af);
+    A2MFILE::close(af);
     return(0);
 }
 
@@ -248,7 +248,7 @@ int A2mFrPrintObj(A2MOBJ * ao)
     if(ao->ao_type == A2M_PAGE)
         A2mFrPrintNewPage((A2MPAGE *)ao->ao_ptr);
 
-    A2mFreeObj(ao);
+    delete ao;
     return(0);
 }
 
@@ -312,7 +312,7 @@ int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, 
     //int     blc;
 
     if(ap == 0 || ap->ap_strs == 0) return(0);
-    A2mSetParProps((char *)ap->ap_tag, &(ap->ap_ppr));
+    ap->ap_ppr.set_props((char *)ap->ap_tag);
     if(dest) fd = A2M_fdtbl;
     else     fd = A2M_fdfrw;
 
@@ -622,8 +622,8 @@ int A2mFrPrintAttr(FILE * fd, A2MPAR * ap, int n)
 
     as = ap->ap_strs[n];
     if(n) asp = ap->ap_strs[n - 1];
-    A2mSetFont(ap, as, &fnt);
-    A2mSetFont(ap, asp, &fntp);
+    ap->set_font(as, &fnt);
+    ap->set_font(asp, &fntp);
 
     if(fnt.af_underline != fntp.af_underline) {
         if(fnt.af_underline) fprintf(fd, " <Font <FUnderline Yes>>");
@@ -1264,7 +1264,7 @@ extern int (*A2M_FR_GRF_FNS[])();
 int A2mFrPrintGrf(A2MGRF * agrf)
 {
     A2M_GRF_FNS = A2M_FR_GRF_FNS;
-    A2mGrfPrint(agrf);
+    agrf->print();
     return(0);
 }
 

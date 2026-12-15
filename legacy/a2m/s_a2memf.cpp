@@ -153,23 +153,23 @@ int A2mToGdiEMF(U_ch * a2mfile, U_ch * outfile, int w, int h)
     A2MFILE *af;
     A2MOBJ  *ao;
 
-    af = A2mOpen((char *)a2mfile, 0);
+    af = A2MFILE::open((char *)a2mfile, 0);
     if(af == 0) return(-1);
 
     if(A2mGdiEMFInit(outfile, w, h)) {
-	A2mClose(af);
+	A2MFILE::close(af);
 	return(-2);
 	}
 
     while(1) {
-	ao = A2mRead(af);
+	ao = af->read_obj();
 	if(ao == 0) break;
 	A2mGdiPrintObj(ao);
 	}
 
     A2mGdiPrintObj((A2MOBJ *)0);
     A2mGdiEMFEnd();
-    A2mClose(af);
+    A2MFILE::close(af);
     return(0);
 }
 
@@ -189,11 +189,11 @@ int A2mGdiEMFGrf(char *a2mfile, char *outfile)
     A2MGRF  *ag;
     int     w, h;
 
-    af = A2mOpen(a2mfile, 0);
+    af = A2MFILE::open(a2mfile, 0);
     if(af == 0) return(-1);
     af->af_outfile = (char *)SCR_stracpy((U_ch *)outfile);
     af->af_dest = A2M_DESTGDIEMF;
-    ao = A2mRead(af);
+    ao = af->read_obj();
     if(ao) {
 	if(ao->ao_type != A2M_GRF) goto fin;
 	ag = (A2MGRF *)ao->ao_ptr;
@@ -215,7 +215,7 @@ int A2mGdiEMFGrf(char *a2mfile, char *outfile)
 	}
 
 fin:
-    A2mClose(af);
+    A2MFILE::close(af);
     return(0);
 }
 

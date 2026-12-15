@@ -204,7 +204,7 @@ Notes:
 
   | Directory | Target | Contents |
   |-----------|--------|----------|
-  | `legacy/a2m/` | `legacy_a2m` (links `iode_scr4`) | legacy engine of the A2M document language, compiled as C++ (`.cpp` files, C++ linkage; scr4 symbols declared locally need `extern "C"`) (created and developed by Jean-Marc Paul): reads A2M text and prints it (Windows GDI) or converts it to RTF, HTML, MIF, CSV, Markdown; formerly `scr4/a2m/`. Headers included as `legacy/a2m/s_a2m.h`, `legacy/a2m/s_proa2m.h` |
+  | `legacy/a2m/` | `legacy_a2m` (links `iode_scr4`) | legacy engine of the A2M document language, compiled as C++ (`.cpp` files, C++ linkage; scr4 symbols declared locally need `extern "C"`) (created and developed by Jean-Marc Paul): reads A2M text and prints it (Windows GDI) or converts it to RTF, HTML, MIF, CSV, Markdown; formerly `scr4/a2m/`. Single header `legacy/a2m/s_a2m.h`: C++ structs `A2MFILE`, `A2MOBJ`, `A2MPAR`, `A2MTBL`, `A2MGRF`... with methods (reading, create/free as constructors/destructors) + free functions of the output formats |
   | `legacy/zlib/` | `legacy_zlib` | C, compiled with the scr4 compile options: copy of zlib 1.1.2 (from `scr4/gzip`, only the files needed by `compress2()` / `uncompress()`); used by `compress_buffer()` / `uncompress_buffer()` (`api/utils/utils.h`) for the compressed IODE binary files |
 
   They must not depend on `iode_c_api` (no circular dependency between static libraries: the GCC linker would not resolve it).

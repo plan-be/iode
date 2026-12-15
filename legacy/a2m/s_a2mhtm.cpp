@@ -164,7 +164,7 @@ int A2mToHtmlStrip(char* a2mfile, char* outfile, int strp, int wh)
     int     ostrp = A2M_HTML_STRIP;
 
     A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
-    af = A2mOpen(a2mfile, 0);
+    af = A2MFILE::open(a2mfile, 0);
     if(af == 0) {
         A2mFreeTopics();  /* JMP 24-05-99 */
         return(-1);
@@ -172,20 +172,20 @@ int A2mToHtmlStrip(char* a2mfile, char* outfile, int strp, int wh)
 
     A2M_HTML_STRIP = strp;
     if(A2mHtmlInit(outfile, wh)) {
-        A2mClose(af);
+        A2MFILE::close(af);
         A2M_HTML_STRIP = ostrp;
         A2mFreeTopics();  /* JMP 24-05-99 */
         return(-2);
     }
 
     while(1) {
-        ao = A2mRead(af);
+        ao = af->read_obj();
         if(ao == 0) break;
         A2mHtmlPrintObj(ao, 1);
     }
 
     A2mHtmlEnd();
-    A2mClose(af);
+    A2MFILE::close(af);
     A2mFreeTopics();  /* JMP 24-05-99 */
     A2M_HTML_STRIP = ostrp;
     return(0);
@@ -422,7 +422,7 @@ int A2mHtmlPrintObj(A2MOBJ * ao, int del)
     if(ao->ao_type == A2M_GRF)
         A2mHtmlPrintGrf((A2MGRF *)ao->ao_ptr);
 
-    if(del) A2mFreeObj(ao);
+    if(del) delete ao;
     return(0);
 }
 
@@ -522,7 +522,7 @@ int A2mHtmlPrintPar(A2MPAR * ap, int tbl, int tcol)
         if(tbl) fprintf(A2M_fdhtm, "&nbsp;"); /* JMP 31-12-98 */
         return(0);
     }
-    A2mSetParProps((char *)ap->ap_tag, &(ap->ap_ppr));
+    ap->ap_ppr.set_props((char *)ap->ap_tag);
     A2mHtmlFindTag(&(ap->ap_ppr), tag);
 
     level = ap->ap_ppr.pp_lmarg - 16;
@@ -728,9 +728,9 @@ int A2mHtmlPrintAttr(A2MPAR * ap, int n, A2MFNT * fntt)
 {
     A2MFNT  fnt, fntp;
 
-    A2mSetFont(ap, ap->ap_strs[n], &fnt);
+    ap->set_font(ap->ap_strs[n], &fnt);
 
-    if(n) A2mSetFont(ap, ap->ap_strs[n - 1], &fntp);
+    if(n) ap->set_font(ap->ap_strs[n - 1], &fntp);
     else memcpy(&fntp, fntt, sizeof(A2MFNT));
 
     /* RESET */
@@ -1155,7 +1155,7 @@ int A2mHtmlGetCenter(A2MPAR *ap)
 {
     A2MPAR  tmpap;
 
-    A2mSetParProps((char *)ap->ap_tag, &(tmpap.ap_ppr));
+    tmpap.ap_ppr.set_props((char *)ap->ap_tag);
     return(tmpap.ap_ppr.pp_just);
 }
 
@@ -1165,7 +1165,7 @@ int A2mHtmlGetNowrap(A2MPAR *ap)
     A2MPAR  tmpap;
 
     if(ap == 0) return(0);
-    A2mSetParProps((char *)ap->ap_tag, &(tmpap.ap_ppr));
+    tmpap.ap_ppr.set_props((char *)ap->ap_tag);
     return(tmpap.ap_ppr.pp_nowrap);
 }
 

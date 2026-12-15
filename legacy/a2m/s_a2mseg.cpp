@@ -10,9 +10,9 @@ int A2M_FONTSIZE = 10, A2M_FONTINCR = 2, A2M_TFONTSIZE = 8,
 //int A2M_MAXPARLEVEL = 3;
 int A2M_MAXPARLEVEL = 7; // JMP 11/1/2017
 
-int A2mCreateParCatalog(A2MFILE * af)
+int A2MFILE::create_par_catalog()
 {
-    CPPFILE *cpp = af->af_cpp;
+    CPPFILE *cpp = af_cpp;
     U_ch    buf[512];
     int     size, i;
 
@@ -163,35 +163,35 @@ int A2mCreateParCatalog(A2MFILE * af)
     return(0);
 }
 
-int A2mSetParProps(char * tag, A2MPPR * pp)
+int A2MPPR::set_props(char * tag)
 {
     int     pprnb;
 
     if(tag == 0) tag = "";
-    pprnb = A2mFindPpr(tag);
-    if(pprnb < 0) pprnb = A2mFindPpr("par_1");
+    pprnb = A2MPPR::find(tag);
+    if(pprnb < 0) pprnb = A2MPPR::find("par_1");
     if(pprnb < 0)
-	memset(pp, 0, sizeof(A2MPPR));
+	memset(this, 0, sizeof(A2MPPR));
     else
-	memcpy(pp, A2M_PPRS + pprnb, sizeof(A2MPPR));
+	memcpy(this, A2M_PPRS + pprnb, sizeof(A2MPPR));
 
     return(0);
 }
 
-int A2mSetFontProps(U_ch * ctag, A2MFNT * fnt)
+int A2MFNT::set_props(U_ch * ctag)
 {
     return(0);
 }
 
-int A2mSetFont(A2MPAR * ap, A2MSTR * as, A2MFNT * fnt)
+int A2MPAR::set_font(A2MSTR * as, A2MFNT * fnt)
 {
     A2MFNT  *asfnt;
 
-    memcpy(fnt, &(ap->ap_ppr.pp_fnt), sizeof(A2MFNT));
+    memcpy(fnt, &(ap_ppr.pp_fnt), sizeof(A2MFNT));
     if(as == 0) return(0);
 
     asfnt = &(as->as_fnt);
-    A2mSetFontProps(as->as_ctag, fnt);
+    fnt->set_props(as->as_ctag);
 
     fnt->af_size += asfnt->af_asize;
     if(asfnt->af_color    ) fnt->af_color    = asfnt->af_color;
@@ -210,54 +210,54 @@ int A2mSetFont(A2MPAR * ap, A2MSTR * as, A2MFNT * fnt)
 /* Génère des segments de strings avec des séparateurs
     uniquement où c'est permis et adaptation des fonts */
 
-int A2mSplitStrs(A2MPAR * ap)
+int A2MPAR::split_strs()
 {
     A2MSTR  **as2 = 0, *as;
     A2MFNT  fnt;
     int     i, n = 0;
     U_ch    buf[64];
 
-    A2mSetParProps((char *)ap->ap_tag, &(ap->ap_ppr));
+    ap_ppr.set_props((char *)ap_tag);
 
-    if(A2M_NUMBERS && ap->ap_ppr.pp_number) {
-	A2mCalcNumbering(ap->ap_ppr.pp_number - 1, buf);
-	A2mSetFont(ap, ap->ap_strs[0], &fnt);
-	A2mSplitStr(&as2, &n, buf, &fnt);
+    if(A2M_NUMBERS && ap_ppr.pp_number) {
+	A2mCalcNumbering(ap_ppr.pp_number - 1, buf);
+	set_font(ap_strs[0], &fnt);
+	A2MSTR::split_str(&as2, &n, buf, &fnt);
 	}
 
-    for(i = 0 ; ap->ap_strs[i] ; i++) {
-	as = ap->ap_strs[i];
-	A2mSetFont(ap, as, &fnt);
+    for(i = 0 ; ap_strs[i] ; i++) {
+	as = ap_strs[i];
+	set_font(as, &fnt);
 	switch(as->as_type) {
 	    case A2M_NEWLINE :
-		A2mAddParStrAlloc(&as2, &n);
+		A2MSTR::add_par_str_alloc(&as2, &n);
 		as2[n - 1]->as_type = A2M_NEWLINE;
 		break;
 	    case A2M_IMAGE   :
 	    case A2M_IMAGEF  :
 	    case A2M_IMAGER  :
 	    case A2M_IMAGEFR :
-		A2mAddParStrAlloc(&as2, &n);
+		A2MSTR::add_par_str_alloc(&as2, &n);
 		as2[n - 1]->as_type = A2M_IMAGE;
 		as2[n - 1]->as_txt  = SCR_stracpy(as->as_txt);
 		break;
 	    case A2M_TAB     :
-		A2mSplitStr(&as2, &n, (U_ch *)" ", &fnt);
+		A2MSTR::split_str(&as2, &n, (U_ch *)" ", &fnt);
 		break;
 	    case A2M_TEXT    :
-		A2mSplitStr(&as2, &n, as->as_txt, &fnt);
+		A2MSTR::split_str(&as2, &n, as->as_txt, &fnt);
 		break;
 	    }
 	}
 
-    A2mAddParStrAlloc(&as2, &n);
+    A2MSTR::add_par_str_alloc(&as2, &n);
     as2[n - 1]->as_type = A2M_SEP;
-    A2mAddParStr(&as2, &n, 0L);
-    ap->ap_as2 = as2;
+    A2MSTR::add_par_str(&as2, &n, 0L);
+    ap_as2 = as2;
     return(0);
 }
 
-int A2mSplitStr(A2MSTR *** pas2, int * pn, U_ch * txt, A2MFNT * fnt)
+int A2MSTR::split_str(A2MSTR *** pas2, int * pn, U_ch * txt, A2MFNT * fnt)
 {
     A2MSTR  *as;
     int     i = 0;
@@ -265,7 +265,7 @@ int A2mSplitStr(A2MSTR *** pas2, int * pn, U_ch * txt, A2MFNT * fnt)
     while(1) {
 	if(txt[i] == 0) {
 	    if(i == 0) return(0);
-	    A2mAddParStrAlloc(pas2, pn);
+	    A2MSTR::add_par_str_alloc(pas2, pn);
 	    as = (*pas2)[*pn - 1];
 	    as->as_txt = SCR_stracpy(txt);
 	    as->as_type = A2M_TEXT;
@@ -273,7 +273,7 @@ int A2mSplitStr(A2MSTR *** pas2, int * pn, U_ch * txt, A2MFNT * fnt)
 	    return(0);
 	    }
 	else if(U_is_in(txt[i], " ,+;*")) {
-	    A2mAddParStrAlloc(pas2, pn);
+	    A2MSTR::add_par_str_alloc(pas2, pn);
 	    as = (*pas2)[*pn - 1];
 	    as->as_txt = (U_ch *)SCR_malloc(i + 2);
 	    memcpy(as->as_txt, txt, i + 1);
@@ -282,7 +282,7 @@ int A2mSplitStr(A2MSTR *** pas2, int * pn, U_ch * txt, A2MFNT * fnt)
 	    txt += i + 1;
 	    i = 0;
 
-	    A2mAddParStrAlloc(pas2, pn);
+	    A2MSTR::add_par_str_alloc(pas2, pn);
 	    as = (*pas2)[*pn - 1];
 	    as->as_type = A2M_SEP;
 	    }
