@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 #include <array>
+#include <span>
 #include <variant>
 #include <memory>
 #include <algorithm>
@@ -660,43 +661,43 @@ struct A2MFILE
  */
 struct A2MGRFDEV 
 {
-    int (*init)(A2MGRF *ag);
-    int (*end)(A2MGRF *ag);
-    int (*pen)(A2MPEN *pen);
-    int (*brush)(A2MBRUSH *brush);
+    int (*init)(A2MGRF& ag);
+    int (*end)(A2MGRF& ag);
+    int (*pen)(const A2MPEN& pen);
+    int (*brush)(const A2MBRUSH& brush);
     int (*line)(int axis, double x1, double y1, double x2, double y2, int props);
     int (*text)(int axis, double x, double y, const std::string& string, const std::string& align, const std::string& color);
-    int (*label)(int axis, double x, double y, char line, char bar, char *title);
-    int (*par)(int axis, double x, double y, A2MPAR *par, const std::string& align, const std::string& color);
+    int (*label)(int axis, double x, double y, char line, char bar, const std::string& title);
+    int (*par)(int axis, double x, double y, A2MPAR& par, const std::string& align, const std::string& color);
     int (*group_obj)();
     int (*group)();
     int (*box)(int axis, double x, double y, double w, double h, int props);
-    int (*poly_line)(int axis, int nobs, double *vals, int props);
-    int (*poly_bar)(int axis, int nobs, double *vals, double width, int props);
+    int (*poly_line)(int axis, std::span<const double> vals, int props);   // vals: x,y pairs
+    int (*poly_bar)(int axis, std::span<const double> vals, double width, int props);
     int (*prepare)();
-    int (*get_pen)(int props, A2MPEN *pen);
-    int (*get_brush)(int props, A2MBRUSH *brush);
+    int (*get_pen)(int props, A2MPEN& pen);
+    int (*get_brush)(int props, A2MBRUSH& brush);
 };
 
 /* current graph device (A2M_FR_GRF_DEV, A2M_GDI_GRF_DEV, defined at the end of this file) */
 inline A2MGRFDEV *A2M_GRF_DEV = 0;
 
 /* Calls to the current graph device: return 0 if the device does not implement the operation */
-inline int A2mDEVGrfInit(A2MGRF *ag)
+inline int A2mDEVGrfInit(A2MGRF& ag)
     { return A2M_GRF_DEV->init ? A2M_GRF_DEV->init(ag) : 0; }
-inline int A2mDEVGrfEnd(A2MGRF *ag)
+inline int A2mDEVGrfEnd(A2MGRF& ag)
     { return A2M_GRF_DEV->end ? A2M_GRF_DEV->end(ag) : 0; }
-inline int A2mDEVGrfPen(A2MPEN *pen)
+inline int A2mDEVGrfPen(const A2MPEN& pen)
     { return A2M_GRF_DEV->pen ? A2M_GRF_DEV->pen(pen) : 0; }
-inline int A2mDEVGrfBrush(A2MBRUSH *brush)
+inline int A2mDEVGrfBrush(const A2MBRUSH& brush)
     { return A2M_GRF_DEV->brush ? A2M_GRF_DEV->brush(brush) : 0; }
 inline int A2mDEVGrfLine(int axis, double x1, double y1, double x2, double y2, int props)
     { return A2M_GRF_DEV->line ? A2M_GRF_DEV->line(axis, x1, y1, x2, y2, props) : 0; }
 inline int A2mDEVGrfText(int axis, double x, double y, const std::string& string, const std::string& align, const std::string& color)
     { return A2M_GRF_DEV->text ? A2M_GRF_DEV->text(axis, x, y, string, align, color) : 0; }
-inline int A2mDEVGrfLabel(int axis, double x, double y, char line, char bar, char *title)
+inline int A2mDEVGrfLabel(int axis, double x, double y, char line, char bar, const std::string& title)
     { return A2M_GRF_DEV->label ? A2M_GRF_DEV->label(axis, x, y, line, bar, title) : 0; }
-inline int A2mDEVGrfPar(int axis, double x, double y, A2MPAR *par, const std::string& align, const std::string& color)
+inline int A2mDEVGrfPar(int axis, double x, double y, A2MPAR& par, const std::string& align, const std::string& color)
     { return A2M_GRF_DEV->par ? A2M_GRF_DEV->par(axis, x, y, par, align, color) : 0; }
 inline int A2mDEVGrfGroupObj()
     { return A2M_GRF_DEV->group_obj ? A2M_GRF_DEV->group_obj() : 0; }
@@ -704,15 +705,15 @@ inline int A2mDEVGrfGroup()
     { return A2M_GRF_DEV->group ? A2M_GRF_DEV->group() : 0; }
 inline int A2mDEVGrfBox(int axis, double x, double y, double w, double h, int props)
     { return A2M_GRF_DEV->box ? A2M_GRF_DEV->box(axis, x, y, w, h, props) : 0; }
-inline int A2mDEVGrfPolyLine(int axis, int nobs, double *vals, int props)
-    { return A2M_GRF_DEV->poly_line ? A2M_GRF_DEV->poly_line(axis, nobs, vals, props) : 0; }
-inline int A2mDEVGrfPolyBar(int axis, int nobs, double *vals, double width, int props)
-    { return A2M_GRF_DEV->poly_bar ? A2M_GRF_DEV->poly_bar(axis, nobs, vals, width, props) : 0; }
+inline int A2mDEVGrfPolyLine(int axis, std::span<const double> vals, int props)
+    { return A2M_GRF_DEV->poly_line ? A2M_GRF_DEV->poly_line(axis, vals, props) : 0; }
+inline int A2mDEVGrfPolyBar(int axis, std::span<const double> vals, double width, int props)
+    { return A2M_GRF_DEV->poly_bar ? A2M_GRF_DEV->poly_bar(axis, vals, width, props) : 0; }
 inline int A2mDEVGrfPrepare()
     { return A2M_GRF_DEV->prepare ? A2M_GRF_DEV->prepare() : 0; }
-inline int A2mDEVGrfGetPen(int props, A2MPEN *pen)
+inline int A2mDEVGrfGetPen(int props, A2MPEN& pen)
     { return A2M_GRF_DEV->get_pen ? A2M_GRF_DEV->get_pen(props, pen) : 0; }
-inline int A2mDEVGrfGetBrush(int props, A2MBRUSH *brush)
+inline int A2mDEVGrfGetBrush(int props, A2MBRUSH& brush)
     { return A2M_GRF_DEV->get_brush ? A2M_GRF_DEV->get_brush(props, brush) : 0; }
 
 /* C string (global variable) as a std::string: empty if null */
@@ -980,21 +981,21 @@ int A2mFrCatalogPar(const A2MPPRCAT& pprs);
 int A2mFrCatalog1Par(FILE *fd,const A2MPPR& pp);
 int A2mFrmReadIni(const std::string& filename);
 int A2mFrPrintGrf(A2MGRF& agrf);
-int A2mFrGrfInit(A2MGRF *ag);
-int A2mFrGrfEnd(A2MGRF *ag);
-int A2mFrGrfPen(A2MPEN *pen);
-int A2mFrGrfBrush(A2MBRUSH *brush);
+int A2mFrGrfInit(A2MGRF& ag);
+int A2mFrGrfEnd(A2MGRF& ag);
+int A2mFrGrfPen(const A2MPEN& pen);
+int A2mFrGrfBrush(const A2MBRUSH& brush);
 int A2mFrGrfLine(int axis,double x1,double y1,double x2,double y2,int props);
 int A2mFrGrfText(int axis,double x,double y,const std::string& string,const std::string& align,const std::string& color);
-int A2mFrGrfPar(int axis,double x,double y,A2MPAR *par,const std::string& align,const std::string& color);
+int A2mFrGrfPar(int axis,double x,double y,A2MPAR& par,const std::string& align,const std::string& color);
 int A2mFrGrfGroupObj(void);
 int A2mFrGrfGroup(void);
 int A2mFrGrfBox(int axis,double x,double y,double w,double h,int props);
-int A2mFrGrfPolyLine(int axis,int nobs,double *vals,int props);
-int A2mFrGrfPolyBar(int axis,int nobs,double *vals,double width,int props);
+int A2mFrGrfPolyLine(int axis,std::span<const double> vals,int props);
+int A2mFrGrfPolyBar(int axis,std::span<const double> vals,double width,int props);
 int A2mFrGrfPrepare(void);
-int A2mFrGrfGetPen(int props,A2MPEN *pen);
-int A2mFrGrfGetBrush(int props,A2MBRUSH *brush);
+int A2mFrGrfGetPen(int props,A2MPEN& pen);
+int A2mFrGrfGetBrush(int props,A2MBRUSH& brush);
 
 /* s_a2mgrf.cpp */
 int A2mGrfBeginObj(void);
@@ -1006,9 +1007,9 @@ int A2mGrfBox(int axis,double x,double y,double w,double h,int props);
 int A2mGrfLine(int axis,double x1,double y1,double x2,double y2,int props);
 int A2mGrfPar(int axis,double x1,double y1,A2MPAR& par,const std::string& align,const std::string& color);
 int A2mGrfPlotXy(int axis,int type,int nobs,double *vals,int props);
-int A2mGrfPolyBar(int axis,int nobs,double *vals,double width,int props);
+int A2mGrfPolyBar(int axis,std::span<const double> vals,double width,int props);
 int A2mGrfLabel(int nbr,int type,A2MPAR& title,int props);
-int A2mGrfPolyLine(int axis,int nobs,double *vals,int props);
+int A2mGrfPolyLine(int axis,std::span<const double> vals,int props);
 
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
 /* s_a2mgdi.cpp */
@@ -1052,15 +1053,15 @@ int A2mGdiReadIni(const std::string& filename);
 int A2mGdiPrepGrf(A2MGRF *ag);
 int A2mGdiWriteGrf(A2MGRF *ag);
 int A2mGdiTsf(double x1,double y1,int *gx1,int *gy1);
-int A2mGdiGrfInit(A2MGRF *ag);
-int A2mGdiGrfEnd(A2MGRF *ag);
+int A2mGdiGrfInit(A2MGRF& ag);
+int A2mGdiGrfEnd(A2MGRF& ag);
 int A2mGdiGrfLine(int axis,double x1,double y1,double x2,double y2,int props);
-int A2mGdiGrfPar(int axis,double x,double y,A2MPAR *par,const std::string& align,const std::string& color);
+int A2mGdiGrfPar(int axis,double x,double y,A2MPAR& par,const std::string& align,const std::string& color);
 int A2mGdiGrfGroupObj(void);
 int A2mGdiGrfGroup(void);
 int A2mGdiGrfBox(int axis,double x,double y,double w,double h,int props);
-int A2mGdiGrfPolyLine(int axis,int nobs,double *vals,int props);
-int A2mGdiGrfPolyBar(int axis,int nobs,double *vals,double width,int props);
+int A2mGdiGrfPolyLine(int axis,std::span<const double> vals,int props);
+int A2mGdiGrfPolyBar(int axis,std::span<const double> vals,double width,int props);
 int A2mGdiSetPen(int pen);
 int A2mGdiGrfPrepare(void);
 

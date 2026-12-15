@@ -31,14 +31,14 @@ int A2MGRF::init()
     A2MGRFDIM[1] = height * A2MPCM;
     A2MGRFDIM[2] = height * A2MPCM;
 
-    A2mDEVGrfInit(this);
+    A2mDEVGrfInit(*this);
     return(0);
 }
 
 int A2MGRF::end()
 {
     A2mGrfGroup();
-    A2mDEVGrfEnd(this);
+    A2mDEVGrfEnd(*this);
     return(0);
 }
 
@@ -67,17 +67,17 @@ int A2MGRF::draw_legend()
 
     if(ag_legends[0]) {
 		x = GR_WIDTH-A2M_Margins[0]; y = A2M_Margins[1]- 2*A2M_FONTSIZE;
-		A2mDEVGrfPar(-1, x, y, ag_legends[0].get(), "Right", "Black");
+		A2mDEVGrfPar(-1, x, y, *ag_legends[0], "Right", "Black");
 	}
 
 	if(ag_legends[1]) {
 		x = A2M_Margins[0]; y = GR_HEIGHT - A2M_FONTSIZE;
-		A2mDEVGrfPar(-1, x, y, ag_legends[1].get(), "Left", "Black");
+		A2mDEVGrfPar(-1, x, y, *ag_legends[1], "Left", "Black");
 	}
 
 	if(ag_legends[2]) {
 		x = GR_WIDTH-A2M_Margins[0]; y = GR_HEIGHT - A2M_FONTSIZE;
-		A2mDEVGrfPar(-1, x, y, ag_legends[2].get(), "Right", "Black");
+		A2mDEVGrfPar(-1, x, y, *ag_legends[2], "Right", "Black");
     }
     return(0);
 
@@ -514,7 +514,7 @@ int A2mGrfPar(int axis, double x1, double y1, A2MPAR& par, const std::string& al
 
     A2mDEVGrfPar(axis, (x1 - GR_X_origin) * GR_X_scale,
 		 (y1 - y_origin) * y_scale,
-		 &par, align, color);
+		 par, align, color);
 
     return(0);
 }
@@ -522,7 +522,7 @@ int A2mGrfPar(int axis, double x1, double y1, A2MPAR& par, const std::string& al
 int A2mGrfPlotXy(int axis, int type, int nobs, double *vals, int props)
 {
 	int     i, *stacked;
-	double  *scaled, width;
+	double  width;
 	double  y_origin, y_scale;
 	double  *multi;
 
@@ -539,7 +539,7 @@ int A2mGrfPlotXy(int axis, int type, int nobs, double *vals, int props)
 		stacked = &A2MGRFMULTI_Z_STACK;
 	}
 
-	scaled = (double *) SCR_malloc(2 * nobs * sizeof(double));
+	std::vector<double> scaled(2 * nobs);       // x,y pairs
 	for(i = 0; i < nobs; i++) {
 		if(SCR_ISAN(vals[i*2])) scaled[i*2] = (vals[i*2] - GR_X_origin) * GR_X_scale;
 		else scaled[i*2] = SCR_NAN;
@@ -557,7 +557,7 @@ int A2mGrfPlotXy(int axis, int type, int nobs, double *vals, int props)
 	width = A2MGRFBARWIDTH;
 	switch(type) {
 	case 'L' :
-		A2mGrfPolyLine(axis, nobs, scaled, props);
+		A2mGrfPolyLine(axis, scaled, props);
 		break;
 
 	case 'B' :
@@ -565,7 +565,7 @@ int A2mGrfPlotXy(int axis, int type, int nobs, double *vals, int props)
 			if (axis == 0) A2MGRFBARCURRENT = 0;
 			else               A2MGRFBARCURRENT = 1;
 		}
-		A2mGrfPolyBar(axis, nobs, scaled, width, props);
+		A2mGrfPolyBar(axis, scaled, width, props);
 		if(A2M_GR_MULTIBAR == 0) A2MGRFBARCURRENT++;
 		break;
 	}
@@ -581,13 +581,14 @@ int A2mGrfPlotXy(int axis, int type, int nobs, double *vals, int props)
 		}
 	}
 
-    SCR_free(scaled);
     return(0);
 }
 
-int A2mGrfPolyBar(int axis, int nobs, double *vals, double width, int props)
+// vals: x,y pairs
+int A2mGrfPolyBar(int axis, std::span<const double> vals, double width, int props)
 {
     int     i, nbar = A2MGRFBARNB, cbar = A2MGRFBARCURRENT;
+    int     nobs = (int)vals.size() / 2;
     double      *multi;
 
 
@@ -810,15 +811,17 @@ int A2mGrfLabel(int nbr, int type, A2MPAR& title, int props)
 		    break;
     }
 
-    A2mDEVGrfPar(-1, x + 3.0*A2M_FONTSIZE, y, &title, "Left", "Black");
+    A2mDEVGrfPar(-1, x + 3.0*A2M_FONTSIZE, y, title, "Left", "Black");
 
     return(0);
 }
 
 
-int A2mGrfPolyLine(int axis, int nobs, double *vals, int props)
+// vals: x,y pairs
+int A2mGrfPolyLine(int axis, std::span<const double> vals, int props)
 {
     int     i, start, stop;
+    int     nobs = (int)vals.size() / 2;
 
     i = 0;
     while(i < nobs) {
@@ -828,7 +831,7 @@ int A2mGrfPolyLine(int axis, int nobs, double *vals, int props)
 		for(; i < nobs; i++) if(!SCR_ISAN(vals[i*2]) || !SCR_ISAN(vals[i*2+1])) break;
 		stop = i;
 
-		A2mDEVGrfPolyLine(axis, stop - start, vals + (start * 2), props);
+		A2mDEVGrfPolyLine(axis, vals.subspan(start * 2, (stop - start) * 2), props);
 	}
 
 	return(0);
