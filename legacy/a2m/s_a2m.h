@@ -865,9 +865,10 @@ inline double A2MGRFDIM[3] = {};
 inline double A2MGRF0[3] = {};
 inline double A2MGRFSCALE[3] = {};
 inline double A2MGRFORIG[3] = {};
-inline FILE *A2M_fdfrm = 0;
-inline FILE *A2M_fdtbl = 0;
-inline FILE *A2M_fdfrw = 0;
+/* MIF output files (closed by fclose()) */
+inline std::unique_ptr<FILE, A2MFCLOSE> A2M_fdfrm;
+inline std::unique_ptr<FILE, A2MFCLOSE> A2M_fdtbl;
+inline std::unique_ptr<FILE, A2MFCLOSE> A2M_fdfrw;
 
 /************ FUNCTIONS PROTOTYPES *******************/
 /* s_a2mrd.cpp */
@@ -966,7 +967,7 @@ void A2mRtfPrintPgHeadFoot(const std::string& txt, int type);
 int A2mRtfPrintPage(A2MPAGE& ap, int tbl);
 
 /* s_a2mfrm.cpp */
-FILE *A2mFrOpenFile(const std::string& outfile,const std::string& ext);
+std::unique_ptr<FILE, A2MFCLOSE> A2mFrOpenFile(const std::string& outfile,const std::string& ext);
 int A2mFrUnlinkFiles(const std::string& outfile);
 int A2mToMif(const std::string& a2mfile,const std::string& outfile);
 int A2mFrInit(const std::string& outfile);
