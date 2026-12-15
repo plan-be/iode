@@ -67,8 +67,11 @@ int     ask
 {
     A2MFILE     *af = 0;
 
-    af = A2MFILE::open("", 2);
-    if(af == 0) return(af);
+    af = new A2MFILE("", 2);
+    if(!af->is_open()) {
+        delete af;
+        return(0);
+    }
     if(outfile) af->af_outfile = (char *)outfile;
     af->af_dest = dest;
 
@@ -117,8 +120,8 @@ int     ask
 
     return(af);
 err:
-    A2MFILE::close(af);
-    return(af = 0);
+    delete af;
+    return(0);
 }
 
 /* ======================================================================
@@ -328,7 +331,7 @@ int A2MFILE::mem_end(A2MFILE * af)
             break;
         }
 
-    A2MFILE::close(af);
+    delete af;
     return(0);
 }
 

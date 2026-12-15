@@ -14,41 +14,35 @@ std::string A2M_IGNORECHARS;
 std::vector<double> A2M_TWIDTHS;
 
 /*NH*/
-A2MFILE *A2MFILE::open(const std::string& filename, int type)
+/**
+ *  @brief Opens the A2M file `filename` (type 0) or a memory stream (type 2). Check is_open() after
+ *         the construction.
+ */
+A2MFILE::A2MFILE(const std::string& filename, int type)
 {
-    A2MFILE *af = 0;
-    CPPFILE *cpp;
-    //int     i;
-
     A2M_CURTAG1.clear();
     A2M_CURCTAG.clear();
     A2M_CURTOPIC = -1;
-    /*    for(i = 0 ; i < 2 ; i++) {
-    	A2M_TSHADING_COL[i] = 4;
-    	A2M_TSHADING_BRUSH[i] = 7 - 2 * i;
-    	}
-    /* JMP 08-09-97 */
 
     CPP_DIRCH = A2M_CMDCH;
     CPP_DEFCH = A2M_DEFCH;
 
-    cpp = CppOpen((char *)filename.c_str(), type);
-    if(cpp == 0) return(af);
-    af = new A2MFILE();
-    af->af_cpp.reset(cpp);
-    af->create_par_catalog();
-    return(af);
+    af_cpp.reset(CppOpen((char *)filename.c_str(), type));
+    if(!af_cpp) return;
+    create_par_catalog();
 }
 
 /*NH*/
-int A2MFILE::close(A2MFILE * af)
+/**
+ *  @brief Closes the file (see af_cpp and af_fda2m). If it was open, resets the page header and
+ *         footer (A2M_PGHEAD, A2M_PGFOOT).
+ */
+A2MFILE::~A2MFILE()
 {
-    if(af == 0) return(0);
-    delete af;
+    if(!is_open()) return;
     SCR_free(A2M_PGHEAD);
     SCR_free(A2M_PGFOOT);
     A2M_PGFOOT = A2M_PGHEAD = 0;
-    return(0);
 }
 
 /**
@@ -2041,8 +2035,6 @@ int A2MFILE::read_all_topics()
 /*NH*/
 int A2mReadTopics(const std::string& a2mfile)
 {
-    A2MFILE *af;
-    CPPFILE *cpp;
     int     oldcmdch = A2M_CMDCH;
     int     olddefch = A2M_DEFCH;
     int     tcase    = A2M_TOPS_CASE;
@@ -2050,14 +2042,11 @@ int A2mReadTopics(const std::string& a2mfile)
     int     ttitle   = A2M_TOPS_TITLE;
     int     tpartial = A2M_TOPS_PARTIAL;
 
-    CPP_DIRCH = A2M_CMDCH;
-    CPP_DEFCH = A2M_DEFCH;
+    U_ch    *pghead   = A2M_PGHEAD;   // not reset by the destruction of af
+    U_ch    *pgfoot   = A2M_PGFOOT;
 
-    cpp = CppOpen((char *)a2mfile.c_str(), 0);
-    if(cpp == 0) return(-1);
-    af = new A2MFILE();
-    af->af_cpp.reset(cpp);
-    af->create_par_catalog();
+    auto af = std::make_unique<A2MFILE>(a2mfile, 0);
+    if(!af->is_open()) return(-1);
 
     A2mFreeTopics();
     af->read_all_topics();
@@ -2065,7 +2054,10 @@ int A2mReadTopics(const std::string& a2mfile)
         std::stable_sort(A2M_TOPICS.begin(), A2M_TOPICS.end(),
             [](const std::unique_ptr<A2MTOP>& t1, const std::unique_ptr<A2MTOP>& t2) { return t1->atp_lg > t2->atp_lg; });
 
-    delete af;
+    A2M_PGHEAD = A2M_PGFOOT = 0;
+    af.reset();
+    A2M_PGHEAD = pghead;
+    A2M_PGFOOT = pgfoot;
 
     A2M_CMDCH = oldcmdch;
     A2M_DEFCH = olddefch;

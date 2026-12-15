@@ -180,14 +180,14 @@ Ces variables sont définies dans la section [GDI] du fichier .ini.
 
 int A2mToGdiPrinter(HWND hWndOwner, int Dlg, U_ch* JobTitle, U_ch* a2mfile)
 {
-    A2MFILE *af;
+    std::unique_ptr<A2MFILE> af;
     A2MOBJ  *ao;
 
-    af = A2MFILE::open((char *)a2mfile, 0);
-    if(af == 0) return(-1);
+    af = std::make_unique<A2MFILE>((char *)a2mfile, 0);
+    if(!af->is_open()) return(-1);
 
     if(A2mGdiPrinterInit(hWndOwner, Dlg, A2mStr(JobTitle ? JobTitle : a2mfile))) {
-	A2MFILE::close(af);
+	af.reset();
 	return(-2);
 	}
     A2mGdiSetCatalog(af->af_pprs);
@@ -200,7 +200,7 @@ int A2mToGdiPrinter(HWND hWndOwner, int Dlg, U_ch* JobTitle, U_ch* a2mfile)
 
     A2mGdiPrintObj((A2MOBJ *)0);
     A2mGdiPrinterEnd();
-    A2MFILE::close(af);
+    af.reset();
     return(0);
 }
 
