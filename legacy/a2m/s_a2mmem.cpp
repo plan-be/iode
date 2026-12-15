@@ -75,14 +75,17 @@ int     ask
     switch(dest) {
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
         case A2M_DESTGDIPRT :
-            if(A2mGdiPrinterInit(0L, ask, outfile)) goto err;
+            if(A2mGdiPrinterInit(0L, ask, A2mStr(outfile))) goto err;
+            A2mGdiSetCatalog(af->af_pprs);
             break;
 #ifndef NOEMF // Suppression des EMF/WMF pour iodew
         case A2M_DESTGDIEMF :
             if(A2mGdiEMFInit(outfile, 120, 90)) goto err;
+            A2mGdiSetCatalog(af->af_pprs);
             break;
         case A2M_DESTGDIWMF :
             if(A2mGdiWMFInit(outfile, 120, 90)) goto err;
+            A2mGdiSetCatalog(af->af_pprs);
             break;
 #endif
 #endif            
@@ -181,13 +184,13 @@ destination prévue.
 &SA A2mMemBegin(), A2mMemFlush(), A2mMemRecord(), A2mMemEnd()
 ========================================================================= */
 
-int A2MFILE::mem_record_file(U_ch * filename)
+int A2MFILE::mem_record_file(const std::string& filename)
 {
     FILE    *fd;
     U_ch    buf[512];
 
     if(af_dest == A2M_DESTDUMMY) return(0);
-    fd = fopen((char *)filename, "r");
+    fd = fopen(filename.c_str(), "r");
     if(fd == 0) return(-1);
     while(1) {
         if(SCR_read_line(fd, buf, 511) < 0) break;
@@ -303,13 +306,13 @@ int A2MFILE::mem_end(A2MFILE * af)
 #endif
 #endif
         case A2M_DESTRTF :
-            A2mRtfEnd((char *)af->af_outfile.c_str());
+            A2mRtfEnd((char *)af->af_outfile.c_str(), *af->af_pprs);
             break;
         case A2M_DESTHTML :
             A2mHtmlEnd();
             break;
         case A2M_DESTFRM :
-            A2mFrEnd((char *)af->af_outfile.c_str());
+            A2mFrEnd((char *)af->af_outfile.c_str(), *af->af_pprs);
             break;
         case A2M_DESTA2M :
             fclose(af->af_fda2m);

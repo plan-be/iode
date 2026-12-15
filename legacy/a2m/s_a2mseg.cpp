@@ -160,34 +160,44 @@ int A2MFILE::create_par_catalog()
     return(0);
 }
 
-int A2MPPR::set_props(const std::string& tag)
+/**
+ *  @brief Returns the properties of the tag `tag`, or those of "par_1" if `tag` is not in the
+ *         catalog, or default properties if "par_1" is not in the catalog either.
+ */
+A2MPPR A2MPPRCAT::get(const std::string& tag) const
 {
     int     pprnb;
 
-    pprnb = A2MPPR::find(tag);
-    if(pprnb < 0) pprnb = A2MPPR::find("par_1");
-    if(pprnb < 0)
-	*this = A2MPPR();
-    else
-	*this = A2M_PPRS[pprnb];
-
-    return(0);
+    pprnb = find(tag);
+    if(pprnb < 0) pprnb = find("par_1");
+    if(pprnb < 0) return A2MPPR();
+    return pprs[pprnb];
 }
 
-int A2MFNT::set_props(U_ch * ctag)
+int A2MFNT::set_props(const std::string& ctag)
 {
     return(0);
 }
 
-int A2MPAR::set_font(A2MSTR * as, A2MFNT& fnt)
+/**
+ *  @brief Sets `fnt` to the font of the paragraph.
+ */
+int A2MPAR::set_font(A2MFNT& fnt) const
 {
-    A2MFNT  *asfnt;
+    fnt = ap_ppr.pp_fnt;
+    return(0);
+}
 
-    memcpy(&fnt, &(ap_ppr.pp_fnt), sizeof(A2MFNT));
-    if(as == 0) return(0);
+/**
+ *  @brief Sets `fnt` to the font of the paragraph modified by the attributes of the substring `as`.
+ */
+int A2MPAR::set_font(const A2MSTR& as, A2MFNT& fnt) const
+{
+    const A2MFNT  *asfnt;
 
-    asfnt = &(as->as_fnt);
-    fnt.set_props(as->as_ctag);
+    set_font(fnt);
+    asfnt = &(as.as_fnt);
+    fnt.set_props(as.as_ctag);
 
     fnt.af_size += asfnt->af_asize;
     if(asfnt->af_color    ) fnt.af_color    = asfnt->af_color;
@@ -208,92 +218,76 @@ int A2MPAR::set_font(A2MSTR * as, A2MFNT& fnt)
 
 int A2MPAR::split_strs()
 {
-    A2MSTR  **as2 = 0, *as;
+    A2MSTRLIST  as2;
+    A2MSTR  *as;
     A2MFNT  fnt;
-    int     i, n = 0;
-    U_ch    buf[64];
+    int     i;
+    std::string buf;
 
-    ap_ppr.set_props(ap_tag);
+    set_ppr();
 
     if(A2M_NUMBERS && ap_ppr.pp_number) {
 	A2mCalcNumbering(ap_ppr.pp_number - 1, buf);
-	set_font(ap_strs[0], fnt);
-	A2MSTR::split_str(&as2, &n, buf, fnt);
+	if(ap_strs.empty()) set_font(fnt);
+	else                set_font(ap_strs[0], fnt);
+	as2.split(buf, fnt);
 	}
 
-    for(i = 0 ; ap_strs[i] ; i++) {
-	as = ap_strs[i];
-	set_font(as, fnt);
+    for(i = 0 ; i < ap_strs.size() ; i++) {
+	as = &ap_strs[i];
+	set_font(*as, fnt);
 	switch(as->as_type) {
 	    case A2M_NEWLINE :
-		A2MSTR::add_par_str_alloc(&as2, &n);
-		as2[n - 1]->as_type = A2M_NEWLINE;
+		as2.add(A2M_NEWLINE);
 		break;
 	    case A2M_IMAGE   :
 	    case A2M_IMAGEF  :
 	    case A2M_IMAGER  :
-	    case A2M_IMAGEFR :
-		A2MSTR::add_par_str_alloc(&as2, &n);
-		as2[n - 1]->as_type = A2M_IMAGE;
-		as2[n - 1]->as_txt  = SCR_stracpy(as->as_txt);
+	    case A2M_IMAGEFR : {
+		A2MSTR& img = as2.add(A2M_IMAGE);
+		img.as_txt  = as->as_txt;
 		break;
+		}
 	    case A2M_TAB     :
-		A2MSTR::split_str(&as2, &n, (U_ch *)" ", fnt);
+		as2.split(" ", fnt);
 		break;
 	    case A2M_TEXT    :
-		A2MSTR::split_str(&as2, &n, as->as_txt, fnt);
+		as2.split(as->as_txt, fnt);
 		break;
 	    }
 	}
 
-    A2MSTR::add_par_str_alloc(&as2, &n);
-    as2[n - 1]->as_type = A2M_SEP;
-    A2MSTR::add_par_str(&as2, &n, 0L);
-    ap_as2 = as2;
+    as2.add(A2M_SEP);
+    ap_as2 = std::move(as2);
     return(0);
 }
 
-int A2MSTR::split_str(A2MSTR *** pas2, int * pn, U_ch * txt, A2MFNT& fnt)
+/**
+ *  @brief Appends the words of `txt` (separated after one of " ,+;*") to the list, each
+ *         followed by an A2M_SEP substring.
+ */
+void A2MSTRLIST::split(const std::string& txt, const A2MFNT& fnt)
 {
-    A2MSTR  *as;
-    int     i = 0;
+    size_t  start = 0, end;
 
-    while(1) {
-	if(txt[i] == 0) {
-	    if(i == 0) return(0);
-	    A2MSTR::add_par_str_alloc(pas2, pn);
-	    as = (*pas2)[*pn - 1];
-	    as->as_txt = SCR_stracpy(txt);
-	    as->as_type = A2M_TEXT;
-	    memcpy(&(as->as_fnt), &fnt, sizeof(A2MFNT));
-	    return(0);
-	    }
-	else if(U_is_in(txt[i], " ,+;*")) {
-	    A2MSTR::add_par_str_alloc(pas2, pn);
-	    as = (*pas2)[*pn - 1];
-	    as->as_txt = (U_ch *)SCR_malloc(i + 2);
-	    memcpy(as->as_txt, txt, i + 1);
-	    as->as_type = A2M_TEXT;
-	    memcpy(&(as->as_fnt), &fnt, sizeof(A2MFNT));
-	    txt += i + 1;
-	    i = 0;
-
-	    A2MSTR::add_par_str_alloc(pas2, pn);
-	    as = (*pas2)[*pn - 1];
-	    as->as_type = A2M_SEP;
-	    }
-	else i++;
+    while(start < txt.size()) {
+	end = txt.find_first_of(" ,+;*", start);
+	A2MSTR& as = add(A2M_TEXT);
+	as.as_txt = txt.substr(start, end == std::string::npos ? std::string::npos : end + 1 - start);
+	as.as_fnt = fnt;
+	if(end == std::string::npos) return;
+	add(A2M_SEP);
+	start = end + 1;
 	}
 }
 
 int A2M_NUMB[10];
 
-int A2mCalcNumbering(int numb, U_ch * txt)
+int A2mCalcNumbering(int numb, std::string& txt)
 {
-    U_ch    buf[20];
     int     i;
 
-    txt[0] = 0;
+    txt.clear();
     for(i = numb ; i < sizeof(A2M_NUMB) / sizeof(A2M_NUMB[0]); i++)
 	A2M_NUMB[i] = 0;
     if(numb == 0) return(0);
@@ -301,26 +295,23 @@ int A2mCalcNumbering(int numb, U_ch * txt)
     A2M_NUMB[numb - 1]++;
 
     if(numb == 1)
-	sprintf((char *)txt, "%d. ", A2M_NUMB[0]);
+	txt = std::to_string(A2M_NUMB[0]) + ". ";
     else {
-	for(i = 0 ; i < numb - 1; i++) {
-	    sprintf((char *)buf, "%d.", A2M_NUMB[i]);
-	    strcat((char *)txt, (char *)buf);
-	    }
-	sprintf((char *)buf, "%d ", A2M_NUMB[numb - 1]);
-	strcat((char *)txt, (char *)buf);
+	for(i = 0 ; i < numb - 1; i++)
+	    txt += std::to_string(A2M_NUMB[i]) + ".";
+	txt += std::to_string(A2M_NUMB[numb - 1]) + " ";
 	}
 
     return(0);
 }
 
-int A2mFrCatFile(FILE * fdout, char * outfile, char * ext)
+int A2mFrCatFile(FILE * fdout, const std::string& outfile, const std::string& ext)
 {
     char    buf[256];
     FILE    *fd;
     int     ch;
 
-    SCR_change_ext(buf, outfile, ext);
+    SCR_change_ext(buf, (char *)outfile.c_str(), (char *)ext.c_str());
     fd = fopen(buf, "r");
     if(fd == 0) return(-1);
     while(1) {

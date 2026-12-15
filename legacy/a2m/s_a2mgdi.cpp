@@ -21,6 +21,14 @@ int A2mGdiSetBrush(int props);
 int     A2M_GDI_CURX, A2M_GDI_CURY, A2M_GDI_H, A2M_GDI_W;
 int     A2M_GDI_CURPAGE, A2M_GDI_MARGX, A2M_GDI_MARGY, A2M_GDI_MARGX2, A2M_GDI_MARGY2;
 int     A2M_GDI_GCOLOR;
+
+// Catalog of the paragraph tags of the A2M file being printed (used for the page titles)
+static std::shared_ptr<A2MPPRCAT> A2M_GDI_PPRS;
+
+void A2mGdiSetCatalog(const std::shared_ptr<A2MPPRCAT>& pprs)
+{
+    A2M_GDI_PPRS = pprs;
+}
 A2MOBJ  **A2M_OBJS;
 int     A2M_NBOBJS = 0;
 extern int A2M_CUROBJ;
@@ -29,10 +37,10 @@ extern int A2M_CUROBJ;
 
 
 /*NH*/
-int A2mGdiPrinterInit(HWND hWndOwner, int Dlg, U_ch* JobTitle)
+int A2mGdiPrinterInit(HWND hWndOwner, int Dlg, const std::string& JobTitle)
 {
-    if(JobTitle == 0) JobTitle = (U_ch *)"A2M";
-    if(WprPrinterInit(hWndOwner, Dlg, (char *)JobTitle)) return(-1);
+    std::string title = JobTitle.empty() ? "A2M" : JobTitle;
+    if(WprPrinterInit(hWndOwner, Dlg, (char *)title.c_str())) return(-1);
 
     A2mGdiAllInit();
     return(0);
@@ -178,11 +186,11 @@ int A2mToGdiPrinter(HWND hWndOwner, int Dlg, U_ch* JobTitle, U_ch* a2mfile)
     af = A2MFILE::open((char *)a2mfile, 0);
     if(af == 0) return(-1);
 
-    if(JobTitle == 0) JobTitle = a2mfile;
-    if(A2mGdiPrinterInit(hWndOwner, Dlg, JobTitle)) {
+    if(A2mGdiPrinterInit(hWndOwner, Dlg, A2mStr(JobTitle ? JobTitle : a2mfile))) {
 	A2MFILE::close(af);
 	return(-2);
 	}
+    A2mGdiSetCatalog(af->af_pprs);
 
     while(1) {
 	ao = af->read_obj();
@@ -391,7 +399,7 @@ int A2mGdiPrepPar1(A2MPAR* ap)
 {
     A2MPPR  *pp;
 
-    if(ap == 0 || ap->ap_strs == 0) return(0);
+    if(ap == 0 || ap->ap_strs.empty()) return(0);
     ap->split_strs();
     A2mGdiCalcSizes(*ap);
     pp = &(ap->ap_ppr);
@@ -404,7 +412,7 @@ int A2mGdiPrepPar1(A2MPAR* ap)
 /*NH*/
 int A2mGdiPrepPar2(A2MPAR* ap, int w)
 {
-    if(ap == 0 || ap->ap_as2 == 0) return(0);
+    if(ap == 0 || ap->ap_as2.empty()) return(0);
 
     A2mGdiCalcRect(*ap, w - ap->ap_lmarg);
     return(0);
@@ -420,7 +428,7 @@ int A2mGdiWritePar(A2MPAR* ap, int x, int y, int w, int just)
 {
     int     i, bulw, bulh, bulm, lw, lh, pos;
 
-    if(ap == 0 || ap->ap_as2 == 0) return(0);
+    if(ap == 0 || ap->ap_as2.empty()) return(0);
 
     if(ap->ap_ppr.pp_bullet) {
 	bulm = (8 * WprLOGX) / 72;
@@ -464,18 +472,18 @@ int A2mGdiWriteLine(A2MLINE* al)
 }
 
 /*NH*/
-int A2mGdiCalcLineWH(A2MSTR **as, int from, int *w, int *h)
+int A2mGdiCalcLineWH(A2MSTRLIST& as, int from, int *w, int *h)
 {
     int     i;
 
     *w = *h = 0;
-    if(as[from] == 0) return(-1);
-    for(i = from ; as[i] ; i++) {
-	if(as[i]->as_type == A2M_NEWLINE) {
-	    *h = as[i]->as_h;
+    if(from >= as.size()) return(-1);
+    for(i = from ; i < as.size() ; i++) {
+	if(as[i].as_type == A2M_NEWLINE) {
+	    *h = as[i].as_h;
 	    return(0);
 	    }
-	*w += as[i]->as_w;
+	*w += as[i].as_w;
 	}
     return(-1);
 }
@@ -484,20 +492,20 @@ int A2mGdiCalcLineWH(A2MSTR **as, int from, int *w, int *h)
 /* Returns next NEWLINE index */
 
 /*NH*/
-int A2mGdiPrintLine(A2MSTR **as, int from, int x, int y)
+int A2mGdiPrintLine(A2MSTRLIST& as, int from, int x, int y)
 {
     int     i, cy;
 
-    for(i = from ; as[i] ; i++) {
-	if(as[i]->as_type == A2M_NEWLINE) return(i);
-	if(as[i]->as_type == A2M_TEXT) {
-	    if(as[i]->as_txt == 0) continue;
-	    A2mGdiSetFont(as[i]->as_fnt);
+    for(i = from ; i < as.size() ; i++) {
+	if(as[i].as_type == A2M_NEWLINE) return(i);
+	if(as[i].as_type == A2M_TEXT) {
+	    if(as[i].as_txt.empty()) continue;
+	    A2mGdiSetFont(as[i].as_fnt);
 	    cy = y;
-	    if(as[i]->as_fnt.af_pos) cy += as[i]->as_fnt.af_pos * as[i]->as_h / 2;
+	    if(as[i].as_fnt.af_pos) cy += as[i].as_fnt.af_pos * as[i].as_h / 2;
 	    WprPrintString(A2M_GDI_MARGX + x,
-			   A2M_GDI_MARGY + cy, as[i]->as_txt);
-	    x += as[i]->as_w;
+			   A2M_GDI_MARGY + cy, (U_ch *)as[i].as_txt.c_str());
+	    x += as[i].as_w;
 	    }
 	}
     return(i - 1);
@@ -506,20 +514,20 @@ int A2mGdiPrintLine(A2MSTR **as, int from, int x, int y)
 /*NH*/
 int A2mGdiCalcRect(A2MPAR& ap, int marg)
 {
-    A2MSTR  **as = ap.ap_as2;
+    A2MSTRLIST& as = ap.ap_as2;
     int     i, prevsep = -1, type;
     long    lw = 0, lh = 0, cw = 0, ch = 0;
 
     ap.ap_h = ap.ap_h1 = ap.ap_w = 0;
 
-    for(i = 0 ; as[i] ; i++) {
-	type = as[i]->as_type;
+    for(i = 0 ; i < as.size() ; i++) {
+	type = as[i].as_type;
 	if(type != A2M_NEWLINE && type != A2M_SEP) continue;
 	A2mGdiCalcSubRect(as, prevsep + 1, i, &cw, &ch);
 	if(type == A2M_NEWLINE) {
 	    lw += cw;
 	    if(lh < ch) lh = ch;
-	    as[i]->as_h = lh;
+	    as[i].as_h = lh;
 	    if(ap.ap_w < lw) ap.ap_w = lw;
 	    if(ap.ap_h == 0) ap.ap_h1 = lh;
 	    ap.ap_h += lh;
@@ -532,8 +540,8 @@ int A2mGdiCalcRect(A2MPAR& ap, int marg)
 		lh = ch;
 		prevsep = i;
 		}
-	    as[prevsep]->as_type = A2M_NEWLINE;
-	    as[prevsep]->as_h = lh;
+	    as[prevsep].as_type = A2M_NEWLINE;
+	    as[prevsep].as_h = lh;
 	    if(ap.ap_w < lw) ap.ap_w = lw;
 	    ap.ap_h += lh;
 	    lw = cw;
@@ -546,24 +554,24 @@ int A2mGdiCalcRect(A2MPAR& ap, int marg)
 	prevsep = i;
 	}
 
-    as[i - 1]->as_type = A2M_NEWLINE;
-    as[i - 1]->as_h = lh;
+    as[i - 1].as_type = A2M_NEWLINE;
+    as[i - 1].as_h = lh;
     if(ap.ap_w < lw) ap.ap_w = lw;
     ap.ap_h += lh;
     return(0);
 }
 
 /*NH*/
-int A2mGdiCalcSubRect(A2MSTR **as, int from, int to, long *w, long *h)
+int A2mGdiCalcSubRect(A2MSTRLIST& as, int from, int to, long *w, long *h)
 {
     int     i;
 
     *w = *h = 0;
 
     for(i = from ; i < to ; i++) {
-	if(as[i]->as_type != A2M_TEXT) continue;
-	*w += as[i]->as_w;
-	if(as[i]->as_h > *h) *h = as[i]->as_h;
+	if(as[i].as_type != A2M_TEXT) continue;
+	*w += as[i].as_w;
+	if(as[i].as_h > *h) *h = as[i].as_h;
 	}
     return(0);
 }
@@ -587,21 +595,21 @@ int A2mGdiCalcSizes(A2MPAR& ap)
 {
     int     i;
     long    wmin = ap.ap_lmarg, wmax = ap.ap_lmarg;
-    A2MSTR  **as = ap.ap_as2;
+    A2MSTRLIST& as = ap.ap_as2;
 
     ap.ap_w = ap.ap_h = 0;
     ap.ap_wmin = ap.ap_wmax = 0;
-    for(i = 0 ; as[i] ; i++) {
-	as[i]->as_w = as[i]->as_h = 0;
-	switch(as[i]->as_type) {
+    for(i = 0 ; i < as.size() ; i++) {
+	as[i].as_w = as[i].as_h = 0;
+	switch(as[i].as_type) {
 	    case A2M_TEXT :
-		if(as[i]->as_txt == 0) continue;
-		A2mGdiSetFont(as[i]->as_fnt);
-		WprGetStringWidth(as[i]->as_txt, &(as[i]->as_w), &(as[i]->as_h));
-		ap.ap_w += as[i]->as_w;
-		if(ap.ap_h < as[i]->as_h) ap.ap_h = as[i]->as_h;
-		wmin += as[i]->as_w;
-		wmax += as[i]->as_w;
+		if(as[i].as_txt.empty()) continue;
+		A2mGdiSetFont(as[i].as_fnt);
+		WprGetStringWidth((U_ch *)as[i].as_txt.c_str(), &(as[i].as_w), &(as[i].as_h));
+		ap.ap_w += as[i].as_w;
+		if(ap.ap_h < as[i].as_h) ap.ap_h = as[i].as_h;
+		wmin += as[i].as_w;
+		wmax += as[i].as_w;
 		break;
 	    case A2M_NEWLINE :
 		if(ap.ap_wmax < wmax) ap.ap_wmax = wmax;
@@ -1001,17 +1009,18 @@ int A2mFormFeed()
 }
 
 /*NH*/
-int A2mPageTitle(U_ch* txt, int yt, int yr, int just)
+int A2mPageTitle(const std::string& txt, int yt, int yr, int just)
 {
-    U_ch    buf[256];
+    char    buf[256];
 
-    if(txt == 0 || txt[0] == 0) return(0);
+    if(txt.empty()) return(0);
 
-    sprintf((char *)buf, (char *)txt, A2M_GDI_CURPAGE, A2M_GDI_CURPAGE, A2M_GDI_CURPAGE);
-    A2MPAR  par("PageNum");
+    snprintf(buf, sizeof(buf), txt.c_str(), A2M_GDI_CURPAGE, A2M_GDI_CURPAGE, A2M_GDI_CURPAGE);
+    A2MPAR  par(A2M_GDI_PPRS, "PageNum");
     A2MPAR  *ap = &par;
-    A2mSupdbl(buf, 1);
-    ap->ap_strs = A2MSTR::add_par_line(ap->ap_strs, buf);
+    std::string line = buf;
+    A2mSupdbl(line, 1);
+    ap->add_line(line);
     A2mGdiPrepPar1(ap);
     A2mGdiPrepPar2(ap, A2M_GDI_W);
 
@@ -1026,14 +1035,14 @@ int A2mPageTitle(U_ch* txt, int yt, int yr, int just)
 /*NH*/
 int A2mPageHead()
 {
-    A2mPageTitle(A2M_PGHEAD, -2 * A2M_GDI_MARGY/3, -A2M_GDI_MARGY/3, 1);
+    A2mPageTitle(A2mStr(A2M_PGHEAD), -2 * A2M_GDI_MARGY/3, -A2M_GDI_MARGY/3, 1);
     return(0);
 }
 
 /*NH*/
 int A2mPageFoot()
 {
-    A2mPageTitle(A2M_PGFOOT, A2M_GDI_H + (5 * A2M_GDI_MARGY) / 3,
+    A2mPageTitle(A2mStr(A2M_PGFOOT), A2M_GDI_H + (5 * A2M_GDI_MARGY) / 3,
 			     A2M_GDI_H + (7 * A2M_GDI_MARGY) / 6,   2);
     return(0);
 }
@@ -1067,29 +1076,29 @@ d'interprétation et d'impression.
 &SA A2mToGdi(), A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
 ==================================================================== */
 
-int A2mGdiReadIni(char * filename)
+int A2mGdiReadIni(const std::string& filename)
 {
     U_ch    buf[255];
 
 
     A2mReadA2mIni(filename);
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"PGHEAD", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"PGHEAD", buf, 255) == 0)
 	A2M_PGHEAD = SCR_stracpy(buf);
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"PGFOOT", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"PGFOOT", buf, 255) == 0)
 	A2M_PGFOOT = SCR_stracpy(buf);
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"FONTFAMILY", buf, 255) == 0)
+    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"FONTFAMILY", buf, 255) == 0)
 	A2M_FONTFAMILY = buf[0];
 
-    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"LMARGIN",        &A2M_GDI_LMARG);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"RMARGIN",        &A2M_GDI_RMARG);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"TMARGIN",        &A2M_GDI_TMARG);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"BMARGIN",        &A2M_GDI_BMARG);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"COLOR",          &A2M_GDI_COLOR);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"GDI", (U_ch *)"TABLEBORDER",    &A2M_GDI_TBORDER);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"LMARGIN",        &A2M_GDI_LMARG);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"RMARGIN",        &A2M_GDI_RMARG);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"TMARGIN",        &A2M_GDI_TMARG);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"BMARGIN",        &A2M_GDI_BMARG);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"COLOR",          &A2M_GDI_COLOR);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"TABLEBORDER",    &A2M_GDI_TBORDER);
 
     return(0);
 }
@@ -1192,7 +1201,7 @@ int A2mGdiGrfLine(int axis, double x1, double y1, double x2, double y2, int prop
 }
 
 /*NH
-int A2mGdiGrfText(int axis, double x, double y, char * string, char * align, char * color)
+int A2mGdiGrfText(int axis, double x, double y, const std::string& string, const std::string& align, const std::string& color)
 {
     double  y_0;
     int     gx1, gy1;
@@ -1205,7 +1214,7 @@ int A2mGdiGrfText(int axis, double x, double y, char * string, char * align, cha
 */
 
 /*NH*/
-int A2mGdiGrfPar(int axis, double x, double y, A2MPAR *par, char *align, char *color)
+int A2mGdiGrfPar(int axis, double x, double y, A2MPAR *par, const std::string& align, const std::string& color)
 {
     int     gx1, gy1;
 

@@ -35,9 +35,9 @@ message passé comme argument.
 &SA A2mToGdi(), A2mToHtml(), A2mToRtf(), A2mToMif(), A2mError()
 ======================================================================== */
 
-int A2MFILE::print_error(U_ch *msg)
+int A2MFILE::print_error(const std::string& msg)
 {
-    printf("%s: %s\n", error_msg(), msg);
+    printf("%s: %s\n", error_msg(), msg.c_str());
     return(0);
 }
 

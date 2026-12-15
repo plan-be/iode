@@ -37,26 +37,23 @@ char    *A2M_FRCOLORS[] = {
 
 /*NH*/
 /*NH*/
-FILE *A2mFrOpenFile(
-    char    *outfile,
-    char    *ext
-)
+FILE *A2mFrOpenFile(const std::string& outfile, const std::string& ext)
 {
     FILE    *fd;
     char    buf[256];
 
-    strcpy(buf, outfile);
-    if(ext) SCR_change_ext(buf, outfile, ext);
+    SCR_strlcpy((U_ch *)buf, (U_ch *)outfile.c_str(), 255);
+    if(!ext.empty()) SCR_change_ext(buf, (char *)outfile.c_str(), (char *)ext.c_str());
     fd = fopen(buf, "w+");
     return(fd);
 }
 
 /*NH*/
-int A2mFrUnlinkFiles(char * outfile)
+int A2mFrUnlinkFiles(const std::string& outfile)
 {
     char    buf[256];
 
-    SCR_change_ext(buf, outfile, "frt");
+    SCR_change_ext(buf, (char *)outfile.c_str(), "frt");
     
 #ifdef __GNUC__
     unlink(buf);
@@ -64,7 +61,7 @@ int A2mFrUnlinkFiles(char * outfile)
     _unlink(buf);
 #endif
 
-    SCR_change_ext(buf, outfile, "frw");
+    SCR_change_ext(buf, (char *)outfile.c_str(), "frw");
 
 #ifdef __GNUC__
     unlink(buf);
@@ -173,7 +170,7 @@ Ces variables sont définies dans la section [MAKER] du fichier .ini.
 &SA A2mFrmReadIni(), A2mToRtf(), A2mToGdi(), A2mToHtml(), A2mPrintError()
 ==================================================================== */
 
-int A2mToMif(char * a2mfile, char * outfile)
+int A2mToMif(const std::string& a2mfile, const std::string& outfile)
 {
     A2MFILE *af;
     A2MOBJ  *ao;
@@ -192,13 +189,13 @@ int A2mToMif(char * a2mfile, char * outfile)
         A2mFrPrintObj(ao);
     }
 
-    A2mFrEnd(outfile);
+    A2mFrEnd(outfile, *af->af_pprs);
     A2MFILE::close(af);
     return(0);
 }
 
 /*NH*/
-int A2mFrInit(char * outfile)
+int A2mFrInit(const std::string& outfile)
 {
     extern int A2M_CUROBJ;
 
@@ -207,7 +204,7 @@ int A2mFrInit(char * outfile)
     A2M_CUROBJ = 1;
     A2MGRFOBJID = 1; // JMP 06/07/2022
 
-    A2M_fdfrm = A2mFrOpenFile(outfile, 0L);
+    A2M_fdfrm = A2mFrOpenFile(outfile, "");
     A2M_fdtbl = A2mFrOpenFile(outfile, "frt");
     A2M_fdfrw = A2mFrOpenFile(outfile, "frw");
     if(A2M_fdtbl == 0 || A2M_fdfrw == 0 || A2M_fdfrm == 0) return(-2);
@@ -229,7 +226,7 @@ int A2mFrPrintObj(A2MOBJ * ao)
     A2mMessage(msg);
 
     if(ao->ao_type == A2M_PAR)
-        A2mFrPrintPar((A2MPAR *)ao->ao_ptr, 0, 0, 0, 0, -1, 0L);
+        A2mFrPrintPar((A2MPAR *)ao->ao_ptr, 0, 0, 0, 0, -1, "");
 
     if(ao->ao_type == A2M_TBL)
         A2mFrPrintTbl(*(A2MTBL *)ao->ao_ptr);
@@ -245,14 +242,14 @@ int A2mFrPrintObj(A2MOBJ * ao)
 }
 
 /*NH*/
-int A2mFrEnd(char * outfile)
+int A2mFrEnd(const std::string& outfile, const A2MPPRCAT& pprs)
 {
     fclose(A2M_fdfrw);
     fclose(A2M_fdtbl);
     A2M_fdtbl = A2M_fdfrw = 0;
 
     fprintf(A2M_fdfrm, ">\n");
-    A2mFrCatalogPar();
+    A2mFrCatalogPar(pprs);
     fprintf(A2M_fdfrm, "<Tbls\n");
     A2mFrCatFile(A2M_fdfrm, outfile, "frt");
     fprintf(A2M_fdfrm, ">\n");
@@ -281,30 +278,22 @@ int A2mFrPrintNewPage(A2MPAGE& apg)
 int A2mFrCalcBlc(A2MPAR& ap)
 {
     /* GB 03/05/04 */
-    int     i;
-    U_ch    *txt;
-
-    if(ap.ap_strs == 0 || ap.ap_strs[0] == 0) return(0);
-    txt = ap.ap_strs[0]->as_txt;
-    if(txt == 0) return(0);
-    for(i = 0 ; txt[i] == ' ' ; i++);
-    if(txt[i] == 0) return(0);
-    return(i); /* JMP 07-04-08 */
-
-    U_ljust_text(ap.ap_strs[0]->as_txt);
-    SCR_strip(ap.ap_strs[0]->as_txt);
-    return(i);
+    if(ap.ap_strs.empty()) return(0);
+    const std::string& txt = ap.ap_strs[0].as_txt;
+    size_t  i = txt.find_first_not_of(' ');
+    if(i == std::string::npos) return(0);
+    return((int)i); /* JMP 07-04-08 */
 }
 
 /*NH*/
-int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, U_ch * var)
+int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, const std::string& var)
 {
     FILE    *fd;
     int     i;
     //int     blc;
 
-    if(ap == 0 || ap->ap_strs == 0) return(0);
-    ap->ap_ppr.set_props(ap->ap_tag);
+    if(ap == 0 || ap->ap_strs.empty()) return(0);
+    ap->set_ppr();
     if(dest) fd = A2M_fdtbl;
     else     fd = A2M_fdfrw;
 
@@ -340,10 +329,10 @@ int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, 
     }
 
     fprintf(fd, "> <ParaLine ");
-    for(i = 0 ; ap->ap_strs[i] ; i++)
+    for(i = 0 ; i < ap->ap_strs.size() ; i++)
         A2mFrPrintStr(fd, *ap, i);
 
-    if(var) fprintf(fd, "\n    <Variable <VariableName `%s'>>\n", var);
+    if(!var.empty()) fprintf(fd, "\n    <Variable <VariableName `%s'>>\n", var.c_str());
 
     if(shift) fprintf(fd, "     ");
     fprintf(fd, " >");
@@ -357,7 +346,7 @@ int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, 
 /*NH*/
 int A2mFrPrintStr(FILE * fd, A2MPAR& ap, int n)
 {
-    A2MSTR  *as = ap.ap_strs[n];
+    A2MSTR  *as = &ap.ap_strs[n];
     int     i;
 
     A2mFrPrintAttr(fd, ap, n);
@@ -365,7 +354,7 @@ int A2mFrPrintStr(FILE * fd, A2MPAR& ap, int n)
     switch(as->as_type) {
         case A2M_TEXT :
             fprintf(fd, " <String `");
-            for(i = 0 ; as->as_txt[i] ; i++) A2mFrPrintChar(fd, as->as_txt[i]);
+            for(U_ch c : as->as_txt) A2mFrPrintChar(fd, c);
             fprintf(fd, "'>");
             return(0);
 
@@ -374,7 +363,7 @@ int A2mFrPrintStr(FILE * fd, A2MPAR& ap, int n)
         case A2M_IMAGEF:
         case A2M_IMAGE :
         case A2M_ANCHOR :  /* JMP 18-05-11 */
-            A2mFrAFrame(fd, (char *)as->as_txt, as->as_type);
+            A2mFrAFrame(fd, as->as_txt, as->as_type);
             return(0);
         case A2M_NEWLINE  :
             fprintf(fd, " > <ParaLine <Char HardReturn>> <ParaLine ");
@@ -383,7 +372,7 @@ int A2mFrPrintStr(FILE * fd, A2MPAR& ap, int n)
             fprintf(fd, " <Char Tab>");
             return(0);
         case A2M_BHREF:
-            fprintf(fd, "<Marker <MType 8> <MTypeName `Hypertext'> <MText `message URL %s'> >", as->as_txt);
+            fprintf(fd, "<Marker <MType 8> <MTypeName `Hypertext'> <MText `message URL %s'> >", as->as_txt.c_str());
             return(0);
         case A2M_EHREF:
             return(0);
@@ -512,7 +501,7 @@ int A2mFrPrintChar(FILE * fd, int ch)
 }
 
 /*NH*/
-int A2mFrAFrame(FILE * fd, char * rfilename, int type)
+int A2mFrAFrame(FILE * fd, const std::string& rfilename, int type)
 {
     int     isgif = 0, ispdf = 0; /* JMP 03-03-99 */
     char    filename[256];
@@ -524,12 +513,12 @@ int A2mFrAFrame(FILE * fd, char * rfilename, int type)
         fprintf(fd," <String `Figure %d'>\n", A2M_FRAMEID); /* JMP 14-12-97 */
 
     /* ANCHORED FRAME */
-    if(A2M_FRM_GIFTOBMP && U_index((U_ch *)rfilename, (U_ch *)".gif") > 0) /* JMP 01-04-03 */
-        SCR_change_ext(filename, rfilename, "bmp");
-    else if(A2M_FRM_GIFTOPNG && U_index((U_ch *)rfilename, (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
-        SCR_change_ext(filename, rfilename, "png");
+    if(A2M_FRM_GIFTOBMP && U_index((U_ch *)rfilename.c_str(), (U_ch *)".gif") > 0) /* JMP 01-04-03 */
+        SCR_change_ext(filename, (char *)rfilename.c_str(), "bmp");
+    else if(A2M_FRM_GIFTOPNG && U_index((U_ch *)rfilename.c_str(), (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
+        SCR_change_ext(filename, (char *)rfilename.c_str(), "png");
     else
-        strcpy(filename, rfilename);
+        strcpy(filename, rfilename.c_str());
 
     if(U_index((U_ch *)filename, (U_ch *)".gif") > 0 || U_index((U_ch *)filename, (U_ch *)".GIF") > 0) isgif = 1;
     if(U_index((U_ch *)filename, (U_ch *)".pdf") > 0 || U_index((U_ch *)filename, (U_ch *)".PDF") > 0) ispdf = 1;
@@ -612,10 +601,11 @@ int A2mFrPrintAttr(FILE * fd, A2MPAR& ap, int n)
     A2MFNT  fnt, fntp;
     A2MSTR  *asp = 0, *as;
 
-    as = ap.ap_strs[n];
-    if(n) asp = ap.ap_strs[n - 1];
-    ap.set_font(as, fnt);
-    ap.set_font(asp, fntp);
+    as = &ap.ap_strs[n];
+    if(n) asp = &ap.ap_strs[n - 1];
+    ap.set_font(*as, fnt);
+    if(asp) ap.set_font(*asp, fntp);
+    else    ap.set_font(fntp);
 
     if(fnt.af_underline != fntp.af_underline) {
         if(fnt.af_underline) fprintf(fd, " <Font <FUnderline Yes>>");
@@ -660,7 +650,7 @@ int A2mFrPrintTbl(A2MTBL& at)
 {
     /* 1. fdfrw */
     if(at.at_title && A2M_FRM_TTITLE == 0)
-        A2mFrPrintPar(at.at_title.get(), 0, 0, A2M_TBLID, 0, -1, 0L);
+        A2mFrPrintPar(at.at_title.get(), 0, 0, A2M_TBLID, 0, -1, "");
     else {
         fprintf(A2M_fdfrw, " <Para <Pgf <PgfTag `Table'>>\n"); /* JMP 25-02-99 */
         fprintf(A2M_fdfrw, "  <ParaLine <ATbl %d>>\n", A2M_TBLID);
@@ -678,7 +668,7 @@ int A2mFrPrintTbl(A2MTBL& at)
     if(at.at_title && A2M_FRM_TTITLE) {
         fprintf(A2M_fdtbl, " <TblTitle\n");
         fprintf(A2M_fdtbl, "    <TblTitleContent\n");
-        A2mFrPrintPar(at.at_title.get(), 1, 0, 0, 0, -1, (U_ch *)"Table Continuation");
+        A2mFrPrintPar(at.at_title.get(), 1, 0, 0, 0, -1, "Table Continuation");
         fprintf(A2M_fdtbl, "    > # end of TblTitleContent\n");
         fprintf(A2M_fdtbl, "   > # end of TblTitle\n");
     }
@@ -688,7 +678,7 @@ int A2mFrPrintTbl(A2MTBL& at)
 
     fprintf(A2M_fdtbl, " >\n");
 
-    if(at.at_footnote) A2mFrPrintPar(at.at_footnote.get(), 0, 0, 0, 0, -1, 0L);
+    if(at.at_footnote) A2mFrPrintPar(at.at_footnote.get(), 0, 0, 0, 0, -1, "");
     return(0);
 }
 
@@ -835,7 +825,7 @@ int A2mFrPrintTblLines(A2MTBL& at, int hbf)
             just = tc->atc_center;                                      /* JMP 28-01-99 */
             if(tc->atc_center == 5) just = -1; /* JMP 28-01-99 */
             if(tc->atc_center >= 6) just -= 6; /* JMP 17-03-00 */
-            A2mFrPrintPar(tc->atc_par.get(), 1, 6, 0, 0, just, 0L);
+            A2mFrPrintPar(tc->atc_par.get(), 1, 6, 0, 0, just, "");
             fprintf(A2M_fdtbl, "     >\n");
             if(line) fprintf(A2M_fdtbl, "     <CellTRuling `Thin'>\n");
             fprintf(A2M_fdtbl, "    >\n");
@@ -1127,20 +1117,20 @@ char *A2mFrFontFamily(int family)
 }
 
 /*NH*/
-int A2mFrCatalogPar(void)
+int A2mFrCatalogPar(const A2MPPRCAT& pprs)
 {
     int     i;
 
     fprintf(A2M_fdfrm, "<PgfCatalog\n");
-    for(i = 0 ; i < (int)A2M_PPRS.size() ; i++)
-        A2mFrCatalog1Par(A2M_fdfrm, A2M_PPRS[i]);
+    for(i = 0 ; i < pprs.size() ; i++)
+        A2mFrCatalog1Par(A2M_fdfrm, pprs[i]);
 
     fprintf(A2M_fdfrm, "> # End of PgfCatalog\n");
     return(0);
 }
 
 /*NH*/
-int A2mFrCatalog1Par(FILE * fd, A2MPPR& pp)
+int A2mFrCatalog1Par(FILE * fd, const A2MPPR& pp)
 {
     int     i;
 
@@ -1224,24 +1214,24 @@ d'interprétation et d'impression.
 &SA A2mToGdi(), A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
 ==================================================================== */
 
-int A2mFrmReadIni(char * filename)
+int A2mFrmReadIni(const std::string& filename)
 {
     char    buf[256];
 
     A2mReadA2mIni(filename);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLECOLOR",     &A2M_FRM_TCOLOR);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLECOL1",      &A2M_FRM_TCOL1);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLECOLN",      &A2M_FRM_TCOLN);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLESPLIT",     &A2M_FRM_TSPLIT);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLEWIDTH",     &A2M_FRM_TWIDTH);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLEBORDER",    &A2M_FRM_TBORDER);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLEHLINES",    &A2M_FRM_HLINES);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"TABLEVLINES",    &A2M_FRM_VLINES);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"IMAGEREF",       &A2M_FRM_REF);
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"MAKER", (U_ch *)"FONTFAMILY", (U_ch *)buf, 255) == 0)
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLECOLOR",     &A2M_FRM_TCOLOR);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLECOL1",      &A2M_FRM_TCOL1);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLECOLN",      &A2M_FRM_TCOLN);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLESPLIT",     &A2M_FRM_TSPLIT);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLEWIDTH",     &A2M_FRM_TWIDTH);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLEBORDER",    &A2M_FRM_TBORDER);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLEHLINES",    &A2M_FRM_HLINES);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLEVLINES",    &A2M_FRM_VLINES);
+    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"IMAGEREF",       &A2M_FRM_REF);
+    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"FONTFAMILY", (U_ch *)buf, 255) == 0)
         A2M_FONTFAMILY = buf[0];
 
     return(0);
@@ -1269,7 +1259,7 @@ int A2mFrGrfInit(A2MGRF * ag)
 
     A2mFrGrfPrepare();
     if(prTitle)
-        A2mFrPrintPar(prTitle, 0, 0, 0, A2M_FRAMEID, -1, 0L);
+        A2mFrPrintPar(prTitle, 0, 0, 0, A2M_FRAMEID, -1, "");
     else
         fprintf(fdfrw, " <Para <Pgf <PgfTag `GraphTitle'>> <ParaLine <AFrame %d>>>\n", A2M_FRAMEID);
 
@@ -1293,7 +1283,7 @@ int A2mFrGrfEnd(A2MGRF * ag)
     A2MPAR  *prFootnote = ag->ag_footnote.get();
 
     fprintf(fd, " > # end frame %d\n", A2M_FRAMEID++);
-    A2mFrPrintPar(prFootnote, 0, 0, 0, 0, -1, 0L);
+    A2mFrPrintPar(prFootnote, 0, 0, 0, 0, -1, "");
     return(0);
 }
 
@@ -1358,7 +1348,7 @@ int A2mFrGrfLine(int axis, double x1, double y1, double x2, double y2, int props
 }
 
 /*NH*/
-int A2mFrGrfText(int axis, double x, double y, char * string, char * align, char * color)
+int A2mFrGrfText(int axis, double x, double y, const std::string& string, const std::string& align, const std::string& color)
 {
     FILE    *fd = A2M_fdfrm;
     double  y_0;
@@ -1367,9 +1357,9 @@ int A2mFrGrfText(int axis, double x, double y, char * string, char * align, char
     else y_0 = GR_Z_0;
 
     fprintf(fd, "<TextLine <GroupID %d>", GR_obj_id);
-    fprintf(fd, "  <Font <FTag `Graph'> <FColor `%s'>>", color);
+    fprintf(fd, "  <Font <FTag `Graph'> <FColor `%s'>>", color.c_str());
     fprintf(fd, "  <TLAlignment %s> <TLOrigin %5.2f %5.2f> <String `%s'>",
-            align, GR_X_0 + x, GR_HEIGHT - (y_0 + y), string);
+            align.c_str(), GR_X_0 + x, GR_HEIGHT - (y_0 + y), string.c_str());
     fprintf(fd, " >\n");
     return(0);
 }
@@ -1406,7 +1396,7 @@ int A2mFrGrfLabel(int nbr, int type, A2MPAR * title, int props)
 }
 */
 /*NH*/
-int A2mFrGrfPar(int axis, double x, double y, A2MPAR *par, char *align, char *color)
+int A2mFrGrfPar(int axis, double x, double y, A2MPAR *par, const std::string& align, const std::string& color)
 {
     int         i;
     FILE        *fd = A2M_fdfrm;
@@ -1425,10 +1415,10 @@ int A2mFrGrfPar(int axis, double x, double y, A2MPAR *par, char *align, char *co
     }
 
     fprintf(fd, "<TextLine <GroupID %d>", GR_obj_id);
-    fprintf(fd, "  <Font <FTag `%s'> <FColor `%s'>>", par->ap_tag.c_str(), color);
-    fprintf(fd, "  <TLAlignment %s> <TLOrigin %5.2f %5.2f>", align,
+    fprintf(fd, "  <Font <FTag `%s'> <FColor `%s'>>", par->ap_tag.c_str(), color.c_str());
+    fprintf(fd, "  <TLAlignment %s> <TLOrigin %5.2f %5.2f>", align.c_str(),
             x,  GR_HEIGHT - y);
-    for(i = 0 ; par->ap_strs[i] ; i++) A2mFrPrintStr(fd, *par, i);
+    for(i = 0 ; i < par->ap_strs.size() ; i++) A2mFrPrintStr(fd, *par, i);
     fprintf(fd, ">\n");
     return(0);
 }
