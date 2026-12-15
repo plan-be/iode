@@ -226,16 +226,16 @@ int A2mFrPrintObj(A2MOBJ * ao)
     A2mMessage(msg);
 
     if(ao->ao_type == A2M_PAR)
-        A2mFrPrintPar((A2MPAR *)ao->ao_ptr, 0, 0, 0, 0, -1, "");
+        A2mFrPrintPar(ao->get<A2MPAR>(), 0, 0, 0, 0, -1, "");
 
     if(ao->ao_type == A2M_TBL)
-        A2mFrPrintTbl(*(A2MTBL *)ao->ao_ptr);
+        A2mFrPrintTbl(*ao->get<A2MTBL>());
 
     if(ao->ao_type == A2M_GRF)
-        A2mFrPrintGrf(*(A2MGRF *)ao->ao_ptr);
+        A2mFrPrintGrf(*ao->get<A2MGRF>());
 
     if(ao->ao_type == A2M_PAGE)
-        A2mFrPrintNewPage(*(A2MPAGE *)ao->ao_ptr);
+        A2mFrPrintNewPage(*ao->get<A2MPAGE>());
 
     delete ao;
     return(0);

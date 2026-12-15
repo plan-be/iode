@@ -263,7 +263,7 @@ int A2mCalcObjSize(A2MOBJ& ao, int  w)
 	    break;
 
 	case A2M_PAR :
-	    ap = (A2MPAR *)ao.ao_ptr;
+	    ap = ao.get<A2MPAR>();
 	    A2mGdiPrepPar1(ap);
 	    A2mGdiPrepPar2(ap, w);
 	    ao.ao_spaceb = ap->ap_spaceb;
@@ -276,7 +276,7 @@ int A2mCalcObjSize(A2MOBJ& ao, int  w)
 	    break;
 
 	case A2M_TBL :
-	    at = (A2MTBL *)ao.ao_ptr;
+	    at = ao.get<A2MTBL>();
 	    A2mGdiPrepTbl1(at);
 	    A2mGdiPrepTblWs(at, w);
 	    A2mGdiPrepTbl2(at);
@@ -295,7 +295,7 @@ int A2mCalcObjSize(A2MOBJ& ao, int  w)
 	    break;
 
 	case A2M_GRF :
-	    ag = (A2MGRF *)ao.ao_ptr;
+	    ag = ao.get<A2MGRF>();
 	    A2mGdiPrepGrf(ag);
 	    ao.ao_w = ag->ag_w;
 	    ao.ao_h = ag->ag_h;
@@ -333,27 +333,27 @@ int A2mGdiWriteObj(A2MOBJ& ao)
 
     switch(ao.ao_type) {
 	case A2M_PAR :
-	    ap = (A2MPAR *)ao.ao_ptr;
+	    ap = ao.get<A2MPAR>();
 	    A2mGdiWritePar(ap, 0, A2M_GDI_CURY, A2M_GDI_W, ap->ap_ppr.pp_just);
 	    A2M_GDI_CURY += ao.ao_h + ao.ao_spacea;
 	    break;
 	case A2M_TBL :
-	    at = (A2MTBL *)ao.ao_ptr;
+	    at = ao.get<A2MTBL>();
 	    A2mGdiWriteTbl(*at);
 	    A2M_GDI_CURY += ao.ao_spacea;
 	    break;
 	case A2M_GRF :
-	    ag = (A2MGRF *)ao.ao_ptr;
+	    ag = ao.get<A2MGRF>();
 	    A2mGdiWriteGrf(ag);
 	    A2M_GDI_CURY += ao.ao_h + ao.ao_spacea;
 	    break;
 	case A2M_LINE :
-	    al = (A2MLINE *)ao.ao_ptr;
+	    al = ao.get<A2MLINE>();
 	    A2mGdiWriteLine(al);
 	    A2M_GDI_CURY += ao.ao_h + ao.ao_spacea;
 	    break;
 	case A2M_GOTO :
-	    ago = (A2MGOTO *)ao.ao_ptr;
+	    ago = ao.get<A2MGOTO>();
 	    am.am_left = ago->ag_x;
 	    am.am_right = -1;
 	    am.am_top = -1;
@@ -362,7 +362,7 @@ int A2mGdiWriteObj(A2MOBJ& ao)
 	    if(ago->ag_y >= 0) A2M_GDI_CURY  = (ago->ag_y / 2.54) * WprLOGY - WprOFFSETY - A2M_GDI_MARGY;
 	    break;
 	case A2M_MARGINS :
-	    A2mGdiSetMargins(*(A2MMARGINS *)ao.ao_ptr);
+	    A2mGdiSetMargins(*ao.get<A2MMARGINS>());
 	    break;
 	default : break;
 	}

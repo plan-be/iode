@@ -267,19 +267,19 @@ int A2mRtfPrintObj(A2MOBJ * ao)
     A2M_PGHEAD = A2M_PGFOOT = 0;
     
     if(ao->ao_type == A2M_PAR) {
-        A2mRtfPrintPar((A2MPAR *)ao->ao_ptr, 0);
+        A2mRtfPrintPar(ao->get<A2MPAR>(), 0);
         delete ao;
         return(0);
 	}
 
     if(ao->ao_type == A2M_TOPIC) {
-        A2mRtfPrintTopic((A2MTOP *)ao->ao_ptr);
+        A2mRtfPrintTopic(ao->get<A2MTOP>());
         delete ao;
         return(0);
 	}
 
     if(ao->ao_type == A2M_TBL) {
-        A2mRtfPrintTbl(*(A2MTBL *)ao->ao_ptr);
+        A2mRtfPrintTbl(*ao->get<A2MTBL>());
         delete ao;
         return(0);
 	}
@@ -293,7 +293,7 @@ int A2mRtfPrintObj(A2MOBJ * ao)
 	}
 
     if(ao->ao_type == A2M_PAGE) {
-        A2mRtfPrintPage(*(A2MPAGE *)ao->ao_ptr, 0);
+        A2mRtfPrintPage(*ao->get<A2MPAGE>(), 0);
         delete ao;
         return(0);
 	}
@@ -760,7 +760,7 @@ int A2mRtfCalcLastLine(A2MTBL& at, int hbf)
 int A2mRtfPrintGrf(A2MOBJ * ao)
 {
 #if defined(SCRW32) || defined (DOSW32)
-    A2MGRF  *ag = (A2MGRF *)ao->ao_ptr;
+    A2MGRF  *ag = ao->get<A2MGRF>();
     int     w, h, wgoal, hgoal;
 
     w = ag->ag_size[0] * 10;

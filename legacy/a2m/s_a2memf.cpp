@@ -196,7 +196,7 @@ int A2mGdiEMFGrf(const std::string& a2mfile, const std::string& outfile)
     ao = af->read_obj();
     if(ao) {
 	if(ao->ao_type != A2M_GRF) goto fin;
-	ag = (A2MGRF *)ao->ao_ptr;
+	ag = ao->get<A2MGRF>();
 
 	if(A2mGdiEMFInit(outfile, 120, 90)) goto fin;
 	A2mCalcObjSize(*ao, A2M_GDI_W);
