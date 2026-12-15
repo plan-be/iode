@@ -1,0 +1,11 @@
+scr4_only: the functions of this folder (scr4/swap) are only used inside the scr4/ folder
+(and by the legacy A2M engine api/legacy/a2m/, formerly scr4/a2m/).
+
+Checked on 2026-12-15: no function defined in scr4/swap/*.c is used in api/ (except
+api/legacy/a2m/), tests/, pyiode/ or gui/, nor the macros SW_nalloc / SW_nrealloc of
+scr4/s_alldoc.h. The callers use new[] / delete[], std::vector and resize_char_array()
+(api/utils/utils.h) instead.
+
+Do not call them from api/, tests/, pyiode/ or gui/: use the C++ replacement documented
+in the section "scr4/swap/" of .claude/skills/scr4-to-cpp/SKILL.md.
+If a new call is really needed, remove this file and update that section.
