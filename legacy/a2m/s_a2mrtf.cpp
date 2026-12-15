@@ -656,7 +656,7 @@ int A2mRtfPrintTblLines(A2MTBL * at, int hbf)
     A2MTC   *tc;
     int     i, j, line = 0;
 
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
 	if(at->at_tls[i].atl_hbf != hbf) continue;
 	if(at->at_tls[i].atl_type) {
 	    line = 1;
@@ -667,7 +667,7 @@ int A2mRtfPrintTblLines(A2MTBL * at, int hbf)
 	A2mRtfCellxs(at, i, hbf, line);
 	if(line) fprintf(A2M_fdrtf, "\\trbrdrb ");
 	for(j = 0 ; j < at->at_nc ; j++) {
-	    tc = at->at_tls[i].atl_tcs + j;
+	    tc = &at->at_tls[i].atl_tcs[j];
 	    A2mRtfPrintPar(tc->atc_par, 1);
 	    if(line && A2M_RTF_HELP) fprintf(A2M_fdrtf, "\\brdrt");
 	    if(tc->atc_center == 5)                           /* JMP 28-01-99 */
@@ -689,9 +689,9 @@ int A2mRtfCellxs(A2MTBL * at, int line, int hbf, int hline)
     int     i, k, fl, ll;
     long    pos, nc;
 
-    tc = at->at_tls[line].atl_tcs;
+    tc = at->at_tls[line].atl_tcs.data();
     nc = tc->atc_ncells;
-    if(at->at_widths) {
+    if(!at->at_widths.empty()) {
 	pos = 1440.0 * at->at_widths[0] / 2.54;
 	for(k = 1 ; k < nc ; k++)
 	    pos += (long) (1440.0 * at->at_widths[k] / 2.54);
@@ -712,9 +712,9 @@ int A2mRtfCellxs(A2MTBL * at, int line, int hbf, int hline)
     fprintf(A2M_fdrtf, "\\cellx%ld", pos);
 
     for(i = nc ; i < at->at_nc ; i++) {
-	tc = at->at_tls[line].atl_tcs + i;
+	tc = &at->at_tls[line].atl_tcs[i];
 	nc = tc->atc_ncells;
-	if(at->at_widths)
+	if(!at->at_widths.empty())
 	    for(k = 0 ; k < nc ; k++)
 		pos += (long) (1440.0 * at->at_widths[k + i] / 2.54);
 	else
@@ -738,7 +738,7 @@ int A2mRtfCalcFirstLine(A2MTBL * at, int hbf)
 {
     int     i;
 
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
 	if(at->at_tls[i].atl_hbf != hbf) continue;
 	if(at->at_tls[i].atl_type) continue;
 	return(i);
@@ -751,7 +751,7 @@ int A2mRtfCalcLastLine(A2MTBL * at, int hbf)
 {
     int     i, last = -1;
 
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
 	if(at->at_tls[i].atl_hbf != hbf) continue;
 	if(at->at_tls[i].atl_type) continue;
 	last = i;
@@ -848,8 +848,8 @@ int A2mRtfStyles()
     fprintf(A2M_fdrtf, "{\\s254\\sb240 \\b\\f2\\ul\\lang1036 \\sbasedon0\\snext0 heading 1;}\n");
     fprintf(A2M_fdrtf, "{\\f2\\fs20\\lang1036 \\snext0 Normal;}\n");
 
-    for(i = 0; i < A2M_NB_PPRS ; i++) {
-	pp = A2M_PPRS + i;
+    for(i = 0; i < (int)A2M_PPRS.size() ; i++) {
+	pp = &A2M_PPRS[i];
 	fnt = &(pp->pp_fnt);
 	fprintf(A2M_fdrtf, "{\\s%d", i + 1);
 	switch(fnt->af_family) {
@@ -872,7 +872,7 @@ int A2mRtfStyles()
 	if(fnt->af_underline) fprintf(A2M_fdrtf, "\\ul ");
 	if(fnt->af_italic) fprintf(A2M_fdrtf, "\\i ");
 
-	fprintf(A2M_fdrtf, "\\snext%d %s;}\n", i, pp->pp_tag);
+	fprintf(A2M_fdrtf, "\\snext%d %s;}\n", i, pp->pp_tag.c_str());
 	}
     fprintf(A2M_fdrtf, "}\n");
     return(0);

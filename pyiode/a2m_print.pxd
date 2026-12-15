@@ -20,7 +20,6 @@ cdef extern from "legacy/a2m/s_a2m.h":
     cdef int    A2M_NUMBERS
     cdef int    A2M_LFON 
     cdef int    A2M_BLON
-    cdef int    A2M_NB_TOPICS 
     cdef int    A2M_TOPS_CASE 
     cdef int    A2M_TOPS_AUTO 
     cdef int    A2M_TOPS_PARTIAL 

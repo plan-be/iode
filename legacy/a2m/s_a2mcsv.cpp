@@ -207,13 +207,13 @@ int A2mCsvPrintTbl(A2MTBL * at)
 
     A2mCsvPrintPar(at->at_title, 0, 0);
 
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
 	if(at->at_tls[i].atl_type) {
 	    fprintf(A2M_fdcsv, "\n");
 	    continue;
 	    }
 	for(j = 0 ; j < at->at_nc ; j++) {
-	    tc = at->at_tls[i].atl_tcs + j;
+	    tc = &at->at_tls[i].atl_tcs[j];
 	    A2mCsvPrintPar(tc->atc_par, 1, j);
 	    }
 

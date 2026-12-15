@@ -167,9 +167,9 @@ int A2MPPR::set_props(const std::string& tag)
     pprnb = A2MPPR::find(tag);
     if(pprnb < 0) pprnb = A2MPPR::find("par_1");
     if(pprnb < 0)
-	memset(this, 0, sizeof(A2MPPR));
+	*this = A2MPPR();
     else
-	memcpy(this, A2M_PPRS + pprnb, sizeof(A2MPPR));
+	*this = A2M_PPRS[pprnb];
 
     return(0);
 }

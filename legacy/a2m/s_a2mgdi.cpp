@@ -649,10 +649,10 @@ int A2mGdiPrepTbl1(A2MTBL* at)
     else
 	at->at_spaceb = (2 * WprLOGY) / 72;
 
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
 	if(at->at_tls[i].atl_type) continue;
 	for(j = 0 ; j < at->at_nc ; j++) {
-	    tc = at->at_tls[i].atl_tcs + j;
+	    tc = &at->at_tls[i].atl_tcs[j];
 	    if(tc->atc_par) {
 		A2mGdiPrepPar1(tc->atc_par);
 		tc->atc_par->ap_spacea = 0;
@@ -678,16 +678,16 @@ int A2mGdiPrepTblWs(A2MTBL* at, int w)
     A2mGdiPrepPar2(at->at_footnote, w);
 
     /* Calcul des largeurs en pix de chaque colonne */
-    at->at_ws = (short *) SCR_malloc(sizeof(short) * at->at_nc);
-    if(at->at_widths) {
+    at->at_ws.assign(at->at_nc, 0);
+    if(!at->at_widths.empty()) {
 	for(i = 0 ; i < at->at_nc ; i++)
 	    at->at_ws[i] = (at->at_widths[i] / 2.54) * WprLOGX;
 	}
     else {
-	for(i = 0 ; i < at->at_nl ; i++) {
+	for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
 	    if(at->at_tls[i].atl_type) continue;
 	    for(j = 0 ; j < at->at_nc ; j++) {
-		tc = at->at_tls[i].atl_tcs + j;
+		tc = &at->at_tls[i].atl_tcs[j];
 		ap = tc->atc_par;
 		if(ap && tc->atc_ncells == 1) {
 		    at->at_ws[j] = _max_(at->at_ws[j], (ap->ap_wmax + ap->ap_lmarg + 2 * marg));
@@ -704,10 +704,10 @@ int A2mGdiPrepTblWs(A2MTBL* at, int w)
 	}
 
     /* Ajuster les colonnes au min et max des cells */
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
 	if(at->at_tls[i].atl_type) continue;
 	for(j = 0 ; j < at->at_nc ; j++) {
-	    tc = at->at_tls[i].atl_tcs + j;
+	    tc = &at->at_tls[i].atl_tcs[j];
 	    ap = tc->atc_par;
 	    if(ap && tc->atc_ncells == 1) {
 		if(A2M_GDI_TWIDTH_FIXED == 0)
@@ -727,10 +727,10 @@ int A2mGdiPrepTbl2(A2MTBL *at)
 
     if(at == 0) return(0);
 
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
 	if(at->at_tls[i].atl_type) continue;
 	for(j = 0 ; j < at->at_nc ; j++) {
-	    tc = at->at_tls[i].atl_tcs + j;
+	    tc = &at->at_tls[i].atl_tcs[j];
 	    for(k = w = 0 ; k < tc->atc_ncells ; k++)
 		w += at->at_ws[j + k];
 	    A2mGdiPrepPar2(tc->atc_par, w);
@@ -750,7 +750,7 @@ int A2mGdiCalcTblH(A2MTBL* at)
     h += A2mGdiTblTitleH(at);
 
     at->at_hhead = at->at_hfoot = at->at_hbody = at->at_hbody1 = 0;
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
 	if(at->at_tls[i].atl_type) {
 	    lh = WprLOGY / 10;
 	    }
@@ -800,7 +800,7 @@ int A2mGdiSubTblH(A2MTBL* at, int from, int nc, int hbf)
     A2MPAR  *ap;
     int     i, j, h = 0, ch;
 
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
 	if(at->at_tls[i].atl_hbf != hbf) continue;
 	if(at->at_tls[i].atl_type) {
 	    h += WprLOGY / 10;
@@ -843,7 +843,7 @@ int A2mWriteTblHBFwr(A2MTBL* at, int from, int nc, int hbf, int i, int wr)
     if(from + nc >= at->at_nc) hmin += A2mGdiTblFootnoteH(at);
     hmin += A2mGdiSubTblH(at, from, nc, 2);
 
-    for( ; i < at->at_nl ; i++) {
+    for( ; i < (int)at->at_tls.size() ; i++) {
 	if(at->at_tls[i].atl_hbf != hbf) continue;
 	cx = 0;
 	ch = 0;
@@ -890,7 +890,7 @@ int A2mWriteTblHBF(A2MTBL* at, int from, int nc, int hbf)
     while(1) {
 	A2mWriteTblHBFwr(at, from, nc, hbf, line1, 0);
 	line1 = A2mWriteTblHBFwr(at, from, nc, hbf, line1, 1);
-	if(line1 >= at->at_nl) break;
+	if(line1 >= (int)at->at_tls.size()) break;
 	A2mFormFeed();
 	A2mWriteTblHBFwr(at, from, nc, 0, 0, 0);
 	A2mWriteTblHBFwr(at, from, nc, 0, 0, 1);
@@ -901,7 +901,7 @@ int A2mWriteTblHBF(A2MTBL* at, int from, int nc, int hbf)
 /*NH*/
 int A2mWriteTblCellwr(A2MTBL* at, int line, int from, int j, int nc, int* cx, int cy, int *ch, int wr)
 {
-    A2MTC   *tc = at->at_tls[line].atl_tcs + from + j;
+    A2MTC   *tc = &at->at_tls[line].atl_tcs[from + j];
     A2MPAR  *ap = tc->atc_par;
     int     cw = 0, k, ncells, marg = WprLOGX / 20, just;
 

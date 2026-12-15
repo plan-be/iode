@@ -736,7 +736,7 @@ int A2mFrPrintTblFmt(FILE * fd, A2MTBL * at)
     fprintf(fd, "   <TblBlockSize 10>\n");                  /* JMP 02-04-98 */
     fprintf(fd, "   <TblAlignment TblLRuling>\n");             /* JMP 02-04-98 */
 
-    if(at->at_widths) {
+    if(!at->at_widths.empty()) {
         for(i = 0 ; i < at->at_nc ; i++)
             fprintf(A2M_fdtbl, " <TblColumn <TblColumnNum %d> <TblColumnWidth %lf cm>>\n", i, at->at_widths[i]); /* JMP 30-07-98 */
     }
@@ -791,7 +791,7 @@ int A2mFrTblNbLines(A2MTBL * at, int hbf)
 {
     int     nb = 0, i;
 
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
         if(at->at_tls[i].atl_hbf != hbf) continue;
         if(at->at_tls[i].atl_type) continue;
         nb++;
@@ -819,7 +819,7 @@ int A2mFrPrintTblLines(A2MTBL * at, int hbf)
             break;
     }
 
-    for(i = 0 ; i < at->at_nl ; i++) {
+    for(i = 0 ; i < (int)at->at_tls.size() ; i++) {
         if(at->at_tls[i].atl_hbf != hbf) continue;
         if(at->at_tls[i].atl_type) {
             line = 1;
@@ -827,7 +827,7 @@ int A2mFrPrintTblLines(A2MTBL * at, int hbf)
         }
         fprintf(A2M_fdtbl, "   <Row\n");
         for(j = 0 ; j < at->at_nc ; j++) {
-            tc = at->at_tls[i].atl_tcs + j;
+            tc = &at->at_tls[i].atl_tcs[j];
             fprintf(A2M_fdtbl, "    <Cell ");
             if(tc->atc_ncells > 1) fprintf(A2M_fdtbl, " <CellColumns %d>",
                                                tc->atc_ncells);
@@ -1132,8 +1132,8 @@ int A2mFrCatalogPar(void)
     int     i;
 
     fprintf(A2M_fdfrm, "<PgfCatalog\n");
-    for(i = 0 ; i < A2M_NB_PPRS ; i++)
-        A2mFrCatalog1Par(A2M_fdfrm, A2M_PPRS + i);
+    for(i = 0 ; i < (int)A2M_PPRS.size() ; i++)
+        A2mFrCatalog1Par(A2M_fdfrm, &A2M_PPRS[i]);
 
     fprintf(A2M_fdfrm, "> # End of PgfCatalog\n");
     return(0);
@@ -1145,7 +1145,7 @@ int A2mFrCatalog1Par(FILE * fd, A2MPPR * pp)
     int     i;
 
     fprintf(fd, " <Pgf\n");
-    fprintf(fd, "  <PgfTag `%s'>\n", pp->pp_tag);
+    fprintf(fd, "  <PgfTag `%s'>\n", pp->pp_tag.c_str());
     fprintf(fd, "  <PgfAlignment %s>\n", A2mFrAlignment(pp->pp_just));
     fprintf(fd, "  <PgfPlacement %s>\n", A2mFrPlacement(pp->pp_newpage));
     fprintf(fd, "  <PgfSpBefore  %d pt>\n", pp->pp_spaceb);
