@@ -9,7 +9,7 @@ int A2M_DFT_LMARGIN = 0; /* JMP 23-03-98 */
 
 int A2MFILE::create_par_catalog()
 {
-    CPPFILE *cpp = af_cpp;
+    CPPFILE *cpp = af_cpp.get();
     U_ch    buf[512];
     int     size, i;
 

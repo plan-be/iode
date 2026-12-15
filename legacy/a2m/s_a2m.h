@@ -559,16 +559,27 @@ struct A2MANCHOR
     std::vector<A2MOBJ> aa_aos;
 };
 
+/* Deleters of the files of A2MFILE */
+struct A2MCPPCLOSE
+{
+    void operator()(CPPFILE *cpp) const { CppClose(cpp); }
+};
+
+struct A2MFCLOSE
+{
+    void operator()(FILE *fd) const { fclose(fd); }
+};
+
 /**
  *  @brief A2M file (or memory stream, see mem_begin()) being read.
  *         Use open() / close() (or mem_begin() / mem_end()) to create and destroy it.
  */
 struct A2MFILE 
 {
-    CPPFILE *af_cpp = 0;            /* CPPFILE ptr */
+    std::unique_ptr<CPPFILE, A2MCPPCLOSE> af_cpp;   /* CPPFILE (closed by CppClose()) */
     std::shared_ptr<A2MPPRCAT> af_pprs = std::make_shared<A2MPPRCAT>(); /* Catalog of the paragraph tags */
     std::string af_outfile;         /* Output File */
-    FILE    *af_fda2m = 0;          /* File descriptor A2M */
+    std::unique_ptr<FILE, A2MFCLOSE> af_fda2m;      /* File descriptor A2M (closed by fclose()) */
     short   af_dest = 0;            /* Destination */
 
     A2MFILE() = default;
@@ -577,7 +588,7 @@ struct A2MFILE
     
     A2MFILE& operator=(const A2MFILE&) = delete;
     
-    ~A2MFILE();
+    ~A2MFILE() = default;
 
     static A2MFILE *open(const std::string& filename, int type);
     
