@@ -19,7 +19,7 @@ int A2mChrtPrintObj(A2MOBJ *ao)
 
     if(ao->ao_type == A2M_GRF) {
 	hdl = ChrtInit();
-	A2mChrtPrintGrf(hdl, *(A2MGRF *)ao->ao_ptr);
+	A2mChrtPrintGrf(hdl, *ao->get<A2MGRF>());
 	ChrtEnd(hdl);
 	}
 

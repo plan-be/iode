@@ -9,7 +9,7 @@ int A2mRtfPrintGrf(A2MOBJ& ao)
 {
 #if defined(SCRW32) || defined (DOSW32)
 #ifndef NOEMF // Suppression des EMF/WMF pour iodew
-    A2MGRF  *ag = (A2MGRF *)ao.ao_ptr;
+    A2MGRF  *ag = ao.get<A2MGRF>();
     int     w, h;
 
     w = ag->ag_size[0] * 10;

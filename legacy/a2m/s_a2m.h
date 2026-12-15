@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 #include <array>
+#include <variant>
 #include <memory>
 #include <algorithm>
 
@@ -452,31 +453,6 @@ struct A2MGRF
 };
 
 /**
- *  @brief A2M object: a paragraph, a table, a graph, a topic... (see A2M_PAR, A2M_TBL...).
- *         The object owns the structure pointed to by ao_ptr.
- */
-struct A2MOBJ 
-{
-    short   ao_type = 0;
-    void    *ao_ptr = 0;
-    short   ao_spaceb = 0;
-    short   ao_spacea = 0;
-    short   ao_w = 0;
-    short   ao_h = 0;
-    short   ao_h1 = 0;
-    short   ao_kwn = 0;
-    short   ao_newpage = 0;   /* JMP 08-09-97 */
-
-    A2MOBJ(int type, const std::shared_ptr<A2MPPRCAT>& pprs = nullptr);
-    
-    A2MOBJ(const A2MOBJ&) = delete;
-    
-    A2MOBJ& operator=(const A2MOBJ&) = delete;
-    
-    ~A2MOBJ();
-};
-
-/**
  *  @brief Topic (help file generation).
  */
 struct A2MTOP 
@@ -515,12 +491,6 @@ struct A2MPAGE
     short   apg_type = 0;
 };
 
-struct A2MANCHOR 
-{
-    std::string aa_name;
-    std::vector<std::unique_ptr<A2MOBJ>> aa_aos;
-};
-
 struct A2MGOTO 
 {
     double ag_x = 0;
@@ -531,6 +501,58 @@ struct A2MMARGINS
 {
     double am_left = 0, am_right = 0;
     double am_top = 0, am_bottom = 0;
+};
+
+/**
+ *  @brief Content of an A2MOBJ: the structure (owned by the object) of the paragraph, table, graph...
+ *         or std::monostate if the object has no content.
+ */
+using A2MCONTENT = std::variant<std::monostate,
+                                std::unique_ptr<A2MPAR>,        /* A2M_PAR */
+                                std::unique_ptr<A2MTBL>,        /* A2M_TBL */
+                                std::unique_ptr<A2MGRF>,        /* A2M_GRF */
+                                std::unique_ptr<A2MTOP>,        /* A2M_TOPIC, A2M_TOPICALIAS */
+                                std::unique_ptr<A2MPAGE>,       /* A2M_PAGE */
+                                std::unique_ptr<A2MLINE>,       /* A2M_LINE */
+                                std::unique_ptr<A2MGOTO>,       /* A2M_GOTO */
+                                std::unique_ptr<A2MMARGINS>>;   /* A2M_MARGINS */
+
+/**
+ *  @brief A2M object: a paragraph, a table, a graph, a topic... (see A2M_PAR, A2M_TBL...).
+ *         The object owns its content ao_ptr (see A2MCONTENT).
+ */
+struct A2MOBJ
+{
+    short   ao_type = 0;
+    A2MCONTENT ao_ptr;
+    short   ao_spaceb = 0;
+    short   ao_spacea = 0;
+    short   ao_w = 0;
+    short   ao_h = 0;
+    short   ao_h1 = 0;
+    short   ao_kwn = 0;
+    short   ao_newpage = 0;   /* JMP 08-09-97 */
+
+    A2MOBJ(int type, const std::shared_ptr<A2MPPRCAT>& pprs = nullptr);
+
+    A2MOBJ(const A2MOBJ&) = delete;
+
+    A2MOBJ& operator=(const A2MOBJ&) = delete;
+
+    ~A2MOBJ();
+
+    /// Content of the object if it is a T (A2MPAR, A2MTBL...), null otherwise
+    template<class T> T *get() const
+    {
+        const std::unique_ptr<T> *p = std::get_if<std::unique_ptr<T>>(&ao_ptr);
+        return p ? p->get() : nullptr;
+    }
+};
+
+struct A2MANCHOR 
+{
+    std::string aa_name;
+    std::vector<std::unique_ptr<A2MOBJ>> aa_aos;
 };
 
 /**

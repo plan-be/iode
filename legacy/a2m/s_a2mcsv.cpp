@@ -122,13 +122,13 @@ int A2mCsvPrintObj(A2MOBJ * ao)
     sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
     A2mMessage(msg);
     if(ao->ao_type == A2M_PAR)
-	    A2mCsvPrintPar((A2MPAR *)ao->ao_ptr, 0, 0);
+	    A2mCsvPrintPar(ao->get<A2MPAR>(), 0, 0);
 
     if(ao->ao_type == A2M_TBL)
-	    A2mCsvPrintTbl(*(A2MTBL *)ao->ao_ptr);
+	    A2mCsvPrintTbl(*ao->get<A2MTBL>());
 
     if(ao->ao_type == A2M_GRF)
-	    A2mCsvPrintGrf(*(A2MGRF *)ao->ao_ptr);
+	    A2mCsvPrintGrf(*ao->get<A2MGRF>());
 
     delete ao;
     return(0);

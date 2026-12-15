@@ -177,32 +177,32 @@ A2MOBJ::A2MOBJ(int type, const std::shared_ptr<A2MPPRCAT>& pprs)
     ao_type = type;
     switch(type) {
     case A2M_PAR   :
-        ao_ptr = new A2MPAR(pprs);
+        ao_ptr = std::make_unique<A2MPAR>(pprs);
         break;
     case A2M_TBL   :
-        ao_ptr = new A2MTBL();
+        ao_ptr = std::make_unique<A2MTBL>();
         break;
     case A2M_GRF   : {
-        A2MGRF  *ag = new A2MGRF();
+        auto ag = std::make_unique<A2MGRF>();
         ag->ag_pprs = pprs;
-        ao_ptr = ag;
+        ao_ptr = std::move(ag);
         break;
         }
     case A2M_TOPIC :
     case A2M_TOPICALIAS:
-        ao_ptr = new A2MTOP();
+        ao_ptr = std::make_unique<A2MTOP>();
         break;
     case A2M_PAGE  :
-        ao_ptr = new A2MPAGE();
+        ao_ptr = std::make_unique<A2MPAGE>();
         break;
     case A2M_LINE  :
-        ao_ptr = new A2MLINE();
+        ao_ptr = std::make_unique<A2MLINE>();
         break;
     case A2M_GOTO  :
-        ao_ptr = new A2MGOTO();
+        ao_ptr = std::make_unique<A2MGOTO>();
         break;
     case A2M_MARGINS :
-        ao_ptr = new A2MMARGINS();
+        ao_ptr = std::make_unique<A2MMARGINS>();
         break;
     default :
         break;
@@ -211,35 +211,6 @@ A2MOBJ::A2MOBJ(int type, const std::shared_ptr<A2MPPRCAT>& pprs)
 
 A2MOBJ::~A2MOBJ()
 {
-    switch(ao_type) {
-    case A2M_PAR :
-        delete (A2MPAR *)ao_ptr;
-        break;
-    case A2M_TBL :
-        delete (A2MTBL *)ao_ptr;
-        break;
-    case A2M_GRF :
-        delete (A2MGRF *)ao_ptr;
-        break;
-    case A2M_TOPIC :
-    case A2M_TOPICALIAS :
-        delete (A2MTOP *)ao_ptr;
-        break;
-    case A2M_PAGE :
-        delete (A2MPAGE *)ao_ptr;
-        break;
-    case A2M_LINE :
-        delete (A2MLINE *)ao_ptr;
-        break;
-    case A2M_GOTO :
-        delete (A2MGOTO *)ao_ptr;
-        break;
-    case A2M_MARGINS :
-        delete (A2MMARGINS *)ao_ptr;
-        break;
-    default :
-        break;
-    }
 }
 
 /*NH*/
@@ -310,7 +281,7 @@ A2MOBJ *A2MFILE::read_line(
     A2MLINE *al;
 
     ao = new A2MOBJ(A2M_LINE);
-    al = (A2MLINE *)ao->ao_ptr;
+    al = ao->get<A2MLINE>();
 
     al->al_type = type;
     if(type == 0) al->al_type = (short)CppReadLong(af_cpp);
@@ -326,7 +297,7 @@ A2MOBJ *A2MFILE::read_goto()
     A2MGOTO *ag;
 
     ao = new A2MOBJ(A2M_GOTO);
-    ag = (A2MGOTO *)ao->ao_ptr;
+    ag = ao->get<A2MGOTO>();
 
     ag->ag_x = CppReadDbl(af_cpp);
     ag->ag_y = CppReadDbl(af_cpp);
@@ -342,7 +313,7 @@ A2MOBJ *A2MFILE::read_margins()
     A2MMARGINS  *am;
 
     ao = new A2MOBJ(A2M_MARGINS);
-    am = (A2MMARGINS *)ao->ao_ptr;
+    am = ao->get<A2MMARGINS>();
 
     am->am_left     = CppReadDbl(af_cpp);
     am->am_right    = CppReadDbl(af_cpp);
@@ -360,7 +331,7 @@ A2MOBJ *A2MFILE::read_page()
     A2MPAGE *apg;
 
     ao = new A2MOBJ(A2M_PAGE);
-    apg = (A2MPAGE *)ao->ao_ptr;
+    apg = ao->get<A2MPAGE>();
 
     CppSkipToEol(af_cpp);
     return(ao);
@@ -374,7 +345,7 @@ A2MOBJ *A2MFILE::read_topic()
     A2MTOP  *atp;
 
     ao = new A2MOBJ(A2M_TOPIC);
-    atp = (A2MTOP *)ao->ao_ptr;
+    atp = ao->get<A2MTOP>();
 
     A2M_CURTOPIC = atp->atp_nb = (short)CppReadLong(af_cpp);
     atp->atp_level = (short)CppReadLong(af_cpp);
@@ -409,7 +380,7 @@ A2MOBJ *A2MFILE::read_topic_alias()
     A2MTOP  *atp;
 
     ao = new A2MOBJ(A2M_TOPICALIAS);
-    atp = (A2MTOP *)ao->ao_ptr;
+    atp = ao->get<A2MTOP>();
 
     atp->atp_nb = A2M_CURTOPIC;
     CppSkipSpaces(af_cpp);
@@ -492,7 +463,7 @@ A2MOBJ *A2MFILE::read_par()
     U_ch    ignorechars[256]; /* JMP 24-07-2014 */
 
     ao = new A2MOBJ(A2M_PAR, af_pprs);
-    ap = (A2MPAR *)ao->ao_ptr;
+    ap = ao->get<A2MPAR>();
 
     ap->ap_lfon = A2M_LFON;
     while(1) {
@@ -740,7 +711,7 @@ int A2MFILE::read_par_line(std::unique_ptr<A2MPAR>& ap)
 A2MOBJ *A2MFILE::read_tbl()
 {
     A2MOBJ  *ao = new A2MOBJ(A2M_TBL);
-    A2MTBL  *at = (A2MTBL *)ao->ao_ptr;
+    A2MTBL  *at = ao->get<A2MTBL>();
     U_ch    str[51];
     int     ch, pos = 1, i;
 
@@ -1150,7 +1121,7 @@ A2MOBJ *A2MFILE::read_graph()
 
 {
     A2MOBJ  *ao = new A2MOBJ(A2M_GRF, af_pprs);
-    A2MGRF  *ag = (A2MGRF *)ao->ao_ptr;
+    A2MGRF  *ag = ao->get<A2MGRF>();
     U_ch    str[51];
     int     ch, i;
     double  d;
@@ -2013,11 +1984,10 @@ int A2mAnalysePeriod(const std::string& str, double * period, double * skip)
 /*NH*/
 int A2mAdd1Topic(A2MOBJ& ao)
 {
-    A2MTOP  *atp;
+    std::unique_ptr<A2MTOP> *atp = std::get_if<std::unique_ptr<A2MTOP>>(&ao.ao_ptr);
 
-    atp = (A2MTOP *)ao.ao_ptr;
-    A2M_TOPICS.emplace_back(atp);     // A2M_TOPICS takes the ownership of the topic
-    ao.ao_ptr = 0;
+    if(atp) A2M_TOPICS.push_back(std::move(*atp));     // A2M_TOPICS takes the ownership of the topic
+    ao.ao_ptr = std::monostate();
     return(0);
 }
 

@@ -387,19 +387,19 @@ int A2mHtmlPrintObj(A2MOBJ * ao, int del)
     sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
     A2mMessage(msg);
     if(ao->ao_type == A2M_PAR)
-        A2mHtmlPrintPar((A2MPAR *)ao->ao_ptr, 0, 0);
+        A2mHtmlPrintPar(ao->get<A2MPAR>(), 0, 0);
 
     if(ao->ao_type == A2M_TOPIC)
-        A2mHtmlPrintTopic((A2MTOP *)ao->ao_ptr, 0);
+        A2mHtmlPrintTopic(ao->get<A2MTOP>(), 0);
 
     if(ao->ao_type == A2M_TOPICALIAS) /* JMP 09-09-99 */
-        A2mHtmlPrintTopic((A2MTOP *)ao->ao_ptr, 1);
+        A2mHtmlPrintTopic(ao->get<A2MTOP>(), 1);
 
     if(ao->ao_type == A2M_TBL)
-        A2mHtmlPrintTbl(*(A2MTBL *)ao->ao_ptr);
+        A2mHtmlPrintTbl(*ao->get<A2MTBL>());
 
     if(ao->ao_type == A2M_GRF)
-        A2mHtmlPrintGrf(*(A2MGRF *)ao->ao_ptr);
+        A2mHtmlPrintGrf(*ao->get<A2MGRF>());
 
     if(del) delete ao;
     return(0);
