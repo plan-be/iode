@@ -125,7 +125,7 @@ Ces variables sont définies dans la section [A2M] du fichier ini.
 &EN int A2M_SEPCH = caractère de séparation des cellules ('&' par défaut)
 &EN int A2M_LFON = conserve les linefeed (1) ou non (0)
 &EN int A2M_BLON = conserve les blancs (1) ou non (0)
-&EN char A2M_CURTAG[41] = paragraphe par défaut ("par_0")
+&EN std::string A2M_CURTAG = paragraphe par défaut ("par_0")
 
 &IT Variables influençant l'impression
 --------------------------------------
@@ -137,8 +137,8 @@ Ces variables sont définies dans la section [GDI] du fichier .ini.
 &EN int A2M_FONTINCR = incrément de taille de caractères (2 par défaut)
 &EN int A2M_TFONTSIZE = taille par défaut des caractères dans les
     tableaux (8 pts par défaut)
-&EN U_ch *A2M_PGHEAD = titre de page ("" par défaut)
-&EN U_ch *A2M_PGFOOT = pied de page ("" par défaut)
+&EN std::optional<std::string> A2M_PGHEAD = titre de page ("" par défaut)
+&EN std::optional<std::string> A2M_PGFOOT = pied de page ("" par défaut)
 &EN int A2M_TSHADING_COL[2] = couleurs de la brosse de hachurage des
     titres([0]) et corps([1]) des tableaux
 &EN2 0 = noir
@@ -1026,14 +1026,14 @@ int A2mPageTitle(const std::string& txt, int yt, int yr, int just)
 /*NH*/
 int A2mPageHead()
 {
-    A2mPageTitle(A2mStr(A2M_PGHEAD), -2 * A2M_GDI_MARGY/3, -A2M_GDI_MARGY/3, 1);
+    A2mPageTitle(A2M_PGHEAD.value_or(""), -2 * A2M_GDI_MARGY/3, -A2M_GDI_MARGY/3, 1);
     return(0);
 }
 
 /*NH*/
 int A2mPageFoot()
 {
-    A2mPageTitle(A2mStr(A2M_PGFOOT), A2M_GDI_H + (5 * A2M_GDI_MARGY) / 3,
+    A2mPageTitle(A2M_PGFOOT.value_or(""), A2M_GDI_H + (5 * A2M_GDI_MARGY) / 3,
 			     A2M_GDI_H + (7 * A2M_GDI_MARGY) / 6,   2);
     return(0);
 }
@@ -1074,9 +1074,9 @@ int A2mGdiReadIni(const std::string& filename)
 
     A2mReadA2mIni(filename);
     if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"PGHEAD", buf, 255) == 0)
-	A2M_PGHEAD = SCR_stracpy(buf);
+	A2M_PGHEAD = std::string((char *)buf);
     if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"PGFOOT", buf, 255) == 0)
-	A2M_PGFOOT = SCR_stracpy(buf);
+	A2M_PGFOOT = std::string((char *)buf);
     if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"FONTFAMILY", buf, 255) == 0)
 	A2M_FONTFAMILY = buf[0];
 

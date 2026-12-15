@@ -16,6 +16,7 @@
 #include <span>
 #include <variant>
 #include <memory>
+#include <optional>
 #include <algorithm>
 
 /******** DEFINES **************/
@@ -750,9 +751,10 @@ inline int A2M_TFONTFAMILY = 'H'; /* JMP 26-02-98 */
 inline int A2M_TBREAK = 1;
 inline int A2M_TPAGE = 0;
 inline int A2M_GPAGE = 0; /* JMP 08-09-97 */
-inline U_ch A2M_CURTAG[41] = "par_0";
-inline U_ch *A2M_PGHEAD = 0;
-inline U_ch *A2M_PGFOOT = 0;
+inline std::string A2M_CURTAG = "par_0";
+/* page header and footer: none if not set; in RTF, an empty one clears the previous one */
+inline std::optional<std::string> A2M_PGHEAD;
+inline std::optional<std::string> A2M_PGFOOT;
 inline int A2M_CMDCH = '.';
 inline int A2M_ESCCH = '\\';
 inline int A2M_SEPCH = '&';
@@ -788,7 +790,7 @@ inline int A2M_GIF_WIDTH = 0;
 inline int A2M_GIF_HEIGHT = 0;
 inline int A2M_GIF_KEEP = 0;
 inline int A2M_GIF_RESIZE = 0;
-inline char *A2M_GIF_FRAC = 0;
+inline std::string A2M_GIF_FRAC;
 inline int A2M_GIF_FONT = 0;
 inline int A2M_GIF_FILLED = 0;
 
@@ -796,8 +798,8 @@ inline int A2M_GIF_FILLED = 0;
 inline int A2M_RTF_TCOLOR = 1;
 inline int A2M_RTF_TBORDER = 1;
 inline int A2M_RTF_TOC = 0;
-inline U_ch *A2M_RTF_TITLE = 0;
-inline U_ch *A2M_RTF_COPYRIGHT = 0;
+inline std::string A2M_RTF_TITLE;          /* empty: no title */
+inline std::string A2M_RTF_COPYRIGHT;      /* empty: no copyright */
 inline int A2M_RTF_TCOL1 = 60; /* mm */
 inline int A2M_RTF_TCOLN = 15; /* mm */
 inline int A2M_RTF_TSPLIT = 1;
@@ -825,25 +827,26 @@ inline int A2M_FRM_TTITLE= 1;
 inline int A2M_HTML_TCOLOR = 0;
 inline int A2M_HTML_TBORDER = 1;
 inline int A2M_HTML_TOC = 0;
-inline char *A2M_HTML_BODY = 0;
-inline U_ch *A2M_HTML_TITLE = 0;
+inline std::optional<std::string> A2M_HTML_BODY;   /* not set: default colors, "" : plain <BODY > */
+inline std::string A2M_HTML_TITLE;
 inline int A2M_HTML_LTGT = 0;
 inline int A2M_HTML_STRIP = 0;
 inline int A2M_HTML_TTITLE= 1; /* JMP 12-02-99 */
 inline int A2M_HTML_GIFTOBMP = 0; /* JMP 16-12-97 */
 inline int A2M_HTML_GIFTOPNG = 0; /* JMP 23-08-15 */
-inline char *A2M_HTML_STYLE = 0; /* JMP 09-05-99 */
-inline char *A2M_HTML_RELSTYLE = 0; /* JMP 29-01-2004 */
-inline char *A2M_HTML_TARGET = 0; /* JMP 28-02-2004 */
+inline std::string A2M_HTML_STYLE; /* JMP 09-05-99 */
+inline std::string A2M_HTML_RELSTYLE; /* JMP 29-01-2004 */
+inline std::string A2M_HTML_TARGET; /* JMP 28-02-2004 */
 inline int A2M_HTML_AUTOLINK = 1; /* JMP 20-10-01 */
 inline int A2M_HTML_IMGWIDTH = 0;    /* JMP 29-06-02 */
 inline int A2M_HTML_IMGBORDER = -1;   /* JMP 29-06-02 */
 inline int A2M_HTML_OEMTOANSI = 1; /* JMP 16-08-10 */
 inline int A2M_HTML_NOINLINESTYLE = 0; /* JMP 25-09-10 */
-inline char *A2M_HTML_TABLECLASS = 0; // JMP 4/10/2013
-inline char *A2M_HTML_TRCLASS = 0; // JMP 4/10/2013
-inline char *A2M_HTML_THCLASS = 0; // JMP 4/10/2013
-inline char *A2M_HTML_TDCLASS = 0; // JMP 4/10/2013
+/* HTML classes: not set: default class (A2mTable, A2mTR...), "": no class attribute */
+inline std::optional<std::string> A2M_HTML_TABLECLASS; // JMP 4/10/2013
+inline std::optional<std::string> A2M_HTML_TRCLASS; // JMP 4/10/2013
+inline std::optional<std::string> A2M_HTML_THCLASS; // JMP 4/10/2013
+inline std::optional<std::string> A2M_HTML_TDCLASS; // JMP 4/10/2013
 
 /* Public CSV specific */
 inline int A2M_CSV_SEP = ',';

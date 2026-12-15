@@ -219,7 +219,7 @@ static int W_InitParms()
     A2M_BACKBRUSH = 0;
     A2M_BOXWIDTH  = 0;
 
-    strcpy((char*) A2M_CURTAG, "par_1");
+    A2M_CURTAG = "par_1";
 
     // default values of the A2M parameters for the printer (GDI)
     auto set_gdi_parms = []()
@@ -250,10 +250,8 @@ static int W_InitParms()
         A2M_TSHADING_BRUSH[0] = 0;
         A2M_TSHADING_BRUSH[1] = 0;
 
-        SCR_free(A2M_PGHEAD);
-        A2M_PGHEAD = SCR_stracpy((unsigned char*) "");
-        SCR_free(A2M_PGFOOT);
-        A2M_PGFOOT = SCR_stracpy((unsigned char*) "");
+        A2M_PGHEAD = std::string();
+        A2M_PGFOOT = std::string();
     };
 
     switch(W_type)
@@ -289,10 +287,9 @@ static int W_InitParms()
         B_A2mSetRtfTitle((unsigned char*) "");
         B_A2mSetRtfCopy((unsigned char*) "");
 
-        SCR_free(A2M_PGHEAD);
-        SCR_free(A2M_PGFOOT);
         A2M_MAXPARLEVEL = 3;
-        A2M_PGHEAD = A2M_PGFOOT = 0;
+        A2M_PGHEAD.reset();
+        A2M_PGFOOT.reset();
         break;
     case W_HTML :
         // default values of the A2M parameters for the HTML output
@@ -306,10 +303,8 @@ static int W_InitParms()
         A2M_HTML_TBORDER = 0;
         A2M_HTML_TOC     = 0;
 
-        SCR_free(A2M_HTML_TITLE);
-        A2M_HTML_TITLE = SCR_stracpy((unsigned char*) "");
-        SCR_free(A2M_HTML_BODY);
-        A2M_HTML_BODY = (char*) SCR_stracpy((unsigned char*) "");
+        A2M_HTML_TITLE.clear();
+        A2M_HTML_BODY = std::string();          // plain <BODY > (no default colors)
         break;
     case W_MIF  :
         // default values of the A2M parameters for the MIF output
@@ -338,9 +333,8 @@ static int W_InitParms()
         // graph size on every Windows of the NT family (the only one supported)
         A2M_GWIDTH = 7.5;
         A2M_GHEIGHT = 5.0;
-        SCR_free(A2M_PGHEAD);
-        SCR_free(A2M_PGFOOT);
-        A2M_PGHEAD = A2M_PGFOOT = 0;
+        A2M_PGHEAD.reset();
+        A2M_PGFOOT.reset();
         break;
 #endif
     default :

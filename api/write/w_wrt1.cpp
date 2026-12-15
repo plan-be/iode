@@ -86,10 +86,11 @@ void W_print_tit(int n)
  */
 void W_print_pg_header(char* arg)
 {
-    SCR_free(A2M_PGHEAD);
-    A2M_PGHEAD = SCR_stracpy((unsigned char*) arg);
-    SCR_strip(A2M_PGHEAD);
-    W_printf((char*) ".pghead %s\n", A2M_PGHEAD);
+    U_ch* txt = SCR_stracpy((unsigned char*) arg);
+    SCR_strip(txt);
+    A2M_PGHEAD = std::string((char*) txt);
+    SCR_free(txt);
+    W_printf((char*) ".pghead %s\n", A2M_PGHEAD->c_str());
 }
 
 
@@ -102,11 +103,12 @@ void W_print_pg_header(char* arg)
  */
 void W_print_pg_footer(char* arg)
 {
-    SCR_free(A2M_PGFOOT);
-    A2M_PGFOOT = SCR_stracpy((unsigned char*) arg);
-    SCR_strip(A2M_PGFOOT);
+    U_ch* txt = SCR_stracpy((unsigned char*) arg);
+    SCR_strip(txt);
+    A2M_PGFOOT = std::string((char*) txt);
+    SCR_free(txt);
     //BGUI_PrintPageFooter();
-    W_printf((char*) ".pgfoot %s\n", A2M_PGFOOT); 
+    W_printf((char*) ".pgfoot %s\n", A2M_PGFOOT->c_str()); 
 }
 
 

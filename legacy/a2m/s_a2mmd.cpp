@@ -52,7 +52,7 @@ Ces variables sont définies dans la secion [A2M] du fichier ini.
 &EN int A2M_SEPCH = caractère de séparation des cellules ('&' par défaut)
 &EN int A2M_LFON = conserve les linefeed (1) ou non (0)
 &EN int A2M_BLON = conserve les blancs (1) ou non (0)
-&EN char A2M_CURTAG[41] = paragraphe par défaut ("par_0")
+&EN std::string A2M_CURTAG = paragraphe par défaut ("par_0")
 
 &IT Variables influençant le fichier généré
 ───────────────────────────────────────
