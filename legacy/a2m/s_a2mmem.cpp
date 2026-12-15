@@ -69,7 +69,7 @@ int     ask
 
     af = A2MFILE::open("", 2);
     if(af == 0) return(af);
-    af->af_outfile = (char *)SCR_stracpy(outfile);
+    if(outfile) af->af_outfile = (char *)outfile;
     af->af_dest = dest;
 
     switch(dest) {
@@ -303,13 +303,13 @@ int A2MFILE::mem_end(A2MFILE * af)
 #endif
 #endif
         case A2M_DESTRTF :
-            A2mRtfEnd(af->af_outfile);
+            A2mRtfEnd((char *)af->af_outfile.c_str());
             break;
         case A2M_DESTHTML :
             A2mHtmlEnd();
             break;
         case A2M_DESTFRM :
-            A2mFrEnd(af->af_outfile);
+            A2mFrEnd((char *)af->af_outfile.c_str());
             break;
         case A2M_DESTA2M :
             fclose(af->af_fda2m);

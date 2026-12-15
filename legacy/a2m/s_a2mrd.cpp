@@ -45,7 +45,6 @@ A2MFILE *A2MFILE::open(char    *filename, int     type)
 A2MFILE::~A2MFILE()
 {
     if(af_cpp) CppClose(af_cpp);
-    SCR_free(af_outfile);
 }
 
 /*NH*/
@@ -68,14 +67,14 @@ int A2MFILE::close(A2MFILE * af)
  */
 A2MPAR::A2MPAR(char *tag)
 {
-    if(tag) set_tag((U_ch *)tag);
+    if(tag) set_tag(tag);
     else {
         if(A2M_CURTAG1[0]) {
-            set_tag(A2M_CURTAG1);
+            set_tag((char *)A2M_CURTAG1);
             A2M_CURTAG1[0] = 0;
         }
-        else if(A2M_CURTAG[0]) set_tag(A2M_CURTAG);
-        else                   set_tag((U_ch *)"par_0");
+        else if(A2M_CURTAG[0]) set_tag((char *)A2M_CURTAG);
+        else                   set_tag("par_0");
     }
 }
 
@@ -91,16 +90,12 @@ A2MPAR::~A2MPAR()
 {
     A2MSTR::free_list(ap_strs);
     A2MSTR::free_list(ap_as2);
-    SCR_free(ap_tag);
 }
 
 /*NH*/
-int A2MPAR::set_tag(U_ch * tag)
+void A2MPAR::set_tag(const std::string& tag)
 {
-    if(this == 0) return(0);
-    SCR_free(ap_tag);
-    ap_tag = SCR_stracpy(tag);
-    return(0);
+    ap_tag = tag;
 }
 
 
@@ -134,11 +129,7 @@ A2MTOP::A2MTOP()
     atp_linktitle  = A2M_TOPS_TITLE;
 }
 
-A2MTOP::~A2MTOP()
-{
-    SCR_free(atp_keyws);
-    SCR_free(atp_keywsu);
-}
+A2MTOP::~A2MTOP() = default;
 
 
 
@@ -194,7 +185,6 @@ A2MTBL::~A2MTBL()
     delete at_title;
     delete at_footnote;
     SCR_free(at_tls);
-    SCR_free(at_tag);
     SCR_free(at_widths);
     SCR_free(at_ws);
 }
@@ -455,14 +445,26 @@ A2MOBJ *A2MFILE::read_topic()
     A2M_CURTOPIC = atp->atp_nb = (short)CppReadLong(af_cpp);
     atp->atp_level = (short)CppReadLong(af_cpp);
     CppSkipSpaces(af_cpp);
-    atp->atp_keyws = CppReadToChars(af_cpp, (U_ch *)"\n");
-    if(atp->atp_keyws == 0) atp->atp_keyws = SCR_stracpy((U_ch *)"");
-    SCR_strip(atp->atp_keyws);
-    atp->atp_keywsu = SCR_stracpy(atp->atp_keyws);
-    SCR_upper(atp->atp_keywsu);
+    read_topic_keyws(atp);
     CppSkipToEol(af_cpp);
-    atp->atp_lg = (short)strlen((char *)atp->atp_keyws);
     return(ao);
+}
+
+/**
+ *  @brief Reads the keywords of a topic up to the end of the line and sets atp_keyws,
+ *         atp_keywsu (uppercase) and atp_lg.
+ */
+void A2MFILE::read_topic_keyws(A2MTOP *atp)
+{
+    U_ch    *keyws = CppReadToChars(af_cpp, (U_ch *)"\n");
+
+    if(keyws == 0) keyws = SCR_stracpy((U_ch *)"");
+    SCR_strip(keyws);
+    atp->atp_keyws = (char *)keyws;
+    SCR_upper(keyws);
+    atp->atp_keywsu = (char *)keyws;
+    SCR_free(keyws);
+    atp->atp_lg = (short)atp->atp_keyws.size();
 }
 
 /*NH*/
@@ -477,12 +479,8 @@ A2MOBJ *A2MFILE::read_topic_alias()
 
     atp->atp_nb = A2M_CURTOPIC;
     CppSkipSpaces(af_cpp);
-    atp->atp_keyws = CppReadToChars(af_cpp, (U_ch *)"\n");
-    SCR_strip(atp->atp_keyws);
-    atp->atp_keywsu = SCR_stracpy(atp->atp_keyws);
-    SCR_upper(atp->atp_keywsu);
+    read_topic_keyws(atp);
     CppSkipToEol(af_cpp);
-    atp->atp_lg = (short)strlen((char *)atp->atp_keyws);
     return(ao);
 }
 
@@ -825,7 +823,9 @@ A2MOBJ *A2MFILE::read_tbl()
     at->at_nc = (short)CppReadLong(af_cpp);
     if(at->at_nc == 0) at->at_nc = 1;
     CppSkipSpaces(af_cpp);
-    at->at_tag = CppReadToChars(af_cpp, (U_ch *)"\n");
+    U_ch    *tag = CppReadToChars(af_cpp, (U_ch *)"\n");
+    if(tag) at->at_tag = (char *)tag;
+    SCR_free(tag);
     CppSkipToEol(af_cpp);
 
     while(1) {
@@ -889,8 +889,8 @@ A2MOBJ *A2MFILE::read_tbl()
         }
     }
 fin:
-    at->at_title->set_tag((U_ch *)"TableTitle");
-    at->at_footnote->set_tag((U_ch *)"TableFootnote");
+    if(at->at_title) at->at_title->set_tag("TableTitle");
+    if(at->at_footnote) at->at_footnote->set_tag("TableFootnote");
     for(i = 0 ; i < 2 ; i++) {
         at->at_shadcol[i] = A2M_TSHADING_COL[i];
         at->at_shadbrush[i] = A2M_TSHADING_BRUSH[i];
@@ -1379,12 +1379,12 @@ A2MOBJ *A2MFILE::read_graph()
         }
     }
 fin:
-    ag->ag_title->set_tag((U_ch *)"GraphTitle");
-    ag->ag_footnote->set_tag((U_ch *)"GraphFootnote");
-    ag->ag_header->set_tag((U_ch *)"GraphHeader");
-    ag->ag_footer->set_tag((U_ch *)"GraphFooter");
+    if(ag->ag_title) ag->ag_title->set_tag("GraphTitle");
+    if(ag->ag_footnote) ag->ag_footnote->set_tag("GraphFootnote");
+    if(ag->ag_header) ag->ag_header->set_tag("GraphHeader");
+    if(ag->ag_footer) ag->ag_footer->set_tag("GraphFooter");
     for(i = 0 ; i < 3 ; i++) {
-        ag->ag_legends[i]->set_tag((U_ch *)"GraphLegend");
+        if(ag->ag_legends[i]) ag->ag_legends[i]->set_tag("GraphLegend");
         d = ag->ag_mins[i];
         if(d > ag->ag_maxs[i]) {
             ag->ag_mins[i] = ag->ag_maxs[i];
@@ -1928,12 +1928,12 @@ U_ch *A2MFILE::error_msg()
 /***************** Catalogue de paragraphes *********************/
 
 /*NH*/
-int A2MPPR::find(char * partag)
+int A2MPPR::find(const std::string& partag)
 {
     int     i;
 
     for(i = 0 ; i < A2M_NB_PPRS ; i++)
-        if(strcmp(A2M_PPRS[i].pp_tag, partag) == 0)
+        if(partag == A2M_PPRS[i].pp_tag)
             return(i);
 
     return(-1);
@@ -1941,16 +1941,14 @@ int A2MPPR::find(char * partag)
 
 /*NH*/
 /*NH*/
-A2MPPR *A2MPPR::create(
-    char    *partag
-)
+A2MPPR *A2MPPR::create(const std::string& partag)
 {
     int     i = A2MPPR::find(partag);
 
     if(i >= 0) return(A2M_PPRS + i);
 
     A2M_PPRS = (A2MPPR *) SCR_realloc(A2M_PPRS, sizeof(A2MPPR), A2M_NB_PPRS, A2M_NB_PPRS + 1);
-    SCR_strlcpy((U_ch *)A2M_PPRS[A2M_NB_PPRS].pp_tag, (U_ch *)partag, 31);
+    SCR_strlcpy((U_ch *)A2M_PPRS[A2M_NB_PPRS].pp_tag, (U_ch *)partag.c_str(), 31);
     A2M_PPRS[A2M_NB_PPRS].pp_spaceb = 4;
     A2M_PPRS[A2M_NB_PPRS].pp_spacea = 2;
     A2M_PPRS[A2M_NB_PPRS].pp_fnt.af_family = 'A';
@@ -2342,7 +2340,7 @@ int A2mHHCalcPosA(U_ch * txt, int shift, int pos, int * posH)
 /*NH*/
 int A2mHHReplace1(U_ch* res, U_ch* txt, U_ch* txtu, A2MTOP* atp)
 {
-    U_ch    *keyw = atp->atp_keyws, *line = txt;
+    U_ch    *keyw = (U_ch *)atp->atp_keyws.c_str(), *line = txt;
     int     ch, pos, shift = 0, posH, rc = 0;
     int     lgkw = (int)strlen((char *)keyw);
     U_ch    esch[3], escH[3], buf[128];
@@ -2353,7 +2351,7 @@ int A2mHHReplace1(U_ch* res, U_ch* txt, U_ch* txtu, A2MTOP* atp)
 
     if(atp->atp_linkcase == 0) {
         line = txtu;
-        keyw = atp->atp_keywsu;
+        keyw = (U_ch *)atp->atp_keywsu.c_str();
     }
 
     res[0] = 0;

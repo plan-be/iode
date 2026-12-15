@@ -501,7 +501,7 @@ int A2mHtmlPrintPar(A2MPAR * ap, int tbl, int tcol)
         if(tbl) fprintf(A2M_fdhtm, "&nbsp;"); /* JMP 31-12-98 */
         return(0);
     }
-    ap->ap_ppr.set_props((char *)ap->ap_tag);
+    ap->ap_ppr.set_props(ap->ap_tag);
     A2mHtmlFindTag(&(ap->ap_ppr), tag);
 
     level = ap->ap_ppr.pp_lmarg - 16;
@@ -538,12 +538,12 @@ int A2mHtmlPrintPar(A2MPAR * ap, int tbl, int tcol)
         break;
     }
 
-    if(tbl == 0 || strcmp(tag, "P") || ap->ap_tag) {
+    if(tbl == 0 || strcmp(tag, "P") || !ap->ap_tag.empty()) {
         if(tag[0] == 'H') fprintf(A2M_fdhtm, "<A NAME=\"REF%d\"></A>", ++A2M_HTMLREF); /* JMP 30-04-00 */
         fprintf(A2M_fdhtm, "<%s", tag);
         if(just && A2M_HTML_STYLE == 0 && A2M_HTML_RELSTYLE == 0) /* JMP 29-01-2004 */
             fprintf(A2M_fdhtm, " ALIGN=%s", just);
-        if(ap->ap_tag) fprintf(A2M_fdhtm, " class=\"%s\"", ap->ap_tag);/* JMP 25-01-2004 */
+        if(!ap->ap_tag.empty()) fprintf(A2M_fdhtm, " class=\"%s\"", ap->ap_tag.c_str());/* JMP 25-01-2004 */
         if(tcol == 0) {
             blc = A2mHtmlCalcBlc(ap);
             if(blc && A2M_HTML_NOINLINESTYLE == 0)
@@ -1134,7 +1134,7 @@ int A2mHtmlGetCenter(A2MPAR *ap)
 {
     A2MPAR  tmpap;
 
-    tmpap.ap_ppr.set_props((char *)ap->ap_tag);
+    tmpap.ap_ppr.set_props(ap->ap_tag);
     return(tmpap.ap_ppr.pp_just);
 }
 
@@ -1144,7 +1144,7 @@ int A2mHtmlGetNowrap(A2MPAR *ap)
     A2MPAR  tmpap;
 
     if(ap == 0) return(0);
-    tmpap.ap_ppr.set_props((char *)ap->ap_tag);
+    tmpap.ap_ppr.set_props(ap->ap_tag);
     return(tmpap.ap_ppr.pp_nowrap);
 }
 
@@ -1533,7 +1533,7 @@ int A2mHtmlPrintTopicCnt(A2MTOP *atp)
     SCR_free(A2M_HTML_TOCTXT);
     A2M_HTML_TOCTXT = 0;
     if(atp) {
-        A2M_HTML_TOCTXT   = SCR_stracpy(atp->atp_keyws);
+        A2M_HTML_TOCTXT   = SCR_stracpy((U_ch *)atp->atp_keyws.c_str());
         if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi(A2M_HTML_TOCTXT, A2M_HTML_TOCTXT);
         SCR_replace(A2M_HTML_TOCTXT, (U_ch *)"\"", (U_ch *)"'");
         A2M_HTML_TOCPLEVEL = A2M_HTML_TOCLEVEL;
@@ -1548,8 +1548,8 @@ int A2mHtmlPrintTopicKey(A2MTOP* atp)
 {
     fprintf(A2M_fdhhk, "<LI><OBJECT type=\"text/sitemap\">\n");
     fprintf(A2M_fdhhk, "    <param name=\"Name\" value=\"");
-    SCR_replace(atp->atp_keyws, (U_ch *)"\"", (U_ch *)"'");
-    A2mHtmlPrintKeyTxt(atp->atp_keyws);
+    std::replace(atp->atp_keyws.begin(), atp->atp_keyws.end(), '"', '\'');
+    A2mHtmlPrintKeyTxt((U_ch *)atp->atp_keyws.c_str());
     fprintf(A2M_fdhhk, "\">\n    <param name=\"Local\" value=\"");
     fprintf(A2M_fdhhk, "T%04d.htm", A2M_HTML_TOCNB);
     fprintf(A2M_fdhhk, "\"></OBJECT>\n");

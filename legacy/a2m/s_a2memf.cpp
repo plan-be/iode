@@ -191,7 +191,7 @@ int A2mGdiEMFGrf(char *a2mfile, char *outfile)
 
     af = A2MFILE::open(a2mfile, 0);
     if(af == 0) return(-1);
-    af->af_outfile = (char *)SCR_stracpy((U_ch *)outfile);
+    if(outfile) af->af_outfile = outfile;
     af->af_dest = A2M_DESTGDIEMF;
     ao = af->read_obj();
     if(ao) {

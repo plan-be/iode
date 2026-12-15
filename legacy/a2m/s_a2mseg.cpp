@@ -160,11 +160,10 @@ int A2MFILE::create_par_catalog()
     return(0);
 }
 
-int A2MPPR::set_props(char * tag)
+int A2MPPR::set_props(const std::string& tag)
 {
     int     pprnb;
 
-    if(tag == 0) tag = "";
     pprnb = A2MPPR::find(tag);
     if(pprnb < 0) pprnb = A2MPPR::find("par_1");
     if(pprnb < 0)
@@ -214,7 +213,7 @@ int A2MPAR::split_strs()
     int     i, n = 0;
     U_ch    buf[64];
 
-    ap_ppr.set_props((char *)ap_tag);
+    ap_ppr.set_props(ap_tag);
 
     if(A2M_NUMBERS && ap_ppr.pp_number) {
 	A2mCalcNumbering(ap_ppr.pp_number - 1, buf);
