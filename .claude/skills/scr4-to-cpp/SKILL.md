@@ -237,21 +237,110 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
 ## `scr4/swap/`: swap allocator
 
 `SW_nalloc` and `SW_nrealloc` are macros of `scr4/s_alldoc.h` calling the functions of
-`scr4/swap/s_swallc.c`. They are interchangeable with the `SCR_*` allocation functions of
-[`scr4/strs/`](#memory-and-string-copies): `SW_nalloc` calls `SCR_malloc`, `SW_nfree` calls
-`SCR_free`.
+`scr4/swap/s_swallc.c`. They are thin wrappers of the `SCR_*` allocation functions of
+[`scr4/strs/`](#memory-and-string-copies): `SW_nalloc` calls `SCR_malloc`, `SW_nrealloc` calls
+`SCR_realloc`, `SW_nfree` calls `SCR_free`. The handle-based swap allocator itself (`SW_alloc`,
+`SW_getptr`, segments, swap file) is **not used by IODE**: only by the test `Tests_SWAP` and,
+inside `scr4/`, by `scr4/lst/s_lst2.c`. So every use of `scr4/swap` in `api/` can be mapped to
+the C++ operators `new`, `new[]`, `delete` and `delete[]` (or to `std::vector` /
+`std::string`, see the ownership groups below), plus the helper `resize_char_array()` of
+utils.h for `SW_nrealloc`.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `SW_nalloc(n)` | `std::string`, `std::vector<T>`, `std::make_shared<T>()`, `new T()` | Zero-fills the memory. Returns `NULL` if `n == 0`. |
-| `SW_nfree(p)` | destructor / `delete` / nothing | Accepts `NULL`. |
-| `SW_nrealloc(p, old, new)` | `vec.resize(newn)`, `str.append(...)`, `str.push_back(...)` | New elements are zero-filled. |
-| `SWHDL h = SW_alloc(size)`, `SW_free(h)`, `SW_getptr(h)` | `std::vector<char>`, `std::make_unique<char[]>(size)` | Handle-based allocation: the memory is reached with `SW_getptr(h)`, a pointer that may change after another swap call. `SW_free()` accepts a handle `<= 0` and a handle already freed (no effect), and does nothing if the swap is not active (`SW_init()` not called). Only used outside `scr4/` by `LegacyAPITest.Tests_SWAP` (`tests/test_c_api/test_c_api.cpp`), which tests the allocator itself: keep that test as long as `scr4/swap` is used. |
+| `T* p = (T*) SW_nalloc(sizeof(T) * n)` | `T* p = new T[n]();` | The `()` is required: `SW_nalloc` zero-fills the memory (`memset` in `SCR_malloc_chk()`), a plain `new T[n]` does not. `SW_nalloc(0)` returns `NULL`, `new T[0]()` returns a non-null pointer (to be freed with `delete[]`): check the callers testing `NULL` (`IMP_InterpretVar()` in `k_imain.cpp`: `if(vector == NULL) goto err;` when the sample has 0 periods). Out of memory: `SW_nalloc` calls `SW_panic()`, which exits the program; `new` throws `std::bad_alloc`, so the `== NULL` checks after the allocation become dead code. Raw byte buffers (packs, XDR copies): `new char[n]()`, then cast. |
+| `T* p = (T*) SW_nalloc(sizeof(T))` (one struct) | `T* p = new T();` | Value-initialisation `()` zero-fills a struct without a constructor, like `SW_nalloc` (e.g. `APICHRT` in `k_graph.cpp`). |
+| `SW_nfree(p)` | `delete[] p;` (or `delete p;` for an object created by `new T()`) | Accepts `NULL`, like `delete`. **`delete[]` must be called on a pointer of the type given to `new[]`**: free a pack allocated as `new char[]` through a `char*` (e.g. `delete[] (char*) xdr_ptr`), never through `unsigned char*`, `OSIZE*` or `void*`. The return value of `SW_nfree` (always 0) is only returned by `P_free()` and never tested. Set the pointer to `nullptr` when it is reused (`BUF_DATA`). |
+| `p = SW_nrealloc(p, old, new)` | `p = resize_char_array(p, old, new)` (utils.h) | Same behaviour (compared with `SW_nrealloc` on 379 combinations of sizes and `NULL`/non-null pointers, tested in `UtilsTest.resizeCharArray`) for a buffer allocated with `new char[]`: copies the first `min(old, new)` bytes, sets the other bytes to 0, frees `p`; returns `p` unchanged if `old == new`, a zero-filled buffer if `p == NULL` or `old == 0`. Differences: `SW_nrealloc(p, old > 0, 0)` exits the program (`SCR_realloc` returns `NULL` for 0 bytes, taken for an out of memory error: "Swap panic : Conventional memory full", after writing `debug.win` in the current directory), `resize_char_array()` frees `p` and returns `nullptr` (no caller asks for 0 bytes); `SW_nrealloc(p != NULL, 0, n)` loses `p` (memory leak), `resize_char_array()` frees it; `std::bad_alloc` instead of an exit. Like `SW_nrealloc`, the result is usually a new address: `p` and every pointer inside it (`pos` in `P_add()`) are invalid after the call. For text, `std::string::append()` is simpler (see group 6). |
+| `SWHDL h = SW_alloc(size)`, `SW_free(h)`, `SW_getptr(h)` | none needed | Handle-based allocation: the memory is reached with `SW_getptr(h)`, a pointer that may change after another swap call. `SW_free()` accepts a handle `<= 0` and a handle already freed (no effect), and does nothing if the swap is not active (`SW_init()` not called). Only used outside `scr4/` by `LegacyAPITest.Tests_SWAP` (`tests/test_c_api/test_c_api.cpp`), which tests the allocator itself: remove that test when the other calls are replaced. `SW_getptr` only appears in comments of `api/`. |
+| `SWHDL` in `struct KOBJ` (`k_objfile.cpp`) | `unsigned long` | `SWHDL` is `typedef unsigned long` in `s_swap.h`: 4 bytes on Windows, 8 bytes on Linux. `KOBJ` is read from and written to the IODE binary files (`sizeof(KOBJ)`): use exactly `unsigned long`, not `uint32_t` or `size_t`, to keep the file layout on both platforms. `OKOBJ` (`old_structs.h`) uses `short`. The include of `scr4/swap/s_swap.h` in `k_objvers.cpp` (comment "SWHDL") is not needed. `pyiode/iode_database/cpp_api_database.pxd` declares `ctypedef unsigned long SWHDL` but never uses it: remove it. |
+| `SW_init(1)`, `SW_end()`, globals `SW_ACTIVE`, `SW_MIN_MEM`, `SW_MIN_SEGS`, `SW_SEG_SIZE` | remove | Only in `IodeInit()` / `IodeEnd()` (`api/report/undoc/b_api.cpp`). They start and stop the handle-based allocator (2 `LST` tables, 1 item allocated by `SW_alloc(1)`), which IODE does not use: `SW_nalloc` / `SW_nfree` do not need them. |
+| `SW_status(&st)`, struct `SWSTAT` | no direct equivalent (ask the user) | Only used by `@memory()` (`RPF_memory()`, `b_rep_fns.cpp`) and `RP_mem()` (`b_rep_debug.cpp`), see below. |
+
+**`@memory()`.** `SW_status()` only counts the blocks of the handle-based allocator, which IODE
+does not use: `NBA`, `NBB`, `ALLOC` and `USED` are constant (1 item, 1 block, about 0.0 MB).
+`FREE` is `SCR_free_mem()`: the available physical memory on Windows (`GlobalMemoryStatus()`),
+but cast to a 32-bit `long`, so it is wrong (negative) above 2 GB, and 0 on Linux. Checked on
+2026-12-15: `@memory()` returned `NBA=1, NBB=1, ALLOC=0.0 MB, FREE=-495.5 MB, USED=0.0 MB`.
+Its reference output in `tests/data/output/rep_fns.ref.a2m` is marked "unstable". The user must
+choose the new meaning of `@memory()` (e.g. the memory used by the process and the available
+physical memory, read from the OS), keep only `FREE`, or deprecate it; then update
+`doc/dev/REPORTS.md`, the user doc and the changelog.
+
+### Ownership groups (migrate each group in one go)
+
+Because `SW_nalloc` is `SCR_malloc` and `SW_nfree` is `SCR_free`, the callers mix the two
+families: a pointer allocated by `SCR_stracpy()` is freed by `SW_nfree()`, one allocated by
+`SW_nalloc()` by `SCR_free()`. Memory allocated with `new`/`new[]` must **never** be freed by
+`SW_nfree()`/`SCR_free()` (with `SCR_ALLOC_DOC == 1`, `SCR_free()` frees `ptr - sizeof(ALLOCDOC)`:
+heap corruption), and vice versa. Change the allocation and **all** the frees of a group in the
+same commit:
+
+1. **Packs** (`api/objs/`, bytes): allocated by `P_create()`, `P_add()` (`SW_nrealloc`) and
+   `P_alloc_get_ptr()` (`pack.cpp`), by the `K_xdr*()` functions (`*xdr_ptr` and the temporary
+   `cell` / `line` copies, `k_xdr.cpp`), by `KDB::load_binary()` (the objects read from the file,
+   `k_objfile.cpp`) and by `convert_obj_version()` (`k_objvers.cpp`); `P_add()` is called by
+   `k_cmt`, `k_eqs`, `k_idt`, `k_lst`, `k_scl`, `k_tbl`, `k_pack.cpp`, `variables.h` and `k_lec.cpp`.
+   Freed by `P_free()` and `SW_nfree()` (`k_objfile.cpp`, `k_objvers.cpp`) and by the tests
+   (`P_free()` in `test_lec.cpp`, `test_equation.cpp`). Allocate them all as `new char[n]()` (also
+   the `unsigned short*` of `P_create()` and the `unsigned char*` of `K_xdr*()`: allocate `char`,
+   then cast), grow them with `resize_char_array()`, free them with `delete[]` on a `char*` (in
+   `P_free()`). Tests: `KDBGlobalTest`, the load/save tests of `test_c_api.cpp`, `test_lec.cpp`,
+   `test_equation.cpp`, `test_big_files`.
+2. **`KOBJ` / `OKOBJ` tables** of `KDB::load_binary()` (`k_objfile.cpp`): `new KOBJ[n]()`,
+   `new OKOBJ[n]()`, typed `delete[]` (`KDB::save_binary()` already uses `new KOBJ[]` / `delete[]`).
+3. **Result of `L_cc_link_exec()`** (`double*`, `l_exec.cpp`): freed by `SW_nfree()` in
+   `E_UnitRoot()` (`e_dftest.cpp`) and by `SCR_free(A)` in `test_c_api.cpp`; never freed for
+   `ACAF` in `test_c_api.cpp` (3 calls). `new double[nb]()` / `delete[]`, or return a
+   `std::vector<double>`.
+4. **Result of `E_UnitRoot()`** (`double*`, allocated by `SCR_malloc()` in `e_dftest.cpp`, not by
+   `scr4/swap`): freed by `SW_nfree()` in `edit_estimate_eqs.cpp` and by `SCR_free()` in
+   `B_StatUnitRoot()` (`b_ws.cpp`); never freed in `test_c_api.cpp`. Migrate it with group 3.
+5. **Charts** `APICHRT` (`k_graph.cpp`): the struct and its arrays (`SW_nalloc`), the series
+   (`SW_nalloc`) and the titles (`SCR_stracpy()`, `SCR_strafcat()`, then `SCR_OemToAnsi()` in
+   place) are all freed by `SW_nfree()` in `APIChartEnd()`. Move the titles to `new[]` at the same
+   time (`copy_string_to_char()` on a `std::string`), and use `new APICHRT()` / `delete`.
+   Tests: `B_PrintGr`, `B_DataPrintGraph` in `test_c_api.cpp`.
+6. **Import / export strings** (`api/io/`): allocated by `SCR_stracpy()` (`export.h`, `k_etsp`,
+   `k_ewks`, `k_iasc`, `k_iprn`, `k_idif`, `k_ibst`), `SCR_mtov()` (`k_ibst`), `SW_nalloc()`
+   (`EXP_addsep()` in `k_emain`, `k_itxt`) and `SW_nrealloc()` (`get_variable_value()` of
+   `k_ecsv`, `k_edif`, `k_etsp`; `ImportCommentsBST::add_ftr()`); freed by `SW_nfree()` in
+   `EXP_Ws()` (`k_emain`), `IMP_InterpretCmt()` (`k_imain`), `k_ibst`, `k_idif`, `k_ecsv`,
+   `k_edif`, `k_etsp`. With `new[]` they need `copy_string_to_char()` (which returns `NULL` for
+   `""`, while `SCR_stracpy("")` returns an allocated `""`) and `resize_char_array()`; replacing
+   the `char**` arguments of the virtual functions of `ImportCmtFromFile` / `ExportToFile` by
+   `std::string&` is simpler and removes the reallocations. Tests: `EXP_RuleExport`,
+   `IMP_InterpretCmt` / `IMP_InterpretVar` tests in `test_c_api.cpp`.
+7. **Local work arrays** (allocated and freed in the same function): `y` in `e_print.cpp`,
+   `vector` in `k_imain.cpp`, `x` / `y` in `k_graph.cpp`, `u` / `y2` in `b_ltoh.cpp`, the
+   vectors of `b_season.cpp` and `b_trend.cpp`: `new double[n]()` / `delete[]`, or better
+   `std::vector<double> v(n)` (no free on the error paths). Tests: `B_WsLtoH*` in
+   `test_c_api.cpp`; `b_season.cpp` / `b_trend.cpp` only through the Python doctests of
+   `Variables.seasonal_adjustment()` / `trend_correction()`.
+8. **`BUF_DATA`** (`api/utils/buf.cpp`): `new char[len + 10240]()` / `delete[]`
+   (test of `BUF_alloc()` in `test_c_api.cpp`).
+
+### Bugs to fix when replacing the calls
+
+- `KDB::save_binary()` (`k_objfile.cpp`): the pack returned by `obj_to_binary()` is never freed
+  (only `xdr_ptr` is): memory leak of every saved object. Free it after `K_cwrite()`.
+- `ImportDIF` (`k_idif.cpp`): `DIF_smpl` is allocated with `new Sample(...)` but freed with
+  `SW_nfree()` (i.e. `free()`): mismatched allocation (heap corruption with `SCR_ALLOC_DOC == 1`).
+  Use `delete DIF_smpl`.
+- `LTOH_cs()` (`b_ltoh.cpp`): `y2` is never freed (leak at each cubic spline conversion).
+- `APIChartEnd()` (`k_graph.cpp`): the loops `for(i = 0; Chrt->title[i]; i++)` and on
+  `Chrt->data[i]` rely on the arrays of `nl` entries being zero-filled: when every line of the
+  table is a title or a plotted series, the `nl` entries are all used and the loops read past
+  the end of the arrays. Allocate `nl + 1` entries or loop up to `Chrt->i`.
+- `SW_nrealloc(p, 0, n)` with `p != NULL` leaks `p` (`get_variable_value()` when `*vec` is a
+  non-null empty string): `resize_char_array()` frees it.
 
 Still used outside `scr4/` (the folder cannot be marked `scr4_only`): `SW_nfree` (77 calls in 19
-files of `api/`), the macros `SW_nalloc` / `SW_nrealloc`, `SW_init` / `SW_end` (`api/report/undoc/b_api.cpp`), `SW_status`
-(`api/report/engine/b_rep_debug.cpp`, `b_rep_fns.cpp`), and `SW_alloc` / `SW_free` in the test
-`Tests_SWAP`.
+files of `api/`), the macros `SW_nalloc` (52 calls in 14 files) / `SW_nrealloc` (6 calls),
+`SW_init` / `SW_end` and the globals `SW_ACTIVE`, `SW_MIN_MEM`, `SW_MIN_SEGS`, `SW_SEG_SIZE`
+(`api/report/undoc/b_api.cpp`), `SW_status` / `SWSTAT` (`api/report/engine/b_rep_debug.cpp`,
+`b_rep_fns.cpp`), the type `SWHDL` (`k_objfile.cpp`, `cpp_api_database.pxd`), and `SW_alloc` /
+`SW_free` in the test `Tests_SWAP`.
 
 ## `scr4/base/`: directories
 
@@ -756,7 +845,8 @@ them, and then read their source first:
   - a2m output (`SCR_fprintf_esc`...), `SCR_grep`, `SCR_grep_gnl`, `SCR_sleep`, `SCR_panic`;
   - code pages char by char: `SCR_OemToAnsiChar`, `SCR_AnsiToOemChar` (see *Code pages* above);
   - memory debugging: `AllocDocLoop` and the globals `SCR_ALLOC_DOC*`, `SCR_TOTAL_ALLOC`.
-- `scr4/swap/`: swap allocator internals (`SW_init`, `SW_end`, `SW_status`, `SW_getptr`).
+- `scr4/swap/`: `SW_status` (report function `@memory()`, see [`scr4/swap/`](#scr4swap-swap-allocator)):
+  the user must choose its new meaning. `SW_init` / `SW_end` are simply removed.
 - `scr4/date/`: none left. The functions that were used in `api/` (`SCR_current_date`,
   `SCR_long_to_fdate`, `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`,
   `DT_week_number`) were replaced by helpers of utils.h, see [`scr4/date/`](#scr4date-dates) above.
