@@ -649,7 +649,7 @@ U_ch *A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
     if(ap == 0 || ap->ap_strs == 0) {
         return(SCR_stracpy((U_ch *)""));
     }
-    ap->ap_ppr.set_props((char *)ap->ap_tag);
+    ap->ap_ppr.set_props(ap->ap_tag);
     A2mMDFindTag(&(ap->ap_ppr), tag);
 
     level = ap->ap_ppr.pp_lmarg - 16;
@@ -662,7 +662,7 @@ U_ch *A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
     A2mMDCalcTagFnt(tag, &fntd);
     memset(&A2M_MD_CURFONT, 0, sizeof(A2MFNT));
 
-    if(tbl == 0 || ap->ap_tag) {
+    if(tbl == 0 || !ap->ap_tag.empty()) {
         // Ajouter une ligne blanche en fin de listes LI
         if(A2M_MD_PREV == 'L' && tag[0] != 'L') 
             txt = SCR_strafcat(txt, (U_ch *)"\n");
@@ -775,7 +775,7 @@ int A2mMDGetCenter(A2MPAR *ap)
 {
     A2MPAR  tmpap;
 
-    tmpap.ap_ppr.set_props((char *)ap->ap_tag);
+    tmpap.ap_ppr.set_props(ap->ap_tag);
     return(tmpap.ap_ppr.pp_just);
 }
 

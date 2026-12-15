@@ -304,12 +304,12 @@ int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, 
     //int     blc;
 
     if(ap == 0 || ap->ap_strs == 0) return(0);
-    ap->ap_ppr.set_props((char *)ap->ap_tag);
+    ap->ap_ppr.set_props(ap->ap_tag);
     if(dest) fd = A2M_fdtbl;
     else     fd = A2M_fdfrw;
 
     if(shift) fprintf(fd, "     ");
-    fprintf(fd, " <Para <Pgf <PgfTag `%s'> ", ap->ap_tag);
+    fprintf(fd, " <Para <Pgf <PgfTag `%s'> ", ap->ap_tag.c_str());
 
     /* SUPPR JMP 7/4/2008 pb frame et html
         blc = A2mFrCalcBlc(ap);
@@ -670,7 +670,7 @@ int A2mFrPrintTbl(A2MTBL * at)
     /* 2. fdtbl */
     fprintf(A2M_fdtbl, " <Tbl <TblID %d>\n", A2M_TBLID++);
 
-    if(at->at_tag) fprintf(A2M_fdtbl, " <TblTag `%s'>",  at->at_tag);
+    if(!at->at_tag.empty()) fprintf(A2M_fdtbl, " <TblTag `%s'>",  at->at_tag.c_str());
     else           fprintf(A2M_fdtbl, " <TblTag `Format A'>");
 
     fprintf(A2M_fdtbl, " <TblNumColumns %d>\n", at->at_nc);
@@ -1425,7 +1425,7 @@ int A2mFrGrfPar(int axis, double x, double y, A2MPAR *par, char *align, char *co
     }
 
     fprintf(fd, "<TextLine <GroupID %d>", GR_obj_id);
-    fprintf(fd, "  <Font <FTag `%s'> <FColor `%s'>>", par->ap_tag, color);
+    fprintf(fd, "  <Font <FTag `%s'> <FColor `%s'>>", par->ap_tag.c_str(), color);
     fprintf(fd, "  <TLAlignment %s> <TLOrigin %5.2f %5.2f>", align,
             x,  GR_HEIGHT - y);
     for(i = 0 ; par->ap_strs[i] ; i++) A2mFrPrintStr(fd, par, i);

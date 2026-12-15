@@ -346,10 +346,10 @@ int A2mRtfPrintTopic(A2MTOP * atp)
 
     fprintf(A2M_fdrtf, "#{\\footnote T%04d}\n", atp->atp_nb);
     fprintf(A2M_fdrtf, "${\\footnote ");
-    A2mRtfPrintTxt(A2M_fdrtf, atp->atp_keyws);
+    A2mRtfPrintTxt(A2M_fdrtf, (U_ch *)atp->atp_keyws.c_str());
     fprintf(A2M_fdrtf, "}\n");
     fprintf(A2M_fdrtf, "K{\\footnote ");
-    A2mRtfPrintTxt(A2M_fdrtf, atp->atp_keyws);
+    A2mRtfPrintTxt(A2M_fdrtf, (U_ch *)atp->atp_keyws.c_str());
     fprintf(A2M_fdrtf, "}\n");
     fprintf(A2M_fdrtf, "+{\\footnote T%04d}\n", atp->atp_nb + 1);
 
@@ -382,7 +382,7 @@ int A2mRtfPrintTopicCnt(A2MTOP * atp)
     SCR_free(A2M_RTF_TOCTXT);
     A2M_RTF_TOCTXT = 0;
     if(atp) {
-	A2M_RTF_TOCTXT   = SCR_stracpy(atp->atp_keyws);
+	A2M_RTF_TOCTXT   = SCR_stracpy((U_ch *)atp->atp_keyws.c_str());
 	SCR_OemToAnsi(A2M_RTF_TOCTXT, A2M_RTF_TOCTXT);
 	A2M_RTF_TOCPLEVEL = A2M_RTF_TOCLEVEL;
 	A2M_RTF_TOCLEVEL = clevel;
@@ -433,7 +433,7 @@ int A2mRtfPrintTopicCnt(A2MTOP * atp)
     SCR_free(A2M_RTF_TOCTXT);
     A2M_RTF_TOCTXT = 0;
     if(atp) {
-	A2M_RTF_TOCTXT   = SCR_stracpy(atp->atp_keyws);
+	A2M_RTF_TOCTXT   = SCR_stracpy((U_ch *)atp->atp_keyws.c_str());
 	SCR_OemToAnsi(A2M_RTF_TOCTXT, A2M_RTF_TOCTXT);
 	A2M_RTF_TOCPLEVEL = A2M_RTF_TOCLEVEL;
 	A2M_RTF_TOCLEVEL = clevel;
@@ -480,9 +480,9 @@ int A2mRtfSetParProps(A2MPAR *ap, int tbl)
     A2MPPR  *pp = &(ap->ap_ppr);
     int     parnb;
 
-    pp->set_props((char *)ap->ap_tag);
+    pp->set_props(ap->ap_tag);
 
-    parnb = 1 + A2MPPR::find((char *)ap->ap_tag);
+    parnb = 1 + A2MPPR::find(ap->ap_tag);
     if(parnb <= 0) parnb = 1;
     fprintf(A2M_fdrtf, "\\pard\\plain\\s%d ", parnb);
     if(tbl) {

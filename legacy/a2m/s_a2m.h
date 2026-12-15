@@ -10,6 +10,9 @@
 #include <cpp/s_cpp.h>
 #include <math.h>
 
+#include <string>
+#include <algorithm>
+
 /******** DEFINES **************/
 
 #define A2M_DESTGDIPRT  1
@@ -114,10 +117,10 @@ struct A2MPPR {
     U_ch    pp_html;        /* HTML Header level */
     U_ch    pp_nowrap;      /* HTML NOWRAP */
 
-    int set_props(char *tag);
+    int set_props(const std::string& tag);
 
-    static int find(char *partag);
-    static A2MPPR *create(char *partag);
+    static int find(const std::string& partag);
+    static A2MPPR *create(const std::string& partag);
 };
 
 /**
@@ -144,7 +147,7 @@ struct A2MPAR {
     A2MSTR  **ap_strs = 0;  /* Paragraph sub strings NULL Term. list */
     A2MPPR  ap_ppr = {};    /* Paragraph props */
     A2MSTR  **ap_as2 = 0;   /* Para Splitted in words */
-    U_ch    *ap_tag = 0;    /* Paragraph tag  */
+    std::string ap_tag;     /* Paragraph tag  */
     U_ch    ap_lfon = 0;    /* Linefeed ON */
     short   ap_lmarg = 0;   /* Left margin */
     short   ap_spaceb = 0;  /* Space before */
@@ -162,7 +165,7 @@ struct A2MPAR {
     A2MPAR& operator=(const A2MPAR&) = delete;
     ~A2MPAR();
 
-    int set_tag(U_ch *tag);
+    void set_tag(const std::string& tag);
     int set_font(A2MSTR *as, A2MFNT *fnt);
     int split_strs();
     int is_empty();
@@ -192,7 +195,7 @@ struct A2MTL {
  *  @brief Table.
  */
 struct A2MTBL {
-    U_ch    *at_tag = 0;            /* Table tag, if defined */
+    std::string at_tag;             /* Table tag, if defined (empty if not) */
     A2MPAR  *at_title = 0;          /* Title */
     A2MPAR  *at_footnote = 0;       /* Footnote */
     A2MTL   *at_tls = 0;            /* Body lines */
@@ -353,8 +356,8 @@ struct A2MTOP {
     short   atp_linkpart = 0;
     short   atp_lg = 0;
     short   atp_linktitle = 0;
-    U_ch    *atp_keyws = 0;
-    U_ch    *atp_keywsu = 0;
+    std::string atp_keyws;
+    std::string atp_keywsu;    /* atp_keyws in uppercase */
 
     A2MTOP();
     A2MTOP(const A2MTOP&) = delete;
@@ -396,7 +399,7 @@ struct A2MMARGINS {
  */
 struct A2MFILE {
     CPPFILE *af_cpp = 0;            /* CPPFILE ptr */
-    char    *af_outfile = 0;        /* Output File */
+    std::string af_outfile;         /* Output File */
     FILE    *af_fda2m = 0;          /* File descriptor A2M */
     short   af_dest = 0;            /* Destination */
 
@@ -419,6 +422,7 @@ struct A2MFILE {
     A2MOBJ *read_page();
     A2MOBJ *read_topic();
     A2MOBJ *read_topic_alias();
+    void read_topic_keyws(A2MTOP *atp);
     int read_topic_link(A2MTOP *atp);
     int read_topics_link();
     int read_all_topics();

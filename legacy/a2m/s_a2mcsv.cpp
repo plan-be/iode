@@ -140,7 +140,7 @@ int A2mCsvPrintPar(A2MPAR * ap, int tbl, int tcol)
     int     i;
 
     if(ap == 0 || ap->ap_strs == 0) return(0);
-    ap->ap_ppr.set_props((char *)ap->ap_tag);
+    ap->ap_ppr.set_props(ap->ap_tag);
 
     fprintf(A2M_fdcsv, "\"");
     if(ap->ap_ppr.pp_bullet) {
