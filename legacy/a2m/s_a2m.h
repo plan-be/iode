@@ -917,11 +917,11 @@ int A2mHtmlAnchor(const std::string& ref);
 int A2mHtmlFNote(const std::string& ref);
 
 /* s_a2mmsg.cpp */
-void A2mMessage(char *msg);
+void A2mMessage(const std::string& msg);
 /* Public A2mMessage */
 // Hook: if not null, replaces the default implementation of A2mMessage()
 // (same convention as the *_super hooks of api/k_super.h)
-inline void (*A2mMessage_super)(char* msg) = nullptr;
+inline void (*A2mMessage_super)(const std::string& msg) = nullptr;
 void A2mMessage_toggle(int IsOn);
 
 /* s_a2mcsv.cpp */
@@ -980,14 +980,14 @@ int A2mFrAFrame(FILE *fd,const std::string& filename,int type);
 int A2mFrPrintAttr(FILE *fd,A2MPAR& ap,int n);
 int A2mFrPrintTbl(A2MTBL& at);
 int A2mFrCalcShading(int val);
-char *A2mFrRuling(int line);
+std::string A2mFrRuling(int line);
 int A2mFrPrintTblFmt(FILE *fd,A2MTBL& at);
 int A2mFrPrintTblLines(A2MTBL& at,int hbf);
 int A2mFrFontCatalog(void);
-char *A2mFrAlignment(int just);
-char *A2mFrNoYes(int ny);
-char *A2mFrPlacement(int newpage);
-char *A2mFrFontFamily(int family);
+std::string A2mFrAlignment(int just);
+std::string A2mFrNoYes(int ny);
+std::string A2mFrPlacement(int newpage);
+std::string A2mFrFontFamily(int family);
 int A2mFrCatalogPar(const A2MPPRCAT& pprs);
 int A2mFrCatalog1Par(FILE *fd,const A2MPPR& pp);
 int A2mFrmReadIni(const std::string& filename);
@@ -1029,7 +1029,7 @@ void A2mGdiSetCatalog(const std::shared_ptr<A2MPPRCAT>& pprs);
 int A2mGdiAllInit(void);
 int A2mGdiPrinterEnd(void);
 int A2mGdiAllEnd(void);
-int A2mToGdiPrinter(HWND hWndOwner,int Dlg,unsigned char *JobTitle,unsigned char *a2mfile);
+int A2mToGdiPrinter(HWND hWndOwner,int Dlg,const std::string& JobTitle,const std::string& a2mfile);
 int A2mGdiPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mCalcObjSize(A2MOBJ& ao,int w);
 int A2mGdiWriteObj(A2MOBJ& ao);
@@ -1094,22 +1094,22 @@ int A2mGIF_HTML(A2MGRF& go, const std::string& filename);
 /* s_a2mmd.cpp */
 int A2mToMD(const std::string& a2mfile, const std::string& outfile);
 int A2mMDInit(const std::string& outfile);
-U_ch *A2mReadFile(const std::string& filename);
+std::string A2mReadFile(const std::string& filename);
 int A2mMDEnd(const std::string& outfile);
 int A2mMDPrintObj(A2MOBJ& ao);
 int A2mMDPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mMDPrintTopic(A2MTOP& atp, int alias);
 int A2mMDCalcBlc(A2MPAR& ap);
-U_ch* A2mMDCalcResetAttrSTATIC(void);
-U_ch* A2mMDCalcAttrSTATIC(A2MPAR& ap, int n, A2MFNT& fntt);
+std::string A2mMDCalcResetAttr(void);
+std::string A2mMDCalcAttr(A2MPAR& ap, int n, A2MFNT& fntt);
 int A2mMDPrintAttr(A2MPAR& ap, int n, A2MFNT& fntt);
-U_ch* A2mMDCalcCharSTATIC(int ch, int code);
-char* A2mMDAFrame(const std::string& filename);
-char *A2mMDFNote(const std::string& ref);
+std::string A2mMDCalcChar(int ch, int code);
+std::string A2mMDAFrame(const std::string& filename);
+std::string A2mMDFNote(const std::string& ref);
 int A2mMDPrintFNotes(void);
-U_ch* A2mMDCalcStr(A2MPAR& ap, int n, A2MFNT& fntt, int tbl, int code);
-U_ch* A2mMDCalcStrs(A2MPAR& ap, A2MFNT* fnt, int tbl, int code);
-U_ch *A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol);
+std::string A2mMDCalcStr(A2MPAR& ap, int n, A2MFNT* fntt, int tbl, int code);
+std::string A2mMDCalcStrs(A2MPAR& ap, A2MFNT* fnt, int tbl, int code);
+std::string A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol);
 int A2mMDPrintPar(A2MPAR& ap, int tbl, int tcol);
 int A2mMDFindTag(A2MPPR& pp, std::string& tag);
 int A2mMDCalcTagFnt(const std::string& tag, A2MFNT& fnt);
@@ -1117,7 +1117,6 @@ int A2mMDGetCenter(A2MPAR& ap);
 int A2mMDPrintTbl(A2MTBL& at);
 int A2mMDPrintGrf(A2MGRF& ag);
 int A2mMDAnchor(const std::string& ref);
-char* A2mMDacatff(char* txt1, char* txt2);
 
 /* s_a2mtch.cpp */
 int A2mChrtInit(const std::string& outfile);

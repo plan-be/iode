@@ -695,7 +695,7 @@ int A2mFrCalcShading(int val)
 }
 
 /*NH*/
-char *A2mFrRuling(int line)
+std::string A2mFrRuling(int line)
 {
     if(line == 0) return("None");
     else if(line == 1) return("Thin");
@@ -753,16 +753,16 @@ int A2mFrPrintTblFmt(FILE * fd, A2MTBL& at)
         else
             fprintf(fd, "   <TblXColor `None'>\n");
     }
-    fprintf(fd, "   <TblLRuling `%s'>\n", A2mFrRuling(b));
-    fprintf(fd, "   <TblBRuling `%s'>\n", A2mFrRuling(b));
-    fprintf(fd, "   <TblRRuling `%s'>\n", A2mFrRuling(b));
-    fprintf(fd, "   <TblTRuling `%s'>\n", A2mFrRuling(b));
-    fprintf(fd, "   <TblColumnRuling `%s'>\n", A2mFrRuling(A2M_FRM_VLINES));
-    fprintf(fd, "   <TblXColumnRuling `%s'>\n", A2mFrRuling(A2M_FRM_VLINES));
-    fprintf(fd, "   <TblBodyRowRuling `%s'>\n", A2mFrRuling(A2M_FRM_HLINES));
-    fprintf(fd, "   <TblXRowRuling `%s'>\n", A2mFrRuling(A2M_FRM_HLINES));
-    fprintf(fd, "   <TblHFRowRuling `%s'>\n", A2mFrRuling(A2M_FRM_HLINES));
-    fprintf(fd, "   <TblSeparatorRuling `%s'>\n", A2mFrRuling(b));
+    fprintf(fd, "   <TblLRuling `%s'>\n", A2mFrRuling(b).c_str());
+    fprintf(fd, "   <TblBRuling `%s'>\n", A2mFrRuling(b).c_str());
+    fprintf(fd, "   <TblRRuling `%s'>\n", A2mFrRuling(b).c_str());
+    fprintf(fd, "   <TblTRuling `%s'>\n", A2mFrRuling(b).c_str());
+    fprintf(fd, "   <TblColumnRuling `%s'>\n", A2mFrRuling(A2M_FRM_VLINES).c_str());
+    fprintf(fd, "   <TblXColumnRuling `%s'>\n", A2mFrRuling(A2M_FRM_VLINES).c_str());
+    fprintf(fd, "   <TblBodyRowRuling `%s'>\n", A2mFrRuling(A2M_FRM_HLINES).c_str());
+    fprintf(fd, "   <TblXRowRuling `%s'>\n", A2mFrRuling(A2M_FRM_HLINES).c_str());
+    fprintf(fd, "   <TblHFRowRuling `%s'>\n", A2mFrRuling(A2M_FRM_HLINES).c_str());
+    fprintf(fd, "   <TblSeparatorRuling `%s'>\n", A2mFrRuling(b).c_str());
     fprintf(fd, "  >\n");
     return(0);
 }
@@ -1048,7 +1048,7 @@ int A2mFrColorCatalog(void)
 }
 
 /*NH*/
-char *A2mFrAlignment(int just)
+std::string A2mFrAlignment(int just)
 {
     switch(just) {
         case 1 :
@@ -1065,7 +1065,7 @@ char *A2mFrAlignment(int just)
 }
 
 /*NH*/
-char *A2mFrNoYes(int ny)
+std::string A2mFrNoYes(int ny)
 {
     switch(ny) {
         case 1 :
@@ -1076,7 +1076,7 @@ char *A2mFrNoYes(int ny)
 }
 
 /*NH*/
-char *A2mFrPlacement(int newpage)
+std::string A2mFrPlacement(int newpage)
 {
     switch(newpage) {
         case 1 :
@@ -1087,7 +1087,7 @@ char *A2mFrPlacement(int newpage)
 }
 
 /*NH*/
-char *A2mFrFontFamily(int family)
+std::string A2mFrFontFamily(int family)
 {
     switch(family) {
         case 'B' :
@@ -1127,13 +1127,13 @@ int A2mFrCatalog1Par(FILE * fd, const A2MPPR& pp)
 
     fprintf(fd, " <Pgf\n");
     fprintf(fd, "  <PgfTag `%s'>\n", pp.pp_tag.c_str());
-    fprintf(fd, "  <PgfAlignment %s>\n", A2mFrAlignment(pp.pp_just));
-    fprintf(fd, "  <PgfPlacement %s>\n", A2mFrPlacement(pp.pp_newpage));
+    fprintf(fd, "  <PgfAlignment %s>\n", A2mFrAlignment(pp.pp_just).c_str());
+    fprintf(fd, "  <PgfPlacement %s>\n", A2mFrPlacement(pp.pp_newpage).c_str());
     fprintf(fd, "  <PgfSpBefore  %d pt>\n", pp.pp_spaceb);
     fprintf(fd, "  <PgfSpAfter  %d pt>\n", pp.pp_spacea);
-    fprintf(fd, "  <PgfWithNext %s>\n", A2mFrNoYes(pp.pp_keepwn));
+    fprintf(fd, "  <PgfWithNext %s>\n", A2mFrNoYes(pp.pp_keepwn).c_str());
     fprintf(fd, "  <PgfFont\n");
-    fprintf(fd, "   <FFamily `%s'>\n", A2mFrFontFamily(pp.pp_fnt.af_family));
+    fprintf(fd, "   <FFamily `%s'>\n", A2mFrFontFamily(pp.pp_fnt.af_family).c_str());
     if(pp.pp_fnt.af_bold)      fprintf(fd, "   <FWeight `Bold'>\n");
     else                        fprintf(fd, "   <FWeight `Regular'>\n");
     if(pp.pp_fnt.af_italic)    fprintf(fd, "   <FAngle `Oblique'>\n");
