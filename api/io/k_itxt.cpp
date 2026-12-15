@@ -140,7 +140,7 @@ int ImportCommentsTXT::read_comment(char* name, char** cmt)
     SCR_sqz((unsigned char*) col5);
     SCR_sqz((unsigned char*) col6);
     len = (int)(strlen(text) + strlen(col5) + strlen(col6) + 10);
-    *cmt = SW_nalloc(len);
+    *cmt = new char[len]();
 
     sprintf(*cmt, "%s (%s, %s)", text, col5, col6);
     return 0;

@@ -117,10 +117,10 @@ char* ExportObjsDIF::get_variable_value(const KDBVariablesPtr dbv_ptr, const std
     int olg = 0;
     if(*vec != NULL)
         olg = (int) strlen(*vec);
-    *vec = (char*) SW_nrealloc(*vec, olg, olg + lg);
+    *vec = resize_char_array(*vec, olg, olg + lg);
 
     strcat(*vec, buf);
-    SW_nfree(buf);
+    delete[] buf;
     return *vec;
 }
 

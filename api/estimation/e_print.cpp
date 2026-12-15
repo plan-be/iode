@@ -286,7 +286,7 @@ int Estimation::E_graph(const std::vector<std::string>& titles, const std::share
     int ng = (int) mlhs.rows();
     int nt = (int) mlhs.cols();
 
-    double* y = (double*) SW_nalloc(sizeof(double) * nt);
+    std::vector<double> y(nt);
 
     for(int i = 0; i < ng && res == 0; i ++) 
     {
@@ -303,14 +303,14 @@ int Estimation::E_graph(const std::vector<std::string>& titles, const std::share
         sprintf(buf, "%s : observed", lhs);
         T_GraphLegend(0, 'L', buf, NULL);
 
-        T_GraphTimeData(smpl, y);
+        T_GraphTimeData(smpl, y.data());
 
         for(int t = 0; t < nt; t ++) 
             y[t] = mrhs(i, t);
         E_graph_calc_lhs(titles[i], lhs, rhs);
         sprintf(buf, "%s : fitted", lhs);
         T_GraphLegend(0, 'L', buf, NULL);
-        T_GraphTimeData(smpl, y);
+        T_GraphTimeData(smpl, y.data());
 
         T_GraphEnd();
 
@@ -333,7 +333,7 @@ int Estimation::E_graph(const std::vector<std::string>& titles, const std::share
         E_graph_calc_lhs(titles[i], lhs, rhs);
         sprintf(buf, "(%s) - (%s) : residuals", lhs, rhs);
         T_GraphLegend(0, 'L', buf, NULL);
-        T_GraphTimeData(smpl, y);
+        T_GraphTimeData(smpl, y.data());
 
         T_GraphEnd();
 
@@ -342,7 +342,6 @@ int Estimation::E_graph(const std::vector<std::string>& titles, const std::share
             W_EndDisplay(buf, -ng, -i, -1, -1);
     }
 
-    SW_nfree(y);
     return 0;
 }
 

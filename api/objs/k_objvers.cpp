@@ -21,7 +21,6 @@
  *     int get_version(char* label): returns the current object version (0-2) from an IODE file header. 
  */
 #include "api/iode_scr4.h"
-#include "scr4/swap/s_swap.h"        // SWHDL
 
 #include "api/objs/kdb.h"
 #include "api/objs/objs.h"
@@ -84,7 +83,7 @@ static char* Pack16To32(char* opack)
 
     add = (old_ptr[1] + 2 + old_ptr[1] % 2) * (sizeof(OSIZE) - sizeof(unsigned short));
     nlg = old_ptr[0] + add;
-    ptr = (OSIZE *)SW_nalloc(nlg);
+    ptr = (OSIZE *) new char[nlg]();     // freed with P_free()
     ptr[0] = nlg;
     ptr[1] = old_ptr[1];
     for(i = 2 ; i < old_ptr[1] + 2 ; i++)
@@ -139,7 +138,9 @@ static char* T_cell_repack(char* pack, TableCell* cell)
         lec_repack(&ipack, c_lec);
 
         pack = (char*) P_add(pack, ipack, P_len(ipack));
-        SW_nfree(npack);
+        P_free(npack);
+        P_free(opack);
+        P_free(ipack);
     }
     else
     {
@@ -224,7 +225,7 @@ char* KDB::convert_obj_version(const std::string& name, char* opack, const int v
     char* pack = sub_convert_obj_version(npack, name, vers);
     // free the intermediate pack if sub_convert_obj_version() created a new one
     if(pack != npack)
-        SW_nfree(npack);
+        P_free(npack);
     return pack;
 }
 

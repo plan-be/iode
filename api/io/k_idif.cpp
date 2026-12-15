@@ -52,7 +52,7 @@ int dif_skip_to(Tokenizer& tok, int skey)
  *  Reads the next cell which can contain a real or a string.
  *  
  *  @param [in, out]    Tokenizer& tok     open tokenizer
- *  @param [out]        char**  str     allocated string with the cell content (if string)
+ *  @param [out]        char**  str     string allocated with new char[] (free it with delete[]) with the cell content (if string)
  *  @param [out]        double* value   pointer to the read double (if teh cell contains a number)
  *  @return             int             0 if a value is read, -1 if EOF or EOD is reached
  */
@@ -75,7 +75,7 @@ int dif_read_cell(Tokenizer& tok, char** str, double* value)
                 *value = (double) tok.read_real();
             else {
                 tok.lex();
-                *str = (char*) SCR_stracpy((unsigned char*) tok.string_value().c_str());
+                *str = copy_char_array((char*) tok.string_value().c_str());
                 if(*str == NULL) return -1;
             }
             tok.lex();
@@ -88,7 +88,7 @@ int dif_read_cell(Tokenizer& tok, char** str, double* value)
             std::string cell = tok.read_str();
             // Tokenizer::read_str() returns "" if the token is not a string
             if(tok.type() != TOKEN_STRING) return -1;
-            *str = (char*) SCR_stracpy((unsigned char*) cell.c_str());
+            *str = copy_char_array(cell.data());
             if(*str == NULL) return -1;
             break;
         }
@@ -131,14 +131,16 @@ int ImportObjsDIF::read_header(Tokenizer& tok, Sample* smpl)
     if(dif_skip_to(tok, DIF_BOT) < 0) return -1;
 
     dif_read_cell(tok, &str, NULL);
-    SW_nfree(str);
+    delete[] str;
+    str = NULL;
     for(i = 0; i < DIF_ny; i++) {
         dif_read_cell(tok, &str, NULL);
         /* no valid samples defined, take input sample */
         per = new Period(std::string(str));
         if(per == NULL) 
             goto done;
-        SW_nfree(str);
+        delete[] str;
+        str = NULL;
 
         if(i == 0) 
         {
@@ -208,7 +210,7 @@ int ImportObjsDIF::read_variable(Tokenizer& tok, char* name, int dim, double* ve
     if(rc < 0 || str == NULL) return -1;
 
     SCR_strlcpy((unsigned char*) name, (unsigned char*) str, 79); /* JMP 13-02-2013 */
-    SW_nfree(str);
+    delete[] str;
 
     for(i = 0; i < dim; i++) {
         rc = dif_read_cell(tok, NULL, &value);
@@ -227,7 +229,7 @@ int ImportObjsDIF::read_variable(Tokenizer& tok, char* name, int dim, double* ve
  */
 int ImportObjsDIF::close()
 {
-    SW_nfree(DIF_smpl);
+    delete DIF_smpl;        // allocated with new Sample()
     DIF_smpl = 0;
     return 0;
 }

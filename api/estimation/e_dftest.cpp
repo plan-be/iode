@@ -131,7 +131,8 @@ static int E_UnitRoot_1(const std::shared_ptr<Sample> smpl, char* buf)
  *  @param [in] int         drift   0 or 1 indicating whether the formula to be estimated must incorporate a constant term (1) or not (0) 
  *  @param [in] int         trend   0 or 1 depending on whether the formula to be estimated should incorporate a trend term (1) or not (0) 
  *  @param [in] int         order   the order of the polynomial to be estimated 
- *  @return     double   allocated vector of the estimated scalars, 3 values for each estimated coefficient: 
+ *  @return     double   vector of the estimated scalars allocated with new double[] (free it with delete[]), 
+ *                       3 values for each estimated coefficient: 
  *                              (value, stderr, t-test)
  *                          NULL on error (illegal lec, sample too short)
  */
@@ -153,13 +154,14 @@ double *E_UnitRoot(char* lec, int drift, int trend, int order)
     if(!var_sample) 
     {
         kwarning("No sample defined for the Variables workspace");
+        delete[] vec;
         return NULL;
     }
 
     int nb_periods = var_sample->nb_periods;
     Variable var(vec, vec + nb_periods);
     global_ws_var->set(varname, var);
-    SW_nfree(vec);
+    delete[] vec;
     
     // Checks that the sample is large enough for the estimation 
     E_GetSmpl(smpl, varname);
@@ -208,7 +210,7 @@ double *E_UnitRoot(char* lec, int drift, int trend, int order)
     rc = E_UnitRoot_1(smpl, buf);
 
     if(rc == 0)
-        res = (double *) SCR_malloc((drift + trend + order + 1)* 3 * sizeof(double));
+        res = new double[(drift + trend + order + 1) * 3]();
     else
         res = NULL;
 

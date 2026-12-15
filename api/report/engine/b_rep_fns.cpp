@@ -130,6 +130,7 @@
 #include "api/objs/variables.h"
 #include "api/simulation/simulation.h"
 #include "api/print/print.h"
+#include "api/utils/memory.h"
 
 #include "api/report/engine/engine.h"
 #include "api/report/undoc/undoc.h"
@@ -1752,32 +1753,16 @@ std::string RPF_IodeVersion(const std::vector<std::string>& args)
 /**
  *  Syntax: @memory()
  *  
+ *  Returns the memory allocated (ALLOC) and used (USED) by the IODE process, and the physical 
+ *  memory available on the machine (FREE), read from the OS (see get_memory_status()).
+ *  
  *  Examples 
  *  --------
- *      @memory()    =>  "NBA=1260, NBB=15, ALLOC=0.5 MB, FREE=2048.0 MB, USED=0.4 MB "
+ *      @memory()    =>  "ALLOC=25.3 MB, FREE=8123.4 MB, USED=40.2 MB"
  */
 std::string RPF_memory(const std::vector<std::string>& args)
 {
-    char     buf[256];
-    double   convfree, convused, convalloc;
-
-    SWSTAT  st;
-
-    SW_status(&st);
-
-    convalloc = ((double)st.st_convalloc)/(1024.0 * 1024.0),
-    convfree = ((double)st.st_convafree + (double)st.st_convfree)/(1024.0*1024.0);
-    convused = ((double)st.st_convalloc - (double)st.st_convafree)/(1024.0*1024.0);
-
-    snprintf(buf, sizeof(buf), "NBA=%ld, NBB=%ld, ALLOC=%.1lf MB, FREE=%.1lf MB, USED=%.1lf MB",
-            st.st_nballoc - st.st_nbfree,
-            st.st_nbblks,
-            //(st.st_convalloc)/(1024 * 1024),
-            //(st.st_convafree + st.st_convfree)/(1024L*1024L),
-            //(st.st_convalloc - st.st_convafree)/(1024L*1024L));  // JMP 29/09/2021 : misplaced )
-            convalloc, convfree, convused);
-
-    return std::string(buf);
+    return memory_status_to_string(get_memory_status());
 }
 
 /*--------------------------- CHRONO ------------------------------- */

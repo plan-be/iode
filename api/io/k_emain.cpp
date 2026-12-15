@@ -150,26 +150,18 @@ void write_value(char* tmp, double val)
  *  @param [in]  char*   pre     prefix
  *  @param [in]  char*   post    postfix
  *  @param [in]  char*   src     main content
- *  @param [out] char**  tg      allocated result
+ *  @param [out] char**  tg      result allocated with new char[] (free it with delete[])
  *  @return      char*           value of tg   
  */
 char *write_pre_post(char* pre, char* post, char* src, char** tg)
 {
-    char    *buf = NULL;
+    // src without its trailing chars <= ' ' (as SCR_strip())
+    std::string buf(src);
+    while(!buf.empty() && (unsigned char) buf.back() <= ' ')
+        buf.pop_back();
 
-    buf = (char*) SCR_stracpy((unsigned char*) src);
-    SCR_strip((unsigned char*) buf);
-    *tg = SW_nalloc((int)strlen(buf) +
-                    (pre == NULL ? 0 : (int)strlen(pre)) +
-                    (post == NULL ? 0 : (int)strlen(post)) + 1);
-    if(*tg != NULL)
-        sprintf(*tg, "%s%s%s",
-                (pre == NULL ? "" : pre),
-                buf,
-                (post == NULL ? "" : post));
-
-    SCR_free(buf);
-
+    std::string res = std::string(pre == NULL ? "" : pre) + buf + std::string(post == NULL ? "" : post);
+    *tg = copy_char_array(res.data());
     return(*tg);
 }
 
@@ -178,7 +170,7 @@ char *write_pre_post(char* pre, char* post, char* src, char** tg)
  *  Creates an allocated string formatted as {src}{EXP_SEP}.
  *  
  *  @param [in]  char*   src            main content
- *  @param [out] char**  tg             allocated result
+ *  @param [out] char**  tg             result allocated with new char[]
  *  @gobal [in]  char    EXP_SEP[11]    separator 
  *  @return      char*                  value of tg   
  */
@@ -235,11 +227,11 @@ int EXP_Ws(const std::unique_ptr<ExportToFile>& expdef, const KDBVariablesPtr db
 
         expdef->write_variable_and_comment(code, cmt, vec);
 
-        SW_nfree(code);
+        delete[] code;
         code = NULL;
-        SW_nfree(cmt);
+        delete[] cmt;
         cmt = NULL;
-        SW_nfree(vec);
+        delete[] vec;
         vec = NULL;
     }
 
@@ -279,7 +271,7 @@ int EXP_Rev_Ws(const std::unique_ptr<ExportToFile>& expdef, const KDBVariablesPt
             continue;
         expdef->write_object_name(oname, &code);
         expdef->write_variable_and_comment(code, 0, 0);
-        SW_nfree(code);
+        delete[] code;
         code = NULL;
     }
 
@@ -299,7 +291,7 @@ int EXP_Rev_Ws(const std::unique_ptr<ExportToFile>& expdef, const KDBVariablesPt
                 continue;
             expdef->get_variable_value(dbv_ptr, name, t, &code);
             expdef->write_variable_and_comment(code, 0, 0);
-            SW_nfree(code);
+            delete[] code;
             code = NULL;
         }
         expdef->write_variable_and_comment(0, 0, 0);

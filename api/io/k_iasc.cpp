@@ -132,7 +132,7 @@ int ImportCommentsASCII::read_comment(char* name, char** cmt)
     if(key == TOKEN_EOF) return -1;
 
     if(key == TOKEN_WORD || key == TOKEN_STRING)
-        *cmt = (char*) SCR_stracpy((unsigned char*) tok.string_value().c_str());
+        *cmt = copy_char_array((char*) tok.string_value().c_str());
     else goto err;
 
     return 0;

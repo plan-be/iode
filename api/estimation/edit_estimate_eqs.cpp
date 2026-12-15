@@ -92,7 +92,7 @@ KDBScalarsPtr dickey_fuller_test(const std::string& lec, bool drift, bool trend,
         pos += 3;
     }
 
-    SW_nfree(res);
+    delete[] res;
     return kdb_res;
 }
 

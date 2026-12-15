@@ -65,7 +65,7 @@ static int K_oxdr(unsigned char* ptr, unsigned char** xdr_ptr)
     if(xdr_ptr == NULL) return -1;
 
     len = P_len(ptr);
-    *xdr_ptr = (unsigned char*) SW_nalloc(len);
+    *xdr_ptr = (unsigned char*) new char[len]();     // freed with P_free()
     memcpy(*xdr_ptr, ptr, len);
     return 0;
 }
@@ -235,7 +235,7 @@ static void K_xdrTable(unsigned char* pack, int mode)
     /* div:1  TableCell machine independent */
     len = P_get_len(pack, 1);
     pcell = (TableCell *) P_get_ptr(pack, 1);
-    cell = SW_nalloc(len);
+    cell = (TableCell*) new char[len]();
     memcpy((char *) cell, (char *) pcell, len);
 
     /* div:2..nc + 2 */
@@ -245,12 +245,12 @@ static void K_xdrTable(unsigned char* pack, int mode)
             K_xdrCELL(P_get_ptr(pack, p), cell[j].type, mode);
             p++;
         }
-    SW_nfree(cell);
+    delete[] (char*) cell;
 
     /* lines */
     len = P_get_len(pack, p);
     pline = (TableLine *) P_get_ptr(pack, p);
-    line = SW_nalloc(len);
+    line = (TableLine*) new char[len]();
     memcpy((char *) line, (char *) pline, len);
     p++;
 
@@ -261,7 +261,7 @@ static void K_xdrTable(unsigned char* pack, int mode)
             case TABLE_LINE_CELL :
                 len = P_get_len(pack, p);
                 pcell = P_get_ptr(pack, p);
-                cell = SW_nalloc(len);
+                cell = (TableCell*) new char[len]();
                 memcpy(cell, pcell, len);
                 p++;
 
@@ -271,13 +271,13 @@ static void K_xdrTable(unsigned char* pack, int mode)
                         K_xdrCELL(P_get_ptr(pack, p), cell[j].type, mode);
                         p++;
                     }
-                SW_nfree(cell);
+                delete[] (char*) cell;
                 break;
 
             case TABLE_LINE_TITLE :
                 len = P_get_len(pack, p);
                 pcell = P_get_ptr(pack, p);
-                cell =  SW_nalloc(len);
+                cell = (TableCell*) new char[len]();
                 memcpy(cell, pcell, len);
                 p++;
 
@@ -286,11 +286,11 @@ static void K_xdrTable(unsigned char* pack, int mode)
                     K_xdrCELL(P_get_ptr(pack, p), cell->type, mode);
                     p++;
                 }
-                SW_nfree(cell);
+                delete[] (char*) cell;
                 break;
         }
     }
-    SW_nfree(line);
+    delete[] (char*) line;
 }
 
 /**
@@ -300,7 +300,7 @@ static void K_xdrTable(unsigned char* pack, int mode)
  *  This is the case when we read a file (always little-endian). The transformation is done in-place, without allocation.
  *  
  *  If xdr_ptr is not null, the input is big-endian and the output is little-endian (used when saving the data into a file). 
- *  A new pack is allocated and must be freed after writing to the file.
+ *  A new pack is allocated (new char[]) and must be freed with P_free() after writing to the file.
  *  
  *  @param [in]     ptr         unsigned char*      pointer to a pack object
  *  @param [out]    xdr_ptr     unsigned char**     if not null, pointer to the resulting allocated copy of the packed object
@@ -321,7 +321,7 @@ static int K_oxdr(unsigned char* ptr, unsigned char** xdr_ptr)
     else {
         /* intel write */
         len = P_len(ptr);
-        *xdr_ptr = SW_nalloc(len);
+        *xdr_ptr = (unsigned char*) new char[len]();
         memcpy(*xdr_ptr, ptr, len);
         K_xdrPACK(*xdr_ptr, len);
     }
@@ -366,7 +366,7 @@ static int K_exdr(unsigned char* ptr, unsigned char** xdr_ptr)
     else {
         /* intel write */
         len = P_len(ptr);
-        *xdr_ptr = SW_nalloc(len);
+        *xdr_ptr = (unsigned char*) new char[len]();
         memcpy(*xdr_ptr, ptr, len);
 
         K_xdrCLEC(P_get_ptr(*xdr_ptr, 1), 1);
@@ -396,7 +396,7 @@ static int K_ixdr(unsigned char* ptr, unsigned char** xdr_ptr)
     else {
         /* intel write */
         len = P_len(ptr);
-        *xdr_ptr = SW_nalloc(len);
+        *xdr_ptr = (unsigned char*) new char[len]();
         memcpy(*xdr_ptr, ptr, len);
         len = P_get_len(ptr, 1);
         K_xdrCLEC(P_get_ptr(*xdr_ptr, 1), len);
@@ -434,7 +434,7 @@ static int K_sxdr(unsigned char* ptr, unsigned char** xdr_ptr)
     else {
         /* intel write */
         len = P_len(ptr);
-        *xdr_ptr = SW_nalloc(len);
+        *xdr_ptr = (unsigned char*) new char[len]();
         memcpy(*xdr_ptr, ptr, len);
         len = P_get_len(ptr, 0);
         XDR_rev(P_get_ptr(*xdr_ptr, 0), 3, sizeof(double));
@@ -461,7 +461,7 @@ static int K_txdr(unsigned char* ptr, unsigned char** xdr_ptr)
     else {
         /* intel write */
         len = P_len(ptr);
-        *xdr_ptr = SW_nalloc(len);
+        *xdr_ptr = (unsigned char*) new char[len]();
         memcpy(*xdr_ptr, ptr, len);
 
         K_xdrTable(*xdr_ptr, 1);
@@ -491,7 +491,7 @@ static int K_vxdr(unsigned char* ptr, unsigned char** xdr_ptr)
     else {
         /* intel write */
         len = P_len(ptr);
-        *xdr_ptr = SW_nalloc(len);
+        *xdr_ptr = (unsigned char*) new char[len]();
         memcpy(*xdr_ptr, ptr, len);
         len = P_get_len(ptr, 0);
         XDR_rev(P_get_ptr(*xdr_ptr, 0), len/sizeof(double), sizeof(double));

@@ -125,7 +125,7 @@ char* ExportObjsCSV::extract_comment(const KDBCommentsPtr dbc_ptr, char* name, c
  *  @param [in]      KDB*   dbv     input KDB
  *  @param [in]      int    nb      position in dbv of the var
  *  @param [in]      int    t       position in VAR of the value
- *  @param [in, out] char** vec     (re-)allocated vector of the VAR values in CSV format
+ *  @param [in, out] char** vec     (re-)allocated vector of the VAR values in CSV format (new char[])
  *  @return          char*          *vec
  */
 char* ExportObjsCSV::get_variable_value(const KDBVariablesPtr dbv_ptr, const std::string& name, int t, char** vec)
@@ -140,10 +140,10 @@ char* ExportObjsCSV::get_variable_value(const KDBVariablesPtr dbv_ptr, const std
     int olg = 0;
     if(*vec != NULL) 
         olg = (int) strlen(*vec);
-    *vec = (char*) SW_nrealloc(*vec, olg, olg + lg);
+    *vec = resize_char_array(*vec, olg, olg + lg);
 
     strcat(*vec, buf);
-    SW_nfree(buf);
+    delete[] buf;
     return *vec;
 }
 

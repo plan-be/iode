@@ -240,6 +240,7 @@ char* TableCell::to_binary(char *pack, int& p, int i, int j)
         idt.to_binary(&pack_idt);
         len = P_len(pack_idt);
         pack = (char*) P_add(pack, pack_idt, len);
+        P_free(pack_idt);
         p++;
 
         debug_packing("cell", "LEC  ", p, i, j, lec, len);
