@@ -466,7 +466,7 @@ a2m reader (`api/legacy/a2m/`, formerly `scr4/a2m/`). The folder is marked by th
 rule 8). (`CppDatabase` in `pyiode/` is a Cython alias of the C++ class `KDB`, not this type.)
 
 To read text with `#include` / `#define` handling in `api/`, use `Tokenizer`
-([api/utils/tokenizer.h](../../../api/utils/tokenizer.h)), see [`scr4/yy/`](#scr4yy-moved-to-archivesscr4_yy-yy-lexer)
+([api/utils/tokenizer.h](../../../api/utils/tokenizer.h)), see [`scr4/yy/`](#scr4yy-moved-to-archivesscr4yy-yy-lexer)
 below.
 
 ## `scr4/ini/`: `.ini` files
@@ -612,7 +612,7 @@ fixed in 1.1.4): reading an untrusted compressed IODE file goes through this old
 ask the user first. A newer zlib reads the same streams, but may write **different compressed
 bytes** (same uncompressed data): tests must not compare compressed files byte by byte.
 
-## `scr4/dde/` (moved to `archives/scr4_dde/`): DDE client (Excel, DataStream)
+## `scr4/dde/` (moved to `archives/scr4/dde/`): DDE client (Excel, DataStream)
 
 The scr4 DDE client and server are no longer part of the build (their prototypes were removed
 from `scr4/wsys/s_prowin.h`). The table below is kept to read old code.
@@ -678,7 +678,7 @@ rewrite (e.g. a C++ A2M reader with one writer class per format), and ask before
 | `WscrSetDefaultPrinter(name)` | `SetDefaultPrinterA(name)` (`<winspool.h>`) | On Windows NT it returns the `BOOL` of `SetDefaultPrinter()`: **1 on success, 0 on failure** (the scr4 comment says 0 / -1). The callers ignore it. It changes the default printer of the **user** (all applications), and `W_close()` restores the previous one. |
 | `WscrEMFWMFCreateGnl(wmf, hWnd, file, 0, 1, x, y, w, h, title)` | none (dead code) | Displays an EMF / WMF file in a window. Its call in `W_EndDisplay()` is inside `#if !defined(UNIX) && !defined(NOEMF)`, and `NOEMF` is always defined: **it is never compiled**. It can be removed with the `A2M_DESTGDIEMF` / `A2M_DESTGDIWMF` branch. |
 
-## `scr4/yy/` (moved to `archives/scr4_yy/`): YY lexer
+## `scr4/yy/` (moved to `archives/scr4/yy/`): YY lexer
 
 The scr4 YY lexer is no longer part of the build: every caller of `api/` uses `Tokenizer` and
 `scr4/scr4.h` no longer includes `s_yy.h`. The table below is kept to read old code.
