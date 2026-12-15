@@ -176,15 +176,16 @@ Ces variables sont définies dans la section [GDI] du fichier .ini.
     A2mToHtml(), A2mPrintError()
 ==================================================================== */
 
-int A2mToGdiPrinter(HWND hWndOwner, int Dlg, U_ch* JobTitle, U_ch* a2mfile)
+// JobTitle: title of the print job (a2mfile if empty)
+int A2mToGdiPrinter(HWND hWndOwner, int Dlg, const std::string& JobTitle, const std::string& a2mfile)
 {
     std::unique_ptr<A2MFILE> af;
     std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
 
-    af = std::make_unique<A2MFILE>((char *)a2mfile, 0);
+    af = std::make_unique<A2MFILE>(a2mfile, 0);
     if(!af->is_open()) return(-1);
 
-    if(A2mGdiPrinterInit(hWndOwner, Dlg, A2mStr(JobTitle ? JobTitle : a2mfile))) {
+    if(A2mGdiPrinterInit(hWndOwner, Dlg, JobTitle.empty() ? a2mfile : JobTitle)) {
 	af.reset();
 	return(-2);
 	}

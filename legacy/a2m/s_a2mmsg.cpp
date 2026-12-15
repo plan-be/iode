@@ -18,12 +18,12 @@ Par défaut, la fonction de librairie vaut simplement:
 &SA A2mToMif(), A2mToRtf(), A2mToGdi(), A2mToHtml()
 =============================================================== */
 
-void A2mMessage(char *msg)
+void A2mMessage(const std::string& msg)
 {
     if(A2mMessage_super)
         (*A2mMessage_super)(msg);
     else
-        printf("\r%s", msg);
+        printf("\r%s", msg.c_str());
     
     // SCR_comment(msg);
 }
@@ -32,9 +32,9 @@ void A2mMessage(char *msg)
 /**
  *  Function replacing A2mMessage() to suppress a2m messages.
  *  
- *  @param [in] msg char*   message text 
+ *  @param [in] msg const std::string&   message text 
  */
-void A2mMessage_null(char*msg) 
+void A2mMessage_null(const std::string& msg) 
 {
 }
 

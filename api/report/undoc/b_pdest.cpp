@@ -916,7 +916,7 @@ int B_A2mToAll(const std::string& arg, int type)
             return(A2mToCsv((char*) ibuf, (char*) obuf));
             case A2M_DESTGDIPRT :
 #ifdef WIN32
-            return(A2mToGdiPrinter(0L, 1, (unsigned char*) "Iode", ibuf));
+            return(A2mToGdiPrinter(0L, 1, "Iode", (char*) ibuf));
 #else
             return -1; // Not supported on non-Windows platforms
 #endif

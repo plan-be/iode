@@ -17,11 +17,11 @@ int free_tbl(char** tbl)
  *  Function that supersedes the standard scr4 function A2mMessage() in the context 
  *  of a console program.
  *    
- *  @param [in] msg char*   message to display/print/ignore
+ *  @param [in] msg const std::string&   message to display/print/ignore
  */
-void A2mMessage_super_CLI(char* msg)
+void A2mMessage_super_CLI(const std::string& msg)
 {
-    std::cerr << std::string(msg, 79) << std::endl;
+    std::cerr << msg.substr(0, 79) << std::endl;
 }
 
 /**
