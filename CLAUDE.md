@@ -201,7 +201,7 @@ Notes:
 - **Report language**: `$cmd` runs a command directly and `#cmd` runs its interactive variant. `%macro%`, `{lec}` and `@function()` are expanded inside lines. The command table is in `api/report/engine/b_rep_syntax.cpp`.
 - **UI hooks**: `kerror`, `kwarning`, `kmsg`, `kconfirm` go through replaceable `*_super` function pointers (`api/k_super.h`), which the Python binding and the GUI override.
 - **Errors**: newer code throws `std::runtime_error`/`std::invalid_argument`, which Cython maps through `except +`. Messages are also collected by `error_manager` (`api/b_errors.h`). Eigen asserts are redefined in `pch.h` to throw.
-- **`scr4/`** is a legacy K&R-style C utility library: the `SW_*` swap allocator, `SCR_*` strings, gzip, ODBC/DDE (Windows-only). Change it only when strictly necessary.
+- **`scr4/`** is a legacy K&R-style C utility library: the `SW_*` swap allocator, `SCR_*` strings, gzip, Windows helpers. Its unused parts (DDE, ODBC, YY lexer) were moved to `archives/scr4/`. Change it only when strictly necessary.
 - **Naming**:
   - Function prefixes give the module: `K_` core/KDB, `L_` LEC, `B_` report commands, `RP_` report engine, `E_` estimation, `W_` write, `T_` tables, `IMP_`/`EXP_` import/export, `SW_`/`SCR_` scr4.
   - Files carry matching prefixes (`k_`, `l_`, `b_`, `e_`, `w_`); newer files use descriptive names.
