@@ -18,14 +18,6 @@
  *  
  */
 #include "api/b_a2mini.h"
-#include "api/legacy/a2m/s_proa2m.h"      // A2mGIF_HTML
-
-
-// Called by the HTML output of A2M (api/legacy/a2m/s_a2mhtm.c): GIF graphs are not generated
-int A2mGIF_HTML(A2MGRF *go, unsigned char* filename)
-{
-    return 0;
-}
 
 
 /**

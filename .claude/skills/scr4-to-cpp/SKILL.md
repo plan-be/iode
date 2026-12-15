@@ -43,8 +43,8 @@ migrated.
    *Case and character classes* table.
 8. **Folders marked `scr4_only`**: a file `scr4/<sub>/scr4_only` means that no function of
    that sub-folder is used outside `scr4/` any more (in `api/`, `tests/`, `pyiode/` or `gui/`),
-   except by the legacy A2M engine `api/legacy/a2m/` (formerly `scr4/a2m/`, see
-   [its section](#apilegacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv)), which
+   except by the legacy A2M engine `legacy/a2m/` (formerly `scr4/a2m/`, see
+   [its section](#legacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv)), which
    is legacy C code still built on scr4 and is not migrated.
    **Never add a call** to one of its functions outside `scr4/`: use the C++ replacement of its
    section below. Marked folders: `scr4/wsys/`, `scr4/lst/`, `scr4/isc/`, `scr4/cpp/`, `scr4/ini/`, `scr4/date/`, `scr4/base/`, `scr4/gzip/`, `scr4/swap/`. If a new call is really unavoidable, ask the
@@ -248,7 +248,7 @@ utils.h for `SW_nrealloc`.
 
 **No function defined in `scr4/swap/*.c` is used outside the `scr4/` folder** (in `api/`,
 `tests/`, `pyiode/` or `gui/`), nor the macros `SW_nalloc` / `SW_nrealloc`, the types `SWHDL` /
-`SWSTAT` and the `SW_*` globals (checked on 2026-12-15; `api/legacy/a2m/` uses none of them). The
+`SWSTAT` and the `SW_*` globals (checked on 2026-12-15; `legacy/a2m/` uses none of them). The
 folder is marked by the file `scr4/swap/scr4_only` (see the general rule 8). The replacements done
 are listed at the end of this section.
 
@@ -385,7 +385,7 @@ arrays and strings, `new[]` / `delete[]` only where a raw pointer crosses an API
 **No function defined in `scr4/base/*.c` is used outside the `scr4/` folder** (in `api/`,
 `tests/`, `pyiode/` or `gui/`): no directory function, no `SCR_stat*`, no socket client
 `WSock*` of `s_wsockc.c`, no macro or type of `s_dir.h` (`SCR_FTYPE_*`, `DIR_SEPAR`, `SCRSTAT`,
-`SCRDIR`...) and no global of `s_vars.c` (checked on 2026-12-14). `api/legacy/a2m/` uses none of
+`SCRDIR`...) and no global of `s_vars.c` (checked on 2026-12-14). `legacy/a2m/` uses none of
 them either. The folder is marked by the file `scr4/base/scr4_only` (see the general rule 8).
 
 Replacements done (2026-12-14):
@@ -452,7 +452,7 @@ The last calls, `SCR_current_time` and `SCR_long_to_ftime` (`api/report/engine/b
 `DT_week_number` (`api/gsample/c_cc.cpp`, 2 calls with `current_date_to_long()`), were replaced
 by the helpers below (checked on 2026-12-14 against scr4: 57459 inputs for `date_to_long`,
 220121 for `long_to_time`, every day from 1900 to 2099 for `week_number`, no difference).
-`api/legacy/a2m/` uses no function of `scr4/date/`.
+`legacy/a2m/` uses no function of `scr4/date/`.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
@@ -505,10 +505,10 @@ Windows only (`#if defined(SCRW32) || defined(DOSW32)`).
 `W_InitParms()` (`api/write/w_wrt.cpp`), was replaced by its `true` branch (see the table
 below). The printing functions `Wpr*`, `WscrGetMS`, `WscrGetPid`, `WscrTempFilename*`,
 `WscrTempPath`, `WscrSetFileTime*`, `WscrGetOSVersion` and `WscrGetOSVersionEx` are only used
-inside `scr4/` or by the legacy A2M engine `api/legacy/a2m/` (the GDI printer output calls the
-`Wpr*` functions, `api/legacy/a2m/s_wprtdf.c` calls `WscrGetOSVersion`), or not at all. The
+inside `scr4/` or by the legacy A2M engine `legacy/a2m/` (the GDI printer output calls the
+`Wpr*` functions, `legacy/a2m/s_wprtdf.c` calls `WscrGetOSVersion`), or not at all. The
 folder is marked by the file `scr4/wsys/scr4_only` (see the general rule 8). `scr4/wsys/s_prowin.h` also declares functions defined elsewhere
-(`WscrGet/SetDefaultPrinter` in `api/legacy/a2m/`, `SCR_sleep` in
+(`WscrGet/SetDefaultPrinter` in `legacy/a2m/`, `SCR_sleep` in
 `scr4/strs/`): see the sections of those folders.
 
 | scr4 | C++ replacement | Notes |
@@ -583,7 +583,7 @@ it while handling the `#include` and `#define` directives (special chars `CPP_DI
 
 **No function defined in `scr4/cpp/*.c` is used outside the `scr4/` folder** (in `api/`,
 `tests/`, `pyiode/` or `gui/`), nor the type `CPPFILE` and its globals, except by the legacy
-a2m reader (`api/legacy/a2m/`, formerly `scr4/a2m/`). The folder is marked by the file `scr4/cpp/scr4_only` (see the general
+a2m reader (`legacy/a2m/`, formerly `scr4/a2m/`). The folder is marked by the file `scr4/cpp/scr4_only` (see the general
 rule 8). (`CppDatabase` in `pyiode/` is a Cython alias of the C++ class `KDB`, not this type.)
 
 To read text with `#include` / `#define` handling in `api/`, use `Tokenizer`
@@ -594,7 +594,7 @@ below.
 
 **No function defined in `scr4/ini/*.c` is used outside the `scr4/` folder** (in `api/`,
 `tests/`, `pyiode/` or `gui/`), nor the type `INIFILE`, except by the legacy a2m writers
-(`api/legacy/a2m/`, formerly `scr4/a2m/`: `IniReadTxtParm`, `IniReadNumParm` in their
+(`legacy/a2m/`, formerly `scr4/a2m/`: `IniReadTxtParm`, `IniReadNumParm` in their
 `A2m*ReadIni()` functions). The folder is marked by the file `scr4/ini/scr4_only` (see the
 general rule 8). `s_ini.h` is included by `scr4/scr4.h`.
 
@@ -617,7 +617,7 @@ compiled), with:
 - their tests, in `archives/iode_ini/test_iode_ini.cpp` (`IodeIniTest.readParm`,
   `IodeIniTest.writeParm`).
 
-The stub `A2mGIF_HTML()` (called by `api/legacy/a2m/s_a2mhtm.c`) moved to `api/b_a2mini.cpp`.
+The stub `A2mGIF_HTML()` moved to `api/b_a2mini.cpp`, then to `legacy/a2m/s_a2mhtm.c` (its only caller), so that the target `legacy_a2m` does not depend on `iode_c_api`.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
@@ -669,8 +669,8 @@ functions `GzipCreate`, `GzipOpen`, `GzipRead`, `GzipWrite`...). The last calls,
 and read (`KDB::load_binary()`) the compressed IODE binary files (`KDB::save(filename,
 compress=true)`, `K_LZH = 2`), were replaced by `compress_buffer()` and `uncompress_buffer()`
 (2026-12-15, see below). No other function, macro or type of `scr4/gzip` is used in `api/`,
-`tests/`, `pyiode/` or `gui/`; `api/legacy/a2m/` uses none of them. The zlib functions needed
-by these helpers are compiled from a copy of zlib in `api/legacy/zlib` (see below), so **no
+`tests/`, `pyiode/` or `gui/`; `legacy/a2m/` uses none of them. The zlib functions needed
+by these helpers are compiled from a copy of zlib in `legacy/zlib` (see below), so **no
 function defined in `scr4/gzip/*.c` is used outside `scr4/` any more**: the folder is marked by
 the file `scr4/gzip/scr4_only` (see the general rule 8). (`compress` in
 `api/` and `pyiode/` is the parameter of `KDB::save()`, not the zlib function.)
@@ -687,15 +687,15 @@ compared with `GzipEncodeStr` / `GzipDecodeStr` on 2026-12-15 on 404 buffers (em
 text, binary data with `'\0'`, random bytes, up to ~200 KB): same compressed bytes, same
 uncompressed data.
 
-These 2 functions are compiled from **`api/legacy/zlib/`**, a copy of the files of `scr4/gzip`
+These 2 functions are compiled from **`legacy/zlib/`**, a copy of the files of `scr4/gzip`
 they need (zlib 1.1.2: `s_gzlib.h`, `s_gzconf.h`, `s_gzutil.*`, `s_gzcmpr.c`, `s_gzucmp.c`,
 `s_gzadlr.c`, the deflate files `s_gzdefl.*`, `s_gztree.*` and the inflate files `s_gzin*`), built
-in the target `iode_c_api` like `api/legacy/a2m/` (no precompiled header, same compile options as
-`scr4/`, see `api/legacy/zlib/CMakeLists.txt`). The file names are the scr4 ones; the only change
+as the static library `legacy_zlib` (folder `legacy/zlib/` at the root of the repository), linked
+to `iode_c_api` (same compile options as `scr4/`, see `legacy/zlib/CMakeLists.txt`). The file names are the scr4 ones; the only change
 is that `s_gzconf.h` no longer includes `scr4.h` / `scr4w.h` (zlib uses nothing of scr4). Not
 copied: `s_gzip.c` (the scr4 wrappers `Gzip*`), `s_gzio.c` (the `gz*` file functions) and
 `s_gzcrc.c` (`crc32()`, only used by `s_gzio.c`). Since nothing of `api/` uses `scr4/gzip` any
-more, the linker takes these symbols from `iode_c_api` and never pulls the objects of
+more, the linker takes these symbols from `legacy_zlib` and never pulls the objects of
 `scr4/gzip` from `iode_scr4`: no duplicate symbols (checked by building `test_debug_c_api` with
 `scr4/gzip` removed from `scr4/CMakeLists.txt`: it links and the compression tests pass).
 
@@ -729,7 +729,7 @@ Saving and reloading whole compressed files is tested by `LegacyAPITest.Tests_B_
 
 zlib 1.1.2 has known security issues in its decompressor (e.g. the double free CVE-2002-0059,
 fixed in 1.1.4): reading an untrusted compressed IODE file goes through this old code (now in
-`api/legacy/zlib`). Replacing it with a current zlib (system library, vcpkg/conda, or CMake `FetchContent`) is a build change:
+`legacy/zlib`). Replacing it with a current zlib (system library, vcpkg/conda, or CMake `FetchContent`) is a build change:
 ask the user first. A newer zlib reads the same streams, but may write **different compressed
 bytes** (same uncompressed data): tests must not compare compressed files byte by byte.
 
@@ -758,13 +758,15 @@ maintained. Users are directed to the Python package (xlwings or pandas) to exch
 All these functions remove the trailing spaces of their `char*` arguments **in place**
 (`SCR_strip()` on `service`, `topic`, `item`, `text`, `cmd`): pass modifiable buffers.
 
-## `api/legacy/a2m/` (formerly `scr4/a2m/`): A2M documents (printing, RTF, HTML, MIF, CSV)
+## `legacy/a2m/` (formerly `scr4/a2m/`): A2M documents (printing, RTF, HTML, MIF, CSV)
 
 The A2M script language was created and developed by Jean-Marc Paul. Its C engine was moved
-from `scr4/a2m/` to `api/legacy/a2m/`: its `.c` files are compiled in the target `iode_c_api`
-(no precompiled header, same compile options as `scr4/`, see `api/legacy/a2m/CMakeLists.txt`),
-and its headers are included as `api/legacy/a2m/s_a2m.h` and `api/legacy/a2m/s_proa2m.h`. No
-file of `scr4/` uses it. It is still legacy C built on scr4 (`SCR_*`, `SW_*`, and the
+from `scr4/a2m/` to `api/legacy/a2m/`, then to `legacy/a2m/` (at the root of the repository):
+its `.c` files are compiled as the static library `legacy_a2m`, linked to `iode_c_api` (same
+compile options as `scr4/`, see `legacy/a2m/CMakeLists.txt`); `legacy_a2m` links `iode_scr4` and
+must not use any function or global of `iode_c_api` (no circular dependency between static
+libraries). Its headers are included as `legacy/a2m/s_a2m.h` and `legacy/a2m/s_proa2m.h`. No
+file of `scr4/` uses it. It is still legacy C built on scr4 (`SCR_*` and the
 `scr4_only` folders `scr4/cpp/`, `scr4/ini/`, `scr4/wsys/`, see the general rule 8): do not
 migrate it unless the user asks.
 
@@ -882,9 +884,9 @@ them, and then read their source first:
 - `scr4/date/`: none left. The functions that were used in `api/` (`SCR_current_date`,
   `SCR_long_to_fdate`, `SCR_current_time`, `SCR_long_to_ftime`, `SCR_fdate_to_long`,
   `DT_week_number`) were replaced by helpers of utils.h, see [`scr4/date/`](#scr4date-dates) above.
-- `api/legacy/a2m/` (formerly `scr4/a2m/`): the A2M printing and conversion functions
+- `legacy/a2m/` (formerly `scr4/a2m/`): the A2M printing and conversion functions
   `A2mMem*`, `A2mTo*`, and `WscrGetDefaultPrinter` / `WscrSetDefaultPrinter` (Windows GDI and
-  spooler, see [`api/legacy/a2m/`](#apilegacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv) above).
+  spooler, see [`legacy/a2m/`](#legacya2m-formerly-scr4a2m-a2m-documents-printing-rtf-html-mif-csv) above).
 - `SCR_HttpGetFile` is only declared in `scr4/scr4.h` (not defined in scr4).
 
 ## Workflow

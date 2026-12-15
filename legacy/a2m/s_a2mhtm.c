@@ -1307,6 +1307,13 @@ int A2mHtmlPrintTbl(A2MTBL * at)
 }
 
 /*NH*/
+/* IODE: GIF graphs are not generated (stub, formerly in api/b_a2mini.cpp) */
+int A2mGIF_HTML(A2MGRF *go, U_ch* filename)
+{
+    return(0);
+}
+
+/*NH*/
 int A2mHtmlPrintGrf(A2MGRF * ag)
 {
     int         w, h;

@@ -8,7 +8,7 @@
 #ifndef _ZCONF_H
 #define _ZCONF_H
 
-/* IODE: the copy in api/legacy/zlib does not include the scr4 headers (scr4.h, scr4w.h): */
+/* IODE: the copy in legacy/zlib does not include the scr4 headers (scr4.h, scr4w.h): */
 /*       zlib uses no scr4 function or macro.                                             */
 
 /*

@@ -285,6 +285,7 @@ message(STATUS "CREATE TARGETS:\n")
 
 # ---- libraries ----
 add_subdirectory ("scr4")
+add_subdirectory ("legacy")
 add_subdirectory ("api")
 
 # ---- archives ----
