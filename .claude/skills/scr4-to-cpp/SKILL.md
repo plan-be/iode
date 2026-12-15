@@ -762,11 +762,12 @@ All these functions remove the trailing spaces of their `char*` arguments **in p
 
 The A2M script language was created and developed by Jean-Marc Paul. Its C engine was moved
 from `scr4/a2m/` to `api/legacy/a2m/`, then to `legacy/a2m/` (at the root of the repository):
-its `.c` files are compiled as the static library `legacy_a2m`, linked to `iode_c_api` (same
-compile options as `scr4/`, see `legacy/a2m/CMakeLists.txt`); `legacy_a2m` links `iode_scr4` and
+its sources (`.cpp`: legacy C code compiled as C++) are compiled as the static library
+`legacy_a2m`, linked to `iode_c_api` (see `legacy/a2m/CMakeLists.txt`); `legacy_a2m` links `iode_scr4` and
 must not use any function or global of `iode_c_api` (no circular dependency between static
-libraries). Its headers are included as `legacy/a2m/s_a2m.h` and `legacy/a2m/s_proa2m.h`. No
-file of `scr4/` uses it. It is still legacy C built on scr4 (`SCR_*` and the
+libraries). Its single header is included as `legacy/a2m/s_a2m.h`. No
+file of `scr4/` uses it. Its structs (`A2MFILE`, `A2MOBJ`, `A2MPAR`, `A2MTBL`, `A2MGRF`...) have
+methods and constructors/destructors, but it is still legacy C-style code built on scr4 (`SCR_*` and the
 `scr4_only` folders `scr4/cpp/`, `scr4/ini/`, `scr4/wsys/`, see the general rule 8): do not
 migrate it unless the user asks.
 
