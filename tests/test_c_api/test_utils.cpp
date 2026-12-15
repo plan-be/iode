@@ -615,3 +615,65 @@ TEST_F(UtilsTest, compressBuffer)
 	bad[sizeof(long)] = 0;
 	EXPECT_THROW(uncompress_buffer(bad.data(), bad.size()), std::runtime_error);
 }
+
+
+TEST_F(UtilsTest, resizeCharArray)
+{
+	// expected values given by the scr4 function SW_nrealloc()
+	char* ptr;
+	char* res;
+
+	// grow: old bytes kept, new bytes set to 0
+	ptr = copy_string_to_char("abc");                  // 4 bytes
+	res = resize_char_array(ptr, 3, 8);
+	ASSERT_NE(res, nullptr);
+	EXPECT_EQ(std::string(res, 8), std::string("abc\0\0\0\0\0", 8));
+	strcat(res, "defg");
+	EXPECT_EQ(std::string(res), "abcdefg");
+
+	// shrink: only the first new_size bytes are kept
+	ptr = resize_char_array(res, 8, 2);
+	ASSERT_NE(ptr, nullptr);
+	EXPECT_EQ(std::string(ptr, 2), "ab");
+
+	// same size: ptr returned unchanged
+	res = resize_char_array(ptr, 2, 2);
+	EXPECT_EQ(res, ptr);
+	EXPECT_EQ(std::string(res, 2), "ab");
+
+	// new size 0: ptr freed, nullptr returned (SW_nrealloc() exits the program here)
+	res = resize_char_array(res, 2, 0);
+	EXPECT_EQ(res, nullptr);
+
+	// nullptr: new buffer set to 0
+	res = resize_char_array(nullptr, 0, 5);
+	ASSERT_NE(res, nullptr);
+	EXPECT_EQ(std::string(res, 5), std::string(5, '\0'));
+	delete[] res;
+	res = resize_char_array(nullptr, 10, 3);
+	ASSERT_NE(res, nullptr);
+	EXPECT_EQ(std::string(res, 3), std::string(3, '\0'));
+	delete[] res;
+	EXPECT_EQ(resize_char_array(nullptr, 0, 0), nullptr);
+
+	// old size 0: new buffer set to 0, ptr freed (SW_nrealloc() lost it)
+	ptr = copy_string_to_char("xyz");
+	res = resize_char_array(ptr, 0, 4);
+	ASSERT_NE(res, nullptr);
+	EXPECT_EQ(std::string(res, 4), std::string(4, '\0'));
+	delete[] res;
+
+	// binary data and large buffers
+	size_t old_size = 70000;
+	ptr = new char[old_size];
+	for(size_t i = 0; i < old_size; i++)
+		ptr[i] = (char) (1 + (i * 31) % 250);
+	std::string expected(ptr, old_size);
+	res = resize_char_array(ptr, old_size, 2 * old_size);
+	ASSERT_NE(res, nullptr);
+	EXPECT_EQ(std::string(res, old_size), expected);
+	EXPECT_EQ(std::string(res + old_size, old_size), std::string(old_size, '\0'));
+	ptr = resize_char_array(res, 2 * old_size, 1025);
+	EXPECT_EQ(std::string(ptr, 1025), expected.substr(0, 1025));
+	delete[] ptr;
+}
