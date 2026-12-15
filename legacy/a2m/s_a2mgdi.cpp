@@ -636,8 +636,8 @@ int A2mGdiPrepTbl1(A2MTBL* at)
     int     i, j;
 
     if(at == 0) return(0);
-    A2mGdiPrepPar1(at->at_title);
-    A2mGdiPrepPar1(at->at_footnote);
+    A2mGdiPrepPar1(at->at_title.get());
+    A2mGdiPrepPar1(at->at_footnote.get());
 
     if(at->at_tspacea > -10000)
 	at->at_spacea = (at->at_tspacea * WprLOGY) / 72;
@@ -654,7 +654,7 @@ int A2mGdiPrepTbl1(A2MTBL* at)
 	for(j = 0 ; j < at->at_nc ; j++) {
 	    tc = &at->at_tls[i].atl_tcs[j];
 	    if(tc->atc_par) {
-		A2mGdiPrepPar1(tc->atc_par);
+		A2mGdiPrepPar1(tc->atc_par.get());
 		tc->atc_par->ap_spacea = 0;
 		tc->atc_par->ap_spaceb = 0;
 		tc->atc_w = tc->atc_par->ap_w;
@@ -674,8 +674,8 @@ int A2mGdiPrepTblWs(A2MTBL* at, int w)
     int     totw = 0, marg = WprLOGX / 20;
 
     if(at == 0) return(0);
-    A2mGdiPrepPar2(at->at_title, w);
-    A2mGdiPrepPar2(at->at_footnote, w);
+    A2mGdiPrepPar2(at->at_title.get(), w);
+    A2mGdiPrepPar2(at->at_footnote.get(), w);
 
     /* Calcul des largeurs en pix de chaque colonne */
     at->at_ws.assign(at->at_nc, 0);
@@ -688,7 +688,7 @@ int A2mGdiPrepTblWs(A2MTBL* at, int w)
 	    if(at->at_tls[i].atl_type) continue;
 	    for(j = 0 ; j < at->at_nc ; j++) {
 		tc = &at->at_tls[i].atl_tcs[j];
-		ap = tc->atc_par;
+		ap = tc->atc_par.get();
 		if(ap && tc->atc_ncells == 1) {
 		    at->at_ws[j] = _max_(at->at_ws[j], (ap->ap_wmax + ap->ap_lmarg + 2 * marg));
 		    totw += ap->ap_wmax + 2 * marg;
@@ -708,7 +708,7 @@ int A2mGdiPrepTblWs(A2MTBL* at, int w)
 	if(at->at_tls[i].atl_type) continue;
 	for(j = 0 ; j < at->at_nc ; j++) {
 	    tc = &at->at_tls[i].atl_tcs[j];
-	    ap = tc->atc_par;
+	    ap = tc->atc_par.get();
 	    if(ap && tc->atc_ncells == 1) {
 		if(A2M_GDI_TWIDTH_FIXED == 0)
 		    at->at_ws[j] = _max_(at->at_ws[j], (ap->ap_wmin + ap->ap_lmarg + 2 * marg));
@@ -733,7 +733,7 @@ int A2mGdiPrepTbl2(A2MTBL *at)
 	    tc = &at->at_tls[i].atl_tcs[j];
 	    for(k = w = 0 ; k < tc->atc_ncells ; k++)
 		w += at->at_ws[j + k];
-	    A2mGdiPrepPar2(tc->atc_par, w);
+	    A2mGdiPrepPar2(tc->atc_par.get(), w);
 	    }
 	}
     return(0);
@@ -757,7 +757,7 @@ int A2mGdiCalcTblH(A2MTBL* at)
 	else {
 	    lh = 0;
 	    for(j = 0 ; j < at->at_nc ; j++) {
-		ap = at->at_tls[i].atl_tcs[j].atc_par;
+		ap = at->at_tls[i].atl_tcs[j].atc_par.get();
 		if(ap) lh = _max_(lh, ap->ap_h);
 		}
 	    }
@@ -779,7 +779,7 @@ int A2mGdiCalcTblH(A2MTBL* at)
 /*NH*/
 int A2mGdiTblTitleH(A2MTBL& at)
 {
-    A2MPAR  *ap = at.at_title;
+    A2MPAR  *ap = at.at_title.get();
 
     if(ap == 0) return(0);
     return(ap->ap_h + ap->ap_spaceb + ap->ap_spacea);
@@ -788,7 +788,7 @@ int A2mGdiTblTitleH(A2MTBL& at)
 /*NH*/
 int A2mGdiTblFootnoteH(A2MTBL& at)
 {
-    A2MPAR  *ap = at.at_footnote;
+    A2MPAR  *ap = at.at_footnote.get();
 
     if(ap == 0) return(0);
     return(ap->ap_h + ap->ap_spaceb);
@@ -807,10 +807,10 @@ int A2mGdiSubTblH(A2MTBL& at, int from, int nc, int hbf)
 	    continue;
 	    }
 	ch = 0;
-	ap = at.at_tls[i].atl_tcs[0].atc_par;
+	ap = at.at_tls[i].atl_tcs[0].atc_par.get();
 	if(ap) ch = ap->ap_h;
 	for(j = 0 ; j < nc ; j++) {
-	    ap = at.at_tls[i].atl_tcs[from + j].atc_par;
+	    ap = at.at_tls[i].atl_tcs[from + j].atc_par.get();
 	    if(ap) ch = _max_(ch, ap->ap_h);
 	    }
 	h += ch;
@@ -902,7 +902,7 @@ int A2mWriteTblHBF(A2MTBL& at, int from, int nc, int hbf)
 int A2mWriteTblCellwr(A2MTBL& at, int line, int from, int j, int nc, int* cx, int cy, int *ch, int wr)
 {
     A2MTC   *tc = &at.at_tls[line].atl_tcs[from + j];
-    A2MPAR  *ap = tc->atc_par;
+    A2MPAR  *ap = tc->atc_par.get();
     int     cw = 0, k, ncells, marg = WprLOGX / 20, just;
 
     if(ap == 0) return(0);
@@ -939,7 +939,7 @@ int A2mGdiWriteSubTbl(A2MTBL& at, int from, int nc, int w)
 
     /* Print Title */
     if(from == 1 || A2M_GDI_CURY == 0) {
-	ap = at.at_title;
+	ap = at.at_title.get();
 	if(ap) {
 	    if(A2M_GDI_CURY) A2M_GDI_CURY += ap->ap_spaceb;
 	    A2mGdiWritePar(ap, 0, A2M_GDI_CURY, w, ap->ap_ppr.pp_just);
@@ -953,7 +953,7 @@ int A2mGdiWriteSubTbl(A2MTBL& at, int from, int nc, int w)
 
     /* Print Footnote */
     if(from + nc >= at.at_nc) {
-	ap = at.at_footnote;
+	ap = at.at_footnote.get();
 	if(ap) {
 	    if(A2M_GDI_CURY) A2M_GDI_CURY += ap->ap_spaceb;
 	    A2mGdiWritePar(ap, 0, A2M_GDI_CURY, w, ap->ap_ppr.pp_just);
@@ -1003,13 +1003,13 @@ int A2mFormFeed()
 /*NH*/
 int A2mPageTitle(U_ch* txt, int yt, int yr, int just)
 {
-    A2MPAR  *ap;
     U_ch    buf[256];
 
     if(txt == 0 || txt[0] == 0) return(0);
 
     sprintf((char *)buf, (char *)txt, A2M_GDI_CURPAGE, A2M_GDI_CURPAGE, A2M_GDI_CURPAGE);
-    ap = new A2MPAR("PageNum");
+    A2MPAR  par("PageNum");
+    A2MPAR  *ap = &par;
     A2mSupdbl(buf, 1);
     ap->ap_strs = A2MSTR::add_par_line(ap->ap_strs, buf);
     A2mGdiPrepPar1(ap);
@@ -1020,8 +1020,6 @@ int A2mPageTitle(U_ch* txt, int yt, int yr, int just)
     WprRectangle(A2M_GDI_MARGX, yr + A2M_GDI_MARGY, A2M_GDI_W, 1);
 
     A2mGdiWritePar(ap, 0, yt - ap->ap_h, A2M_GDI_W, just);
-
-    delete ap;
     return(0);
 }
 
@@ -1111,12 +1109,12 @@ int A2mGdiPrepGrf(A2MGRF * ag)
     ag->ag_h      = (ag->ag_size[1] * WprLOGY) / 2.54;
 
     if(ag->ag_title) {
-	A2mGdiPrepPar1(ag->ag_title);
-	A2mGdiPrepPar2(ag->ag_title, ag->ag_w);
+	A2mGdiPrepPar1(ag->ag_title.get());
+	A2mGdiPrepPar2(ag->ag_title.get(), ag->ag_w);
 	}
     if(ag->ag_footnote) {
-	A2mGdiPrepPar1(ag->ag_footnote);
-	A2mGdiPrepPar2(ag->ag_footnote, ag->ag_w);
+	A2mGdiPrepPar1(ag->ag_footnote.get());
+	A2mGdiPrepPar2(ag->ag_footnote.get(), ag->ag_w);
 	}
     return(0);
 }
@@ -1145,7 +1143,7 @@ int A2mGdiGrfInit(A2MGRF * ag)
 {
     A2mGdiGrfPrepare();
     if(ag->ag_title) {          /* JMP 19-02-98 */
-	A2mGdiWritePar(ag->ag_title, 0, A2M_GDI_CURY, ag->ag_w, ag->ag_title->ap_ppr.pp_just);  /* JMP 24-02-98 */
+	A2mGdiWritePar(ag->ag_title.get(), 0, A2M_GDI_CURY, ag->ag_w, ag->ag_title->ap_ppr.pp_just);  /* JMP 24-02-98 */
 	A2M_GDI_CURY += ag->ag_title->ap_h + ag->ag_title->ap_spacea;
 	}
     A2M_GDI_GRW = ag->ag_w;
@@ -1165,7 +1163,7 @@ int A2mGdiGrfEnd(A2MGRF * ag)
 {
     if(ag->ag_footnote == 0) return(0);
     A2M_GDI_CURY += ag->ag_h + ag->ag_footnote->ap_spaceb;
-    A2mGdiWritePar(ag->ag_footnote, 0, A2M_GDI_CURY, ag->ag_w, -1);
+    A2mGdiWritePar(ag->ag_footnote.get(), 0, A2M_GDI_CURY, ag->ag_w, -1);
     A2M_GDI_CURY += ag->ag_footnote->ap_h;
     return(0);
 }

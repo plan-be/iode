@@ -157,15 +157,7 @@ int A2MTBL::set_nc(int nc)
 }
 
 
-A2MTBL::~A2MTBL()
-{
-    for(A2MTL& tl : at_tls)
-        for(A2MTC& tc : tl.atl_tcs)
-            delete tc.atc_par;
-
-    delete at_title;
-    delete at_footnote;
-}
+A2MTBL::~A2MTBL() = default;
 
 A2MGRF::A2MGRF()
 {
@@ -215,14 +207,9 @@ A2MGRF::~A2MGRF()
 {
     int     i;
 
-    delete ag_title;
-    delete ag_footnote;
-    delete ag_header;
-    delete ag_footer;
     A2MGXY::free_list(ag_gxy);
 
     for(i = 0 ; i < 3 ; i++) {
-        delete ag_legends[i];
         A2MGRID::free_list(ag_grids[i]);
         A2MLAB::free_list(ag_labs[i]);
     }
@@ -687,7 +674,7 @@ int A2MFILE::read_tbl_line(A2MTBL& at, int pos)
         }
         if(A2M_BLON == 0) A2mSupdbl(cell, col);
         ap->ap_strs = A2MSTR::add_par_line(ap->ap_strs, cell);
-        tc->atc_par = ap;
+        tc->atc_par.reset(ap);
         SCR_free(cell);
 
         ch = CppGetc(af_cpp);
@@ -761,16 +748,16 @@ int A2mReadTblWidths(A2MFILE * af)
 }
 
 /*NH*/
-int A2MFILE::read_par_line(A2MPAR ** ap)
+int A2MFILE::read_par_line(std::unique_ptr<A2MPAR>& ap)
 {
     U_ch    *txt;
 
     CppSkipSpaces(af_cpp);
     txt = CppReadToChars(af_cpp, (U_ch *)"\n");
     if(txt && txt[0]) {
-        if(*ap == 0) *ap = new A2MPAR(0L);
-        else (*ap)->ap_strs = A2MSTR::add_par_line((*ap)->ap_strs, 0L);
-        (*ap)->ap_strs = A2MSTR::add_par_line((*ap)->ap_strs, txt);
+        if(!ap) ap = std::make_unique<A2MPAR>((char *)0);
+        else ap->ap_strs = A2MSTR::add_par_line(ap->ap_strs, 0L);
+        ap->ap_strs = A2MSTR::add_par_line(ap->ap_strs, txt);
     }
     SCR_free(txt);
     CppGetc(af_cpp); /* read \n */
@@ -805,8 +792,8 @@ A2MOBJ *A2MFILE::read_tbl()
             if(read_cmd_no_obj((char *)str)) ; /* No action */
             else if(strcmp("twidth", (char *)str) == 0) read_tbl_width(*at);
 
-            else if(strcmp("ttitle", (char *)str) == 0)     read_par_line(&(at->at_title));
-            else if(strcmp("tfootnote", (char *)str) == 0)  read_par_line(&(at->at_footnote));
+            else if(strcmp("ttitle", (char *)str) == 0)     read_par_line(at->at_title);
+            else if(strcmp("tfootnote", (char *)str) == 0)  read_par_line(at->at_footnote);
 
             else if(strcmp("tborder", (char *)str) == 0) at->at_border = read_int();
             else if(strcmp("tbody", (char *)str) == 0)   {
@@ -1270,21 +1257,21 @@ A2MOBJ *A2MFILE::read_graph()
             SCR_lower(str);
             if(read_cmd_no_obj((char *)str)) ; /* No action */
             else if(strcmp("gtitle", (char *)str) == 0)
-                read_par_line(&(ag->ag_title));
+                read_par_line(ag->ag_title);
             else if(strcmp("gfootnote", (char *)str) == 0)
-                read_par_line(&(ag->ag_footnote));
+                read_par_line(ag->ag_footnote);
             else if(strcmp("gheader", (char *)str) == 0)
-                read_par_line(&(ag->ag_header));
+                read_par_line(ag->ag_header);
             else if(strcmp("gfooter", (char *)str) == 0)
-                read_par_line(&(ag->ag_footer));
+                read_par_line(ag->ag_footer);
             else if(strcmp("galign", (char *)str) == 0)
                 A2M_GALIGN = read_align();
             else if(strcmp("gxlegend", (char *)str) == 0)
-                read_par_line(&(ag->ag_legends[0]));
+                read_par_line(ag->ag_legends[0]);
             else if(strcmp("gylegend", (char *)str) == 0)
-                read_par_line(&(ag->ag_legends[1]));
+                read_par_line(ag->ag_legends[1]);
             else if(strcmp("gzlegend", (char *)str) == 0)
-                read_par_line(&(ag->ag_legends[2]));
+                read_par_line(ag->ag_legends[2]);
 
             else if(strcmp("gxmin", (char *)str) == 0)
                 ag->ag_mins[0] = read_1dbl();
@@ -2102,7 +2089,7 @@ int A2mAdd1Topic(A2MOBJ& ao)
     A2MTOP  *atp;
 
     atp = (A2MTOP *)ao.ao_ptr;
-    A2M_TOPICS.push_back(atp);
+    A2M_TOPICS.emplace_back(atp);     // A2M_TOPICS takes the ownership of the topic
     ao.ao_ptr = 0;
     return(0);
 }
@@ -2134,7 +2121,7 @@ int A2MFILE::read_all_topics()
             }
             else if(strcmp(str, "topiclink") == 0) {
                 atp = 0;
-                if(!A2M_TOPICS.empty()) atp = A2M_TOPICS.back();
+                if(!A2M_TOPICS.empty()) atp = A2M_TOPICS.back().get();
                 read_topic_link(atp);
             }
             else if(strcmp(str, "topicslink") == 0) {
@@ -2187,7 +2174,7 @@ int A2mReadTopics(char * a2mfile)
     af->read_all_topics();
         // longest keywords first
         std::stable_sort(A2M_TOPICS.begin(), A2M_TOPICS.end(),
-            [](const A2MTOP* t1, const A2MTOP* t2) { return t1->atp_lg > t2->atp_lg; });
+            [](const std::unique_ptr<A2MTOP>& t1, const std::unique_ptr<A2MTOP>& t2) { return t1->atp_lg > t2->atp_lg; });
 
     delete af;
 
@@ -2203,10 +2190,6 @@ int A2mReadTopics(char * a2mfile)
 /*NH*/
 int A2mFreeTopics()
 {
-    int     i;
-
-    for(A2MTOP* atp : A2M_TOPICS)
-        delete atp;
     A2M_TOPICS.clear();
     A2mFreeAnchors();
     return(0);
@@ -2225,7 +2208,7 @@ U_ch *A2mHHTopic(U_ch *line)
     strcpy((char *)txtu, (char *)txt);
     SCR_upper(txtu);
     for(i = 0 ; i < (int)A2M_TOPICS.size() ; i++) {
-        atp = A2M_TOPICS[i];
+        atp = A2M_TOPICS[i].get();
         if(atp->atp_nb == A2M_CURTOPIC) continue;
         if(atp->atp_linkauto == 0) continue;
 
@@ -2390,7 +2373,7 @@ int A2MFILE::read_anchor(int save)
     A2M_IN_ANCHOR++;
     while(1) {
         ao = read_obj();
-        if(save) A2M_ANCHORS[aa_i].aa_aos.push_back(ao);
+        if(save) A2M_ANCHORS[aa_i].aa_aos.emplace_back(ao);
         else     delete ao;
 
         while(1) {
@@ -2419,9 +2402,6 @@ int A2MFILE::read_anchor(int save)
 /*NH*/
 int A2mFreeAnchors()
 {
-    for(A2MANCHOR& aa : A2M_ANCHORS)
-        for(A2MOBJ* ao : aa.aa_aos)
-            delete ao;
     A2M_ANCHORS.clear();
     return(0);
 }

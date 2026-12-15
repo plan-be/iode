@@ -639,13 +639,13 @@ int A2mRtfPrintChar(FILE * fd, int ch)
 /*NH*/
 int A2mRtfPrintTbl(A2MTBL& at)
 {
-    if(at.at_title) A2mRtfPrintPar(at.at_title, 0);
+    if(at.at_title) A2mRtfPrintPar(at.at_title.get(), 0);
 
     A2mRtfPrintTblLines(at, 0);
     A2mRtfPrintTblLines(at, 1);
     A2mRtfPrintTblLines(at, 2);
 
-    if(at.at_footnote) A2mRtfPrintPar(at.at_footnote, 0);
+    if(at.at_footnote) A2mRtfPrintPar(at.at_footnote.get(), 0);
 
     return(0);
 }
@@ -668,7 +668,7 @@ int A2mRtfPrintTblLines(A2MTBL& at, int hbf)
 	if(line) fprintf(A2M_fdrtf, "\\trbrdrb ");
 	for(j = 0 ; j < at.at_nc ; j++) {
 	    tc = &at.at_tls[i].atl_tcs[j];
-	    A2mRtfPrintPar(tc->atc_par, 1);
+	    A2mRtfPrintPar(tc->atc_par.get(), 1);
 	    if(line && A2M_RTF_HELP) fprintf(A2M_fdrtf, "\\brdrt");
 	    if(tc->atc_center == 5)                           /* JMP 28-01-99 */
 		tc->atc_center = tc->atc_par->ap_ppr.pp_just; /* JMP 28-01-99 */
