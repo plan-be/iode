@@ -138,14 +138,14 @@ interpréter le texte enregisté et envoyer vers la destination prévue.
 &SA A2mMemBegin(), A2mMemFlush(), A2mMemRecordFile(), A2mMemEnd()
 ========================================================================= */
 
-int A2MFILE::mem_record(U_ch * str)
+int A2MFILE::mem_record(const std::string& str)
 {
     if(af_dest == A2M_DESTDUMMY) return(0);
 
     if(af_dest == A2M_DESTA2M)
-        fprintf(af_fda2m.get(), "%s", str);
+        fprintf(af_fda2m.get(), "%s", str.c_str());
     else
-        CppRecordLILO(af_cpp.get(), str);
+        CppRecordLILO(af_cpp.get(), (U_ch *)str.c_str());   // copies str
 
     return(0);
 }
