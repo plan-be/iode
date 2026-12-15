@@ -128,3 +128,69 @@ TEST_F(KDBGlobalTest, HighToLow)
     EXPECT_TRUE(global_ws_var->contains("AOUC"));
     EXPECT_DOUBLE_EQ(round(global_ws_var->get_var("AOUC", "2014Y1") * 1e6) / 1e6, 1.423714);
 }
+
+// load only some objects (KDB::load_binary(filename, objs)) from compressed binary files
+TEST_F(KDBGlobalTest, LoadBinaryCompressedSubset)
+{
+    std::vector<std::string> all_names;
+    std::vector<std::string> objs;
+    std::string filename;
+
+    // first, middle and last names (in the order of the file)
+    auto pick_names = [](const std::set<std::string>& names) {
+        std::vector<std::string> v(names.begin(), names.end());
+        return std::vector<std::string>{ v.front(), v[v.size() / 2], v.back() };
+    };
+
+    // comments
+    global_ws_cmt->load(str_input_test_dir + "fun.cmt");
+    objs = pick_names(global_ws_cmt->get_names());
+    std::vector<std::string> expected_cmts;
+    for(const std::string& name : objs)
+        expected_cmts.push_back(global_ws_cmt->get(name));
+    filename = str_output_test_dir + "fun_subset_cmp.cmt";
+    EXPECT_TRUE(global_ws_cmt->save(filename, true));
+    global_ws_cmt->clear();
+    EXPECT_TRUE(global_ws_cmt->load_binary(filename, objs));
+    EXPECT_EQ(global_ws_cmt->size(), objs.size());
+    for(size_t i = 0; i < objs.size(); i++)
+        EXPECT_EQ(global_ws_cmt->get(objs[i]), expected_cmts[i]);
+
+    // equations
+    objs = pick_names(global_ws_eqs->get_names());
+    std::vector<std::string> expected_lecs;
+    for(const std::string& name : objs)
+        expected_lecs.push_back(global_ws_eqs->get_and_check_obj_ptr(name)->lec);
+    filename = str_output_test_dir + "fun_subset_cmp.eqs";
+    EXPECT_TRUE(global_ws_eqs->save(filename, true));
+    global_ws_eqs->clear();
+    EXPECT_TRUE(global_ws_eqs->load_binary(filename, objs));
+    EXPECT_EQ(global_ws_eqs->size(), objs.size());
+    for(size_t i = 0; i < objs.size(); i++)
+        EXPECT_EQ(global_ws_eqs->get_and_check_obj_ptr(objs[i])->lec, expected_lecs[i]);
+
+    // variables
+    global_ws_var->load(str_input_test_dir + "fun.var");
+    objs = pick_names(global_ws_var->get_names());
+    int nb_periods = global_ws_var->get_nb_periods();
+    std::vector<std::vector<double>> expected_values;
+    for(const std::string& name : objs)
+    {
+        std::vector<double> values;
+        for(int t = 0; t < nb_periods; t++)
+            values.push_back(global_ws_var->get_var(name, t));
+        expected_values.push_back(values);
+    }
+    filename = str_output_test_dir + "fun_subset_cmp.var";
+    EXPECT_TRUE(global_ws_var->save(filename, true));
+    global_ws_var->clear();
+    EXPECT_TRUE(global_ws_var->load_binary(filename, objs));
+    EXPECT_EQ(global_ws_var->size(), objs.size());
+    EXPECT_EQ(global_ws_var->get_nb_periods(), nb_periods);
+    for(size_t i = 0; i < objs.size(); i++)
+        for(int t = 0; t < nb_periods; t++)
+            EXPECT_DOUBLE_EQ(global_ws_var->get_var(objs[i], t), expected_values[i][t]);
+
+    global_ws_cmt->clear();
+    global_ws_var->clear();
+}
