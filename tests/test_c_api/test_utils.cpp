@@ -557,3 +557,61 @@ TEST_F(UtilsTest, fullPath)
 	EXPECT_EQ(full_path("/../a.var"), "/a.var");
 #endif
 }
+
+TEST_F(UtilsTest, compressBuffer)
+{
+	// header = original length on sizeof(long) bytes (4 on Windows, 8 on 64-bit Linux) 
+	auto header = [](long n) {
+		std::vector<unsigned char> h(sizeof(long));
+		std::memcpy(h.data(), &n, sizeof(long));
+		return h;
+	};
+
+	// expected bytes given by the scr4 function GzipEncodeStr()
+	std::string text = "IODE IODE IODE IODE";
+	std::vector<unsigned char> expected = header((long) text.size());
+	std::vector<unsigned char> stream = {120, 218, 243, 244, 119, 113, 85, 240, 68, 33, 0, 49, 41, 4, 229};
+	expected.insert(expected.end(), stream.begin(), stream.end());
+	std::vector<unsigned char> compressed = compress_buffer(text.data(), text.size());
+	EXPECT_EQ(compressed, expected);
+	std::vector<unsigned char> res = uncompress_buffer(compressed.data(), compressed.size());
+	EXPECT_EQ(std::string(res.begin(), res.end()), text);
+
+	// empty buffer
+	expected = header(0);
+	stream = {120, 218, 3, 0, 0, 0, 0, 1};
+	expected.insert(expected.end(), stream.begin(), stream.end());
+	compressed = compress_buffer(nullptr, 0);
+	EXPECT_EQ(compressed, expected);
+	EXPECT_EQ(uncompress_buffer(compressed.data(), compressed.size()).size(), 0);
+
+	// round trip on binary data (with '\0')
+	std::string data(100000, '\0');
+	for(size_t i = 0; i < data.size(); i++)
+		data[i] = (char) ((i * 7919) % 251);
+	compressed = compress_buffer(data.data(), data.size());
+	EXPECT_LT(compressed.size(), data.size());
+	res = uncompress_buffer(compressed.data(), compressed.size());
+	EXPECT_EQ(std::string(res.begin(), res.end()), data);
+
+	// errors
+	EXPECT_THROW(compress_buffer(nullptr, 10), std::invalid_argument);
+	EXPECT_THROW(uncompress_buffer(nullptr, 10), std::invalid_argument);
+	compressed = compress_buffer(text.data(), text.size());
+	EXPECT_THROW(uncompress_buffer(compressed.data(), sizeof(long) - 1), std::invalid_argument);
+	std::vector<unsigned char> bad = compressed;
+	std::vector<unsigned char> neg = header(-5);
+	std::copy(neg.begin(), neg.end(), bad.begin());
+	EXPECT_THROW(uncompress_buffer(bad.data(), bad.size()), std::invalid_argument);
+	// truncated zlib stream
+	EXPECT_THROW(uncompress_buffer(compressed.data(), compressed.size() - 3), std::runtime_error);
+	// length in the header too small
+	bad = compressed;
+	neg = header(5);
+	std::copy(neg.begin(), neg.end(), bad.begin());
+	EXPECT_THROW(uncompress_buffer(bad.data(), bad.size()), std::runtime_error);
+	// corrupted zlib stream
+	bad = compressed;
+	bad[sizeof(long)] = 0;
+	EXPECT_THROW(uncompress_buffer(bad.data(), bad.size()), std::runtime_error);
+}

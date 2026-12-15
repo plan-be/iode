@@ -540,24 +540,60 @@ Rules for writing (`IniWriteParm`):
 
 ## `scr4/gzip/`: zlib compression
 
-`scr4/gzip` is a copy of the zlib library (`compress2`, `uncompress`, `gz*`, files `s_gz*.c`) plus
-the scr4 wrappers of `scr4/gzip/s_gzip.c`. Still used outside `scr4/` (the folder cannot be
-marked `scr4_only`): `GzipEncodeStr` and `GzipDecodeStr`, only in `api/objs/k_objfile.cpp` to
-write and read the compressed IODE binary files (`KDB::save(filename, compress=true)`,
-`K_LZH = 2`). (`compress` in `api/` and `pyiode/` is the parameter of `KDB::save()`, not the
-zlib function.)
+`scr4/gzip` is a copy of the zlib library, **version 1.1.2** (1998, `ZLIB_VERSION` in
+`scr4/gzip/s_gzlib.h`: `compress2`, `uncompress`, `gz*`, files `s_gz*.c`), plus the scr4 wrappers
+of `scr4/gzip/s_gzip.c` (`GzipEncodeStr`, `GzipDecodeStr`, `GzipDecodeStrNA`, and the file
+functions `GzipCreate`, `GzipOpen`, `GzipRead`, `GzipWrite`...). Still used outside `scr4/` (the
+folder cannot be marked `scr4_only`): `GzipEncodeStr` (1 call) and `GzipDecodeStr` (3 calls), only
+in `api/objs/k_objfile.cpp`, to write (`K_cwrite()`) and read (`KDB::load_binary()`) the
+compressed IODE binary files (`KDB::save(filename, compress=true)`, `K_LZH = 2`). No other
+function, macro or type of `scr4/gzip` and no zlib function is used in `api/`, `tests/`,
+`pyiode/` or `gui/` (checked on 2026-12-15); `api/legacy/a2m/` uses none of them. (`compress` in
+`api/` and `pyiode/` is the parameter of `KDB::save()`, not the zlib function.)
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `GzipEncodeStr(in, inlen, &out, &outlen)` | zlib `compress2()` into a `std::vector<unsigned char>`, with the same header | Output = `inlen` stored on **`sizeof(long)` bytes** (4 on Windows, 8 on 64-bit Linux), followed by the zlib stream of `compress2(..., SCR_GZIP_LEVEL)` (`SCR_GZIP_LEVEL` = 8, `scr4/base/s_vars.c`). The buffer is allocated with `SCR_malloc` (free it with `SCR_free`), of size `14 + inlen * 1.1`. On error: returns the zlib code, `out` = `NULL`, `outlen` = 0. |
-| `GzipDecodeStr(in, inlen, &out, &outlen)` | zlib `uncompress()` into a `std::vector<unsigned char>` of the size read in the header | Reads the original length in the first `sizeof(long)` bytes, allocates `out` with `SCR_malloc`, and uncompresses the rest (`inlen - sizeof(long)` bytes). On error: returns the zlib code, frees `out` but **does not set it to `NULL`**, `outlen` = 0. The callers in `k_objfile.cpp` ignore the return code. |
+| `GzipEncodeStr(in, inlen, &out, &outlen)` | `compress_buffer(data, len)` (utils.h), returns a `std::vector<unsigned char>` | Output = `inlen` stored on **`sizeof(long)` bytes** (4 on Windows, 8 on 64-bit Linux), followed by the zlib stream of `compress2(..., SCR_GZIP_LEVEL)` (`SCR_GZIP_LEVEL` = 8, `scr4/base/s_vars.c`, never modified: default value of the argument `level`). scr4 allocates the buffer with `SCR_malloc` (free it with `SCR_free`), of size `14 + inlen * 1.1`. On error scr4 returns the zlib code, `out` = `NULL`, `outlen` = 0; `compress_buffer()` **throws** `std::runtime_error` (and `std::invalid_argument` for a null buffer with `len > 0`, or `len > LONG_MAX`). Same bytes as `GzipEncodeStr` (tested in `UtilsTest.compressBuffer`). |
+| `GzipDecodeStr(in, inlen, &out, &outlen)` | `uncompress_buffer(data, len)` (utils.h), returns a `std::vector<unsigned char>` | Reads the original length in the first `sizeof(long)` bytes, allocates `out` with `SCR_malloc`, and uncompresses the rest (`inlen - sizeof(long)` bytes); the result length is the number of bytes actually uncompressed. On error scr4 returns the zlib code, frees `out` but **does not set it to `NULL`**, `outlen` = 0. `uncompress_buffer()` **throws** `std::runtime_error` on a zlib error (corrupted or truncated stream, length in the header too small), and `std::invalid_argument` if the buffer is shorter than the header or if the length in the header is negative (scr4 read out of the buffer or asked for a huge allocation). Same results as `GzipDecodeStr` (tested in `UtilsTest.compressBuffer`). |
+
+`compress_buffer()` and `uncompress_buffer()` call the zlib of `scr4/gzip` directly: utils.h
+declares `compress2()` and `uncompress()` as `extern "C"` (`s_gzlib.h` is not included by any
+C++ file: it defines many macros, `Byte`, `uInt`, `OF`, `FAR`...). They were compared with
+`GzipEncodeStr` / `GzipDecodeStr` on 2026-12-15 on 404 buffers (empty, `"A"`, text, binary data
+with `'\0'`, random bytes, up to ~200 KB): same compressed bytes, same uncompressed data.
 
 The format must not change: the existing IODE files contain it. The header size follows
 `sizeof(long)`, like the lengths `OSIZE` (`typedef long OSIZE`, `api/constants.h`) of the same
 files, whose size differs between Windows and 64-bit Linux (the tests read other data files on
-Linux: `tests/data/linux_*`). A C++ replacement can
-call the zlib of `scr4/gzip` (or a system zlib) directly, but must write and read exactly this
-header.
+Linux: `tests/data/linux_*`).
+
+**The callers in `k_objfile.cpp` ignore the return codes**, which hides two bugs:
+- `GzipDecodeStr()` (3 calls in `KDB::load_binary()`): on a corrupted compressed block, `aptr`
+  is freed but not set to `NULL` and `len` = 0; the caller then does `memcpy(..., aptr, 0)` and
+  `SCR_free(aptr)`: a **double free**. With `uncompress_buffer()`, catch the exception and handle
+  it like the other read errors of `load_binary()` (`fclose(fd)`, free, `kwarning(error_msg)`,
+  `return false`);
+- `GzipEncodeStr()` (`K_cwrite()`): on a zlib error (only when out of memory), `cptr` = `NULL` and
+  `clen` = 0: `K_cwrite()` then writes a block length 0 and no data (a corrupted file), or the raw
+  data if `minlen > 0` and `len <= 4`. With `compress_buffer()`, the exception propagates (or
+  catch it and return -1, the error code of `K_cwrite()`).
+
+To replace the calls: `GzipDecodeStr(cptr, clen, &aptr, &len); memcpy(dest, aptr, len);
+SCR_free(aptr);` becomes `std::vector<unsigned char> buf = uncompress_buffer(cptr, clen);
+memcpy(dest, buf.data(), buf.size());` (check that `buf.size()` is the expected length before
+copying into a buffer of fixed size, as `k_objs` in `load_binary()`), and in `K_cwrite()`
+`GzipEncodeStr(buf, len, &cptr, &clen); ... SCR_free(cptr);` becomes
+`std::vector<unsigned char> cbuf = compress_buffer(buf, len);` with `clen = cbuf.size()`.
+
+The C++ tests do not read or write compressed IODE files: only the Python test
+`test_workspace_save_compressed` (`pyiode/iode/tests/test_iode.py`) saves the 7 workspaces with
+`compress=True` and reloads them. Run it (or add a C++ test) after replacing the calls.
+
+zlib 1.1.2 has known security issues in its decompressor (e.g. the double free CVE-2002-0059,
+fixed in 1.1.4): reading an untrusted compressed IODE file goes through this old code. Replacing
+it with a current zlib (system library, vcpkg/conda, or CMake `FetchContent`) is a build change:
+ask the user first. A newer zlib reads the same streams, but may write **different compressed
+bytes** (same uncompressed data): tests must not compare compressed files byte by byte.
 
 ## `scr4/dde/` (moved to `archives/scr4_dde/`): DDE client (Excel, DataStream)
 

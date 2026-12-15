@@ -6,7 +6,8 @@
 #include <ctime>        // for std::time and std::tm
 #include <cstdio>       // for std::snprintf
 #include <cstdlib>      // for std::strtol
-#include <cstring>      // for std::strlen
+#include <cstring>      // for std::strlen, std::memcpy
+#include <climits>      // for LONG_MAX
 #include <cctype>
 #include <numeric>      // for std::accumulate
 #include <sstream>
@@ -1274,6 +1275,106 @@ inline std::string full_path(const std::string& name)
 
     res += join(components, dirch);
     return res;
+}
+
+// zlib functions (copy of zlib 1.1.2 compiled in scr4/gzip, see scr4/gzip/s_gzlib.h)
+extern "C" int compress2(unsigned char* dest, unsigned long* destLen,
+                         const unsigned char* source, unsigned long sourceLen, int level);
+extern "C" int uncompress(unsigned char* dest, unsigned long* destLen,
+                          const unsigned char* source, unsigned long sourceLen);
+
+/**
+ * @brief Compresses a buffer with zlib, in the format of the compressed IODE binary files.
+ *        Same behaviour as the scr4 function GzipEncodeStr().
+ *
+ * The result contains:
+ *   - the length of the input buffer, stored on sizeof(long) bytes (4 on Windows, 8 on 64-bit
+ *     Linux), in the byte order of the machine;
+ *   - the zlib stream given by compress2(..., level).
+ * The bytes are the same as the ones written by GzipEncodeStr() (same zlib, same level: the
+ * scr4 global SCR_GZIP_LEVEL is 8 and is never modified).
+ * The format must not change: the existing compressed IODE files contain it.
+ *
+ * Example: compress_buffer(data, 1000) -> {1000 on sizeof(long) bytes} + {zlib stream}
+ *
+ * Differences with GzipEncodeStr():
+ *   - returns a std::vector instead of a buffer allocated with SCR_malloc();
+ *   - throws instead of returning the zlib error code (with a NULL output buffer).
+ *
+ * @param data   pointer to the buffer to compress (may contain '\0')
+ * @param len    length of the buffer
+ * @param level  zlib compression level (1-9)
+ * @return std::vector<unsigned char>  header + compressed data
+ * @throw std::invalid_argument if data is null with len > 0, or if len does not fit in a long
+ * @throw std::runtime_error if zlib fails
+ */
+inline std::vector<unsigned char> compress_buffer(const void* data, const size_t len, const int level = 8)
+{
+    if(data == nullptr && len > 0)
+        throw std::invalid_argument("compress_buffer: null buffer");
+    if(len > (size_t) LONG_MAX)
+        throw std::invalid_argument("compress_buffer: buffer too large (" + std::to_string(len) + " bytes)");
+
+    // same output size as GzipEncodeStr() (zlib requires at least len + 0.1% + 12 bytes)
+    unsigned long dest_len = (unsigned long) (14 + len * 1.1);
+    std::vector<unsigned char> out(sizeof(long) + dest_len);
+    int rc = compress2(out.data() + sizeof(long), &dest_len, (const unsigned char*) data,
+                       (unsigned long) len, level);
+    if(rc != 0)
+        throw std::runtime_error("compress_buffer: compression failed (zlib error " + std::to_string(rc) + ")");
+
+    long orig_len = (long) len;
+    std::memcpy(out.data(), &orig_len, sizeof(long));
+    out.resize(sizeof(long) + dest_len);
+    return out;
+}
+
+/**
+ * @brief Uncompresses a buffer created by compress_buffer() (or by the scr4 function
+ *        GzipEncodeStr()), i.e. the format of the compressed IODE binary files.
+ *        Same behaviour as the scr4 function GzipDecodeStr().
+ *
+ * The first sizeof(long) bytes give the length of the original data, the next bytes are the
+ * zlib stream. The length of the result is the number of bytes actually uncompressed.
+ *
+ * Differences with GzipDecodeStr():
+ *   - returns a std::vector instead of a buffer allocated with SCR_malloc();
+ *   - throws instead of returning the zlib error code (GzipDecodeStr() freed the output buffer
+ *     but did not set it to NULL);
+ *   - throws if the buffer is shorter than the header or if the length in the header is
+ *     negative (GzipDecodeStr() read out of the buffer or asked for a huge allocation).
+ *
+ * @param data  pointer to the compressed buffer (header + zlib stream)
+ * @param len   length of the compressed buffer
+ * @return std::vector<unsigned char>  uncompressed data
+ * @throw std::invalid_argument if data is null, or the buffer is shorter than the header, or
+ *        the length in the header is negative
+ * @throw std::runtime_error if zlib fails (corrupted data, wrong length in the header)
+ */
+inline std::vector<unsigned char> uncompress_buffer(const void* data, const size_t len)
+{
+    if(data == nullptr)
+        throw std::invalid_argument("uncompress_buffer: null buffer");
+    if(len < sizeof(long))
+        throw std::invalid_argument("uncompress_buffer: buffer shorter than its header (" +
+                                    std::to_string(len) + " bytes)");
+
+    long orig_len;
+    std::memcpy(&orig_len, data, sizeof(long));
+    if(orig_len < 0)
+        throw std::invalid_argument("uncompress_buffer: negative length in the header (" +
+                                    std::to_string(orig_len) + ")");
+
+    // at least 1 byte so that the pointer given to zlib is never null
+    std::vector<unsigned char> out(orig_len > 0 ? (size_t) orig_len : 1);
+    unsigned long out_len = (unsigned long) orig_len;
+    int rc = uncompress(out.data(), &out_len, (const unsigned char*) data + sizeof(long),
+                        (unsigned long) (len - sizeof(long)));
+    if(rc != 0)
+        throw std::runtime_error("uncompress_buffer: uncompression failed (zlib error " + std::to_string(rc) + ")");
+
+    out.resize(out_len);
+    return out;
 }
 
 inline IodeFileType get_iode_file_type(const std::string& filepath)
