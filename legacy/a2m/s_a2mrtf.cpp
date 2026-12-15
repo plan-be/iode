@@ -11,17 +11,6 @@ int     A2M_RTF_INTOPIC = 0, A2M_RTF_CURFIG = 1;
 /********* A2M.INI DEFAULT VALUES PARMS *****************/
 
 /* Public */
-int     A2M_RTF_TCOLOR = 1, A2M_RTF_TBORDER = 1, A2M_RTF_TOC = 0;
-U_ch    *A2M_RTF_TITLE, *A2M_RTF_COPYRIGHT;
-int     A2M_RTF_TCOL1 = 60; /* mm */
-int     A2M_RTF_TCOLN = 15; /* mm */
-int     A2M_RTF_TSPLIT = 1, A2M_RTF_TWIDTH = 165;
-int     A2M_RTF_HLINES = 0, A2M_RTF_VLINES = 0;
-int     A2M_RTF_COMPRESS = 1;
-int     A2M_RTF_GIFTOBMP = 0; /* JMP 16-12-97 */
-int     A2M_RTF_GIFTOPNG = 0; /* JMP 23-08-2015 */
-int     A2M_RTF_OEMTOANSI = 1; /* JMP 12-04-07 */
-extern  U_ch  *A2M_PGHEAD, *A2M_PGFOOT; /* JMP 30-08-11 */
 
 /* Private */
 int     A2M_RTF_TOPIC = -1, A2M_RTF_HELP = 0, A2M_RTF_LEVEL = 0;

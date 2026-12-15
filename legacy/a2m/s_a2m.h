@@ -76,42 +76,6 @@
 #define GR_WHITE        -2
 #define GR_BLACK        -1
 
-/* Device specifics */
-extern int (**A2M_GRF_FNS)();
-
-#define A2mDEVGrfInit(ag) \
-    (((int (*)(A2MGRF *))A2M_GRF_FNS[0])(ag))
-#define A2mDEVGrfEnd(ag) \
-    (((int (*)(A2MGRF *))A2M_GRF_FNS[1])(ag))
-#define A2mDEVGrfPen(pen) \
-    (((int (*)(A2MPEN *))A2M_GRF_FNS[2])(pen))
-#define A2mDEVGrfBrush(brush) \
-    (((int (*)(A2MBRUSH *))A2M_GRF_FNS[3])(brush))
-#define A2mDEVGrfLine(axis, x1, y1, x2, y2, props) \
-    (((int (*)(int, double, double, double, double, int))A2M_GRF_FNS[4])(axis, x1, y1, x2, y2, props))
-#define A2mDEVGrfText(axis, x, y, string, align, color) \
-    (((int (*)(int, double, double, char *, char *, char *))A2M_GRF_FNS[5])(axis, x, y, string, align, color))
-#define A2mDEVGrfLabel(axis, x, y, line, bar, title) \
-    (((int (*)(int, double, double, char, char, char *))A2M_GRF_FNS[6])(axis, x, y, line, bar, title))
-#define A2mDEVGrfPar(axis, x, y, par, align, color) \
-    (((int (*)(int, double, double, A2MPAR *, char *, char *))A2M_GRF_FNS[7])(axis, x, y, par, align, color))
-#define A2mDEVGrfGroupObj() \
-    (((int (*)(void))A2M_GRF_FNS[8])())
-#define A2mDEVGrfGroup() \
-    (((int (*)(void))A2M_GRF_FNS[9])())
-#define A2mDEVGrfBox(axis, x, y, w, h, props) \
-    (((int (*)(int, double, double, double, double, int))A2M_GRF_FNS[10])(axis, x, y, w, h, props))
-#define A2mDEVGrfPolyLine(axis, nobs, vals, props) \
-    (((int (*)(int, int, double *, int))A2M_GRF_FNS[11])(axis, nobs, vals, props))
-#define A2mDEVGrfPolyBar(axis, nobs, vals, width, props) \
-    (((int (*)(int, int, double *, double, int))A2M_GRF_FNS[12])(axis, nobs, vals, width, props))
-#define A2mDEVGrfPrepare() \
-    (((int (*)(void))A2M_GRF_FNS[13])())
-#define A2mDEVGrfGetPen(props, pen) \
-    (((int (*)(int, A2MPEN *))A2M_GRF_FNS[14])(props, pen))
-#define A2mDEVGrfGetBrush(props, brush) \
-    (((int (*)(int, A2MBRUSH *))A2M_GRF_FNS[15])(props, brush))
-
 /****** STRUCTURES ************/
 
 /**
@@ -309,7 +273,7 @@ struct A2MGXY {
 
 /**
  *  @brief Graph. The drawing methods (print(), draw()...) send the graph to the current device
- *         (see A2M_GRF_FNS).
+ *         (see A2MGRFDEV and A2M_GRF_DEV).
  */
 struct A2MGRF {
     A2MPAR  *ag_title = 0;
@@ -497,6 +461,69 @@ struct A2MFILE {
     int mem_flush();
 };
 
+/****** GRAPH DEVICES ************/
+
+/**
+ *  @brief Functions of a graph device (MIF, GDI...) used by the A2MGRF drawing methods.
+ *         A null function pointer means that the device does not implement the operation.
+ *         The current device is A2M_GRF_DEV, set by the device before calling A2MGRF::print().
+ */
+struct A2MGRFDEV {
+    int (*init)(A2MGRF *ag);
+    int (*end)(A2MGRF *ag);
+    int (*pen)(A2MPEN *pen);
+    int (*brush)(A2MBRUSH *brush);
+    int (*line)(int axis, double x1, double y1, double x2, double y2, int props);
+    int (*text)(int axis, double x, double y, char *string, char *align, char *color);
+    int (*label)(int axis, double x, double y, char line, char bar, char *title);
+    int (*par)(int axis, double x, double y, A2MPAR *par, char *align, char *color);
+    int (*group_obj)();
+    int (*group)();
+    int (*box)(int axis, double x, double y, double w, double h, int props);
+    int (*poly_line)(int axis, int nobs, double *vals, int props);
+    int (*poly_bar)(int axis, int nobs, double *vals, double width, int props);
+    int (*prepare)();
+    int (*get_pen)(int props, A2MPEN *pen);
+    int (*get_brush)(int props, A2MBRUSH *brush);
+};
+
+/* current graph device (A2M_FR_GRF_DEV, A2M_GDI_GRF_DEV, defined at the end of this file) */
+inline A2MGRFDEV *A2M_GRF_DEV = 0;
+
+/* Calls to the current graph device: return 0 if the device does not implement the operation */
+inline int A2mDEVGrfInit(A2MGRF *ag)
+    { return A2M_GRF_DEV->init ? A2M_GRF_DEV->init(ag) : 0; }
+inline int A2mDEVGrfEnd(A2MGRF *ag)
+    { return A2M_GRF_DEV->end ? A2M_GRF_DEV->end(ag) : 0; }
+inline int A2mDEVGrfPen(A2MPEN *pen)
+    { return A2M_GRF_DEV->pen ? A2M_GRF_DEV->pen(pen) : 0; }
+inline int A2mDEVGrfBrush(A2MBRUSH *brush)
+    { return A2M_GRF_DEV->brush ? A2M_GRF_DEV->brush(brush) : 0; }
+inline int A2mDEVGrfLine(int axis, double x1, double y1, double x2, double y2, int props)
+    { return A2M_GRF_DEV->line ? A2M_GRF_DEV->line(axis, x1, y1, x2, y2, props) : 0; }
+inline int A2mDEVGrfText(int axis, double x, double y, char *string, char *align, char *color)
+    { return A2M_GRF_DEV->text ? A2M_GRF_DEV->text(axis, x, y, string, align, color) : 0; }
+inline int A2mDEVGrfLabel(int axis, double x, double y, char line, char bar, char *title)
+    { return A2M_GRF_DEV->label ? A2M_GRF_DEV->label(axis, x, y, line, bar, title) : 0; }
+inline int A2mDEVGrfPar(int axis, double x, double y, A2MPAR *par, char *align, char *color)
+    { return A2M_GRF_DEV->par ? A2M_GRF_DEV->par(axis, x, y, par, align, color) : 0; }
+inline int A2mDEVGrfGroupObj()
+    { return A2M_GRF_DEV->group_obj ? A2M_GRF_DEV->group_obj() : 0; }
+inline int A2mDEVGrfGroup()
+    { return A2M_GRF_DEV->group ? A2M_GRF_DEV->group() : 0; }
+inline int A2mDEVGrfBox(int axis, double x, double y, double w, double h, int props)
+    { return A2M_GRF_DEV->box ? A2M_GRF_DEV->box(axis, x, y, w, h, props) : 0; }
+inline int A2mDEVGrfPolyLine(int axis, int nobs, double *vals, int props)
+    { return A2M_GRF_DEV->poly_line ? A2M_GRF_DEV->poly_line(axis, nobs, vals, props) : 0; }
+inline int A2mDEVGrfPolyBar(int axis, int nobs, double *vals, double width, int props)
+    { return A2M_GRF_DEV->poly_bar ? A2M_GRF_DEV->poly_bar(axis, nobs, vals, width, props) : 0; }
+inline int A2mDEVGrfPrepare()
+    { return A2M_GRF_DEV->prepare ? A2M_GRF_DEV->prepare() : 0; }
+inline int A2mDEVGrfGetPen(int props, A2MPEN *pen)
+    { return A2M_GRF_DEV->get_pen ? A2M_GRF_DEV->get_pen(props, pen) : 0; }
+inline int A2mDEVGrfGetBrush(int props, A2MBRUSH *brush)
+    { return A2M_GRF_DEV->get_brush ? A2M_GRF_DEV->get_brush(props, brush) : 0; }
+
 /* The A2M structures created with new must not be freed with SCR_free() */
 int SCR_free(A2MFILE *) = delete;
 int SCR_free(A2MOBJ *) = delete;
@@ -511,101 +538,135 @@ int SCR_free(A2MMARGINS *) = delete;
 
 
 /************** VARIABLES ********************/
-    /* Public (Modifiables par programme) */
-    extern int  A2M_TFONTSIZE, A2M_FONTSIZE, A2M_FONTINCR, A2M_FONTFAMILY,
-            A2M_TFONTFAMILY; /* JMP 26-02-98 */
-    extern int  A2M_TBREAK, A2M_TPAGE, A2M_GPAGE; /* JMP 08-09-97 */
-    extern U_ch A2M_CURTAG[41], *A2M_PGHEAD, *A2M_PGFOOT;
-    extern int  A2M_CMDCH, A2M_ESCCH, A2M_SEPCH,
-            A2M_DEFCH, A2M_TSHADING_COL[2], A2M_TSHADING_BRUSH[2];
-    extern int  A2M_NUMBERS, A2M_LFON, A2M_BLON;
-    extern A2MTOP **A2M_TOPICS;  /* JMP 17-05-99 */
-    extern int  A2M_NB_TOPICS; /* JMP 17-05-99 */
-    extern int  A2M_TOPS_CASE; /* JMP 21-05-99 */
-    extern int  A2M_TOPS_AUTO; /* JMP 21-05-99 */
-    extern int  A2M_TOPS_PARTIAL; /* JMP 21-05-99 */
-    extern int  A2M_TOPS_TITLE; /* JMP 24-05-99 */
-    extern int  A2M_MAXPARLEVEL;  /* JMP 03-09-11 */
-    extern int  A2M_GR_MULTIBAR;  /* JMP 21-11-2011 */
-    
-    /* Public GDI specific */
-    extern int A2M_GDI_COLOR;
-    extern int A2M_GDI_TBORDER;
-    extern int A2M_GDI_LMARG;
-    extern int A2M_GDI_RMARG;
-    extern int A2M_GDI_TMARG;
-    extern int A2M_GDI_BMARG;
-    extern int A2M_GDI_TWIDTH_FIXED; /* JMP 21-03-05  : Si 0 (dft), Ã©largi les colonnes au min du paragraphe, si 1, reste fixe*/
-    
-    /* Public GIF specific */
-    extern int A2M_GIF_BGCOLOR[3];
-    extern int A2M_GIF_TRCOLOR[3];
-    extern int A2M_GIF_INTER;
-    extern int A2M_GIF_TRANS;
-    extern int A2M_GIF_WIDTH;
-    extern int A2M_GIF_HEIGHT;
-    extern int A2M_GIF_KEEP;
-    extern int A2M_GIF_RESIZE;
-    extern char *A2M_GIF_FRAC;
-    extern int A2M_GIF_FONT;
-    extern int A2M_GIF_FILLED;
-    
-    /* Public RTF specific */
-    extern int     A2M_RTF_TCOLOR, A2M_RTF_TBORDER, A2M_RTF_TOC;
-    extern U_ch    *A2M_RTF_TITLE, *A2M_RTF_COPYRIGHT;
-    extern int     A2M_RTF_TCOL1; /* mm */
-    extern int     A2M_RTF_TCOLN; /* mm */
-    extern int     A2M_RTF_TSPLIT, A2M_RTF_TWIDTH;
-    extern int     A2M_RTF_HLINES, A2M_RTF_VLINES;
-    extern int     A2M_RTF_COMPRESS;
-    extern int     A2M_RTF_GIFTOBMP; /* JMP 16-12-97 */
-    extern int     A2M_RTF_GIFTOPNG; /* JMP 23-08-15 */
-    extern int     A2M_RTF_OEMTOANSI; /* JMP 12-04-07 */
-    
-    /* Public MAKER specific */
-    extern int    A2M_FRM_TCOLOR;
-    extern int    A2M_FRM_TCOL1; /* mm */
-    extern int    A2M_FRM_TCOLN; /* mm */
-    extern int    A2M_FRM_TSPLIT, A2M_FRM_TWIDTH, A2M_FRM_TBORDER;
-    extern int    A2M_FRM_REF, A2M_FRM_HLINES, A2M_FRM_VLINES, A2M_FRM_TTITLE;
-    
-    /* Public HTML specific */
-    extern int    A2M_HTML_TCOLOR, A2M_HTML_TBORDER, A2M_HTML_TOC;
-    extern char   *A2M_HTML_BODY;
-    extern U_ch   *A2M_HTML_TITLE;
-    extern int    A2M_HTML_LTGT;
-    extern int    A2M_HTML_STRIP;
-    extern int    A2M_HTML_TTITLE; /* JMP 12-02-99 */
-    extern int    A2M_HTML_GIFTOBMP; /* JMP 16-12-97 */
-    extern int    A2M_HTML_GIFTOPNG; /* JMP 23-08-15 */
-    extern char   *A2M_HTML_STYLE; /* JMP 09-05-99 */
-    extern char   *A2M_HTML_RELSTYLE; /* JMP 29-01-2004 */
-    extern char   *A2M_HTML_TARGET ; /* JMP 28-02-2004 */
-    extern int    A2M_HTML_AUTOLINK; /* JMP 20-10-01 */
-    extern int    A2M_HTML_IMGWIDTH;    /* JMP 29-06-02 */
-    extern int    A2M_HTML_IMGBORDER;   /* JMP 29-06-02 */
-    extern int    A2M_HTML_OEMTOANSI; /* JMP 16-08-10 */
-    extern int    A2M_HTML_NOINLINESTYLE; /* JMP 25-09-10 */
-    extern char   *A2M_HTML_TABLECLASS; // JMP 4/10/2013
-    extern char   *A2M_HTML_TRCLASS; // JMP 4/10/2013
-    extern char   *A2M_HTML_THCLASS; // JMP 4/10/2013
-    extern char   *A2M_HTML_TDCLASS; // JMP 4/10/2013
-    
-    
-    
-    /* Public CSV specific */
-    extern int    A2M_CSV_SEP, A2M_CSV_QUOTE, A2M_CSV_NA;
-    
-    /* Private */
-    extern A2MPPR   *A2M_PPRS;
-    extern int      A2M_NB_PPRS;
-    extern A2MANCHOR **A2M_ANCHORS;
-    extern int      A2M_NB_ANCHORS, A2M_NB_FNOTES;
-    extern char     **A2M_FNOTES;
-    
-    extern int     A2M_TBLID, A2M_FRAMEID, A2MGRFID, A2M_FONTSIZE, A2MGRFOBJID;
-    extern double  A2MGRFDIM[3], A2MGRF0[3], A2MGRFSCALE[3], A2MGRFORIG[3];
-    extern FILE    *A2M_fdfrm, *A2M_fdtbl, *A2M_fdfrw;
+/* Public (Modifiables par programme) */
+inline int A2M_TFONTSIZE = 8;
+inline int A2M_FONTSIZE = 10;
+inline int A2M_FONTINCR = 2;
+inline int A2M_FONTFAMILY = 'H';
+inline int A2M_TFONTFAMILY = 'H'; /* JMP 26-02-98 */
+inline int A2M_TBREAK = 1;
+inline int A2M_TPAGE = 0;
+inline int A2M_GPAGE = 0; /* JMP 08-09-97 */
+inline U_ch A2M_CURTAG[41] = "par_0";
+inline U_ch *A2M_PGHEAD = 0;
+inline U_ch *A2M_PGFOOT = 0;
+inline int A2M_CMDCH = '.';
+inline int A2M_ESCCH = '\\';
+inline int A2M_SEPCH = '&';
+inline int A2M_DEFCH = '&';
+inline int A2M_TSHADING_COL[2] = {4, 4};
+inline int A2M_TSHADING_BRUSH[2] = {7, 5};
+inline int A2M_NUMBERS = 1;
+inline int A2M_LFON = 0;
+inline int A2M_BLON = 0;
+inline A2MTOP **A2M_TOPICS = 0;  /* JMP 17-05-99 */
+inline int A2M_NB_TOPICS = 0; /* JMP 17-05-99 */
+inline int A2M_TOPS_CASE = 1; /* JMP 21-05-99 */
+inline int A2M_TOPS_AUTO = 1; /* JMP 21-05-99 */
+inline int A2M_TOPS_PARTIAL = 0; /* JMP 21-05-99 */
+inline int A2M_TOPS_TITLE = 0; /* JMP 24-05-99 */
+inline int A2M_MAXPARLEVEL = 7;  /* JMP 03-09-11 */
+inline int A2M_GR_MULTIBAR = 0;  /* JMP 21-11-2011 */
+
+/* Public GDI specific */
+inline int A2M_GDI_COLOR = 1;
+inline int A2M_GDI_TBORDER = 2;
+inline int A2M_GDI_LMARG = 12;
+inline int A2M_GDI_RMARG = 12;
+inline int A2M_GDI_TMARG = 12;
+inline int A2M_GDI_BMARG = 12;
+inline int A2M_GDI_TWIDTH_FIXED = 0; /* JMP 21-03-05  : Si 0 (dft), Ã©largi les colonnes au min du paragraphe, si 1, reste fixe*/
+
+/* Public GIF specific */
+inline int A2M_GIF_BGCOLOR[3] = {};
+inline int A2M_GIF_TRCOLOR[3] = {};
+inline int A2M_GIF_INTER = 0;
+inline int A2M_GIF_TRANS = 0;
+inline int A2M_GIF_WIDTH = 0;
+inline int A2M_GIF_HEIGHT = 0;
+inline int A2M_GIF_KEEP = 0;
+inline int A2M_GIF_RESIZE = 0;
+inline char *A2M_GIF_FRAC = 0;
+inline int A2M_GIF_FONT = 0;
+inline int A2M_GIF_FILLED = 0;
+
+/* Public RTF specific */
+inline int A2M_RTF_TCOLOR = 1;
+inline int A2M_RTF_TBORDER = 1;
+inline int A2M_RTF_TOC = 0;
+inline U_ch *A2M_RTF_TITLE = 0;
+inline U_ch *A2M_RTF_COPYRIGHT = 0;
+inline int A2M_RTF_TCOL1 = 60; /* mm */
+inline int A2M_RTF_TCOLN = 15; /* mm */
+inline int A2M_RTF_TSPLIT = 1;
+inline int A2M_RTF_TWIDTH = 165;
+inline int A2M_RTF_HLINES = 0;
+inline int A2M_RTF_VLINES = 0;
+inline int A2M_RTF_COMPRESS = 1;
+inline int A2M_RTF_GIFTOBMP = 0; /* JMP 16-12-97 */
+inline int A2M_RTF_GIFTOPNG = 0; /* JMP 23-08-15 */
+inline int A2M_RTF_OEMTOANSI = 1; /* JMP 12-04-07 */
+
+/* Public MAKER specific */
+inline int A2M_FRM_TCOLOR = 1;
+inline int A2M_FRM_TCOL1 = 60; /* mm */
+inline int A2M_FRM_TCOLN = 15; /* mm */
+inline int A2M_FRM_TSPLIT = 1;
+inline int A2M_FRM_TWIDTH = 165;
+inline int A2M_FRM_TBORDER = 2;
+inline int A2M_FRM_REF = 1;
+inline int A2M_FRM_HLINES = 0;
+inline int A2M_FRM_VLINES = 0;
+inline int A2M_FRM_TTITLE= 1;
+
+/* Public HTML specific */
+inline int A2M_HTML_TCOLOR = 0;
+inline int A2M_HTML_TBORDER = 1;
+inline int A2M_HTML_TOC = 0;
+inline char *A2M_HTML_BODY = 0;
+inline U_ch *A2M_HTML_TITLE = 0;
+inline int A2M_HTML_LTGT = 0;
+inline int A2M_HTML_STRIP = 0;
+inline int A2M_HTML_TTITLE= 1; /* JMP 12-02-99 */
+inline int A2M_HTML_GIFTOBMP = 0; /* JMP 16-12-97 */
+inline int A2M_HTML_GIFTOPNG = 0; /* JMP 23-08-15 */
+inline char *A2M_HTML_STYLE = 0; /* JMP 09-05-99 */
+inline char *A2M_HTML_RELSTYLE = 0; /* JMP 29-01-2004 */
+inline char *A2M_HTML_TARGET = 0; /* JMP 28-02-2004 */
+inline int A2M_HTML_AUTOLINK = 1; /* JMP 20-10-01 */
+inline int A2M_HTML_IMGWIDTH = 0;    /* JMP 29-06-02 */
+inline int A2M_HTML_IMGBORDER = -1;   /* JMP 29-06-02 */
+inline int A2M_HTML_OEMTOANSI = 1; /* JMP 16-08-10 */
+inline int A2M_HTML_NOINLINESTYLE = 0; /* JMP 25-09-10 */
+inline char *A2M_HTML_TABLECLASS = 0; // JMP 4/10/2013
+inline char *A2M_HTML_TRCLASS = 0; // JMP 4/10/2013
+inline char *A2M_HTML_THCLASS = 0; // JMP 4/10/2013
+inline char *A2M_HTML_TDCLASS = 0; // JMP 4/10/2013
+
+/* Public CSV specific */
+inline int A2M_CSV_SEP = ',';
+inline int A2M_CSV_QUOTE = '"';
+inline int A2M_CSV_NA = 1;
+
+/* Private */
+inline A2MPPR *A2M_PPRS = 0;
+inline int A2M_NB_PPRS = 0;
+inline A2MANCHOR **A2M_ANCHORS = 0;
+inline int A2M_NB_ANCHORS = 0;
+inline int A2M_NB_FNOTES = 0;
+inline char **A2M_FNOTES = 0;
+
+inline int A2M_TBLID = 0;
+inline int A2M_FRAMEID = 0;
+inline int A2MGRFID = 0;
+inline int A2MGRFOBJID=1;
+inline double A2MGRFDIM[3] = {};
+inline double A2MGRF0[3] = {};
+inline double A2MGRFSCALE[3] = {};
+inline double A2MGRFORIG[3] = {};
+inline FILE *A2M_fdfrm = 0;
+inline FILE *A2M_fdtbl = 0;
+inline FILE *A2M_fdfrw = 0;
 
 /************ FUNCTIONS PROTOTYPES *******************/
 /* s_a2mrd.cpp */
@@ -654,7 +715,9 @@ int A2mHtmlFNote(char* ref);
 /* s_a2mmsg.cpp */
 void A2mMessage(char *msg);
 /* Public A2mMessage */
-extern void (*A2mMessage_super)(char* msg); // if not null, replaces the default implementation A2mMessage()
+// Hook: if not null, replaces the default implementation of A2mMessage()
+// (same convention as the *_super hooks of api/k_super.h)
+inline void (*A2mMessage_super)(char* msg) = nullptr;
 void A2mMessage_toggle(int IsOn);
 
 /* s_a2mcsv.cpp */
@@ -857,3 +920,47 @@ int A2mChrtEnd(int hdl);
 int A2mChrtPrintGrf(int hdl, A2MGRF* grf);
 
 #endif /* DOSWIN ... */
+
+/****** GRAPH DEVICES (tables) ************/
+
+/* MIF (FrameMaker) graph device (functions in s_a2mfrm.cpp) */
+inline A2MGRFDEV A2M_FR_GRF_DEV = {
+    .init = A2mFrGrfInit,
+    .end = A2mFrGrfEnd,
+    .pen = A2mFrGrfPen,
+    .brush = A2mFrGrfBrush,
+    .line = A2mFrGrfLine,
+    .text = A2mFrGrfText,
+    .label = 0,
+    .par = A2mFrGrfPar,
+    .group_obj = A2mFrGrfGroupObj,
+    .group = A2mFrGrfGroup,
+    .box = A2mFrGrfBox,
+    .poly_line = A2mFrGrfPolyLine,
+    .poly_bar = A2mFrGrfPolyBar,
+    .prepare = A2mFrGrfPrepare,
+    .get_pen = A2mFrGrfGetPen,
+    .get_brush = A2mFrGrfGetBrush
+};
+
+#if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
+/* Windows GDI graph device (functions in s_a2mgdi.cpp) */
+inline A2MGRFDEV A2M_GDI_GRF_DEV = {
+    .init = A2mGdiGrfInit,
+    .end = A2mGdiGrfEnd,
+    .pen = 0,           /* A2mGdiGrfPen */
+    .brush = 0,         /* A2mGdiGrfBrush */
+    .line = A2mGdiGrfLine,
+    .text = 0,          /* A2mGdiGrfText */
+    .label = 0,
+    .par = A2mGdiGrfPar,
+    .group_obj = A2mGdiGrfGroupObj,
+    .group = A2mGdiGrfGroup,
+    .box = A2mGdiGrfBox,
+    .poly_line = A2mGdiGrfPolyLine,
+    .poly_bar = A2mGdiGrfPolyBar,
+    .prepare = A2mGdiGrfPrepare,
+    .get_pen = 0,       /* A2mGdiGrfGetPen */
+    .get_brush = 0      /* A2mGdiGrfGetBrush */
+};
+#endif

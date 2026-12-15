@@ -8,29 +8,11 @@ int A2mHtmlPrintFdTxt(FILE *fd, U_ch *txt);
 /********************* Parameters *************************/
 
 /* Public */
-int     A2M_HTML_TCOLOR = 0;  /* JMP 12-02-99 */
-int     A2M_HTML_TBORDER = 1, A2M_HTML_TOC = 0;
-char    *A2M_HTML_BODY = 0;
 int     A2M_HTML_IS_GIF = 1;
 /* = "TEXT=\"#000000\" BGCOLOR=\"#FFFFC0\" LINK=\"#0000FF\" ALINK=\"#FF00FF\" VLINK=\"#800080\"";
 */
-U_ch    *A2M_HTML_TITLE = 0;
-int     A2M_HTML_GIFTOBMP = 0; /* JMP 16-12-97 */
-int     A2M_HTML_GIFTOPNG = 0; /* JMP 23-08-2015 */
-char    *A2M_HTML_STYLE = 0; /* JMP 09-05-99 */
-char    *A2M_HTML_RELSTYLE = 0; /* JMP 29-01-2004 */
-char    *A2M_HTML_TARGET = 0; /* JMP 28-02-2004 */
-int     A2M_HTML_AUTOLINK = 1; /* JMP 20-10-01 */
 
-int     A2M_HTML_IMGWIDTH = 0;    /* JMP 29-06-02 */
-int     A2M_HTML_IMGBORDER = -1;  /* JMP 29-06-02 */
-int     A2M_HTML_OEMTOANSI = 1;     /* JMP 16-08-10 */
-int     A2M_HTML_NOINLINESTYLE = 0;    /* JMP 25-09-10 */
 
-char    *A2M_HTML_TABLECLASS = 0; //  0 = Défaut class, "" = no class, "classname" = user class
-char    *A2M_HTML_TRCLASS = 0; //  0 = Défaut class, "" = no class, "classname" = user class
-char    *A2M_HTML_THCLASS = 0; //  0 = Défaut class, "" = no class, "classname" = user class
-char    *A2M_HTML_TDCLASS = 0; //  0 = Défaut class, "" = no class, "classname" = user class
 
 /* Private */
 FILE    *A2M_fdhtm, *A2M_fdhhc, *A2M_fdhhk, *A2M_fdtoc;
@@ -38,9 +20,6 @@ A2MFNT  A2M_CURFONT;
 int     A2M_LEVEL = 0, A2M_HTMLREF = 0;
 int     A2M_GIF_CNT = 0;
 int     A2M_TABS[10], A2M_NB_TABS;
-int     A2M_HTML_LTGT = 0;
-int     A2M_HTML_STRIP = 0;
-int     A2M_HTML_TTITLE= 1; /* JMP 12-02-99 */
 
 /* Private */
 int     A2M_HTML_TOPIC = -1, A2M_HTML_HELP = 0, A2M_HTML_LEVEL = 0;

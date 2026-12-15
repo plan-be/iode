@@ -3,8 +3,6 @@
 #include "s_a2m.h"
 
 
-void (*A2mMessage_super)(char*); // if not null, replaces the default implementation A2mMessage()
-
 /*==================================================================
 Fonction appelée pour afficher les messages en cours d'impression des
 fichiers A2M provenant des fonctions A2mToMif(), etc.
@@ -48,7 +46,7 @@ void A2mMessage_null(char*msg)
 void A2mMessage_toggle(int IsOn)
 {
     static int  Current_IsOn = 1;
-    static void (*A2mMessage_super_ptr)(char*); 
+    static decltype(A2mMessage_super) A2mMessage_super_ptr = nullptr;
     
     if(IsOn && !Current_IsOn) { 
         A2mMessage_super = A2mMessage_super_ptr;

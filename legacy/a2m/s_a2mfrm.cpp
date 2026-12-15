@@ -14,12 +14,6 @@ extern int A2MGRFBARNB;
 /* Public */
 int    A2M_FRM_GIFTOBMP = 0; /* JMP 01-04-03 */
 int    A2M_FRM_GIFTOPNG = 0; /* JMP 23-08-2015 */
-int    A2M_FRM_TCOLOR = 1;
-int    A2M_FRM_TCOL1 = 60; /* mm */
-int    A2M_FRM_TCOLN = 15; /* mm */
-int    A2M_FRM_TSPLIT = 1, A2M_FRM_TWIDTH = 165, A2M_FRM_TBORDER = 2;
-int    A2M_FRM_REF = 1, A2M_FRM_HLINES = 0, A2M_FRM_VLINES = 0;
-int    A2M_FRM_TTITLE= 1; /* JMP 30-07-98 */
 double A2M_FRM_BRECT[2] = {9.33, 6.4}; /* cm */  /* JMP 25-02-99 */
 int    A2M_FRM_DPI = 120;               /* JMP 18-02-99 */
 double A2M_FRM_PENWIDTH = 2.0;          /* JMP 18-02-99 */
@@ -27,8 +21,6 @@ double A2M_FRM_PENWIDTH = 2.0;          /* JMP 18-02-99 */
 char   *A2M_FRM_BASEFONT = "Arial"; /* JMP 05-01-2017 */
 
 /* Private */
-FILE    *A2M_fdfrm = 0, *A2M_fdtbl = 0, *A2M_fdfrw = 0;
-int     A2M_TBLID = 0, A2M_FRAMEID = 0;
 int A2mFrColorCatalog(void);
 int A2mFrPrintNewPage(A2MPAGE *apg);
 char    *A2M_FRCOLORS[] = {
@@ -1258,12 +1250,10 @@ int A2mFrmReadIni(char * filename)
 /*NH*/
 /***************** GRAPHICS ***********************/
 
-extern int (*A2M_FR_GRF_FNS[])();
-
 /*NH*/
 int A2mFrPrintGrf(A2MGRF * agrf)
 {
-    A2M_GRF_FNS = A2M_FR_GRF_FNS;
+    A2M_GRF_DEV = &A2M_FR_GRF_DEV;
     agrf->print();
     return(0);
 }
@@ -1561,23 +1551,5 @@ int A2mFrGrfGetBrush(int props, A2MBRUSH * brush)
 
 /******* FUNCTION TABLE FOR FRAME ***********/
 
-int (*A2M_FR_GRF_FNS[])() = {
-    (int (*)())A2mFrGrfInit,
-    (int (*)())A2mFrGrfEnd,
-    (int (*)())A2mFrGrfPen,
-    (int (*)())A2mFrGrfBrush,
-    (int (*)())A2mFrGrfLine,
-    (int (*)())A2mFrGrfText,
-    0,
-    (int (*)())A2mFrGrfPar,
-    A2mFrGrfGroupObj,
-    A2mFrGrfGroup,
-    (int (*)())A2mFrGrfBox,
-    (int (*)())A2mFrGrfPolyLine,
-    (int (*)())A2mFrGrfPolyBar,
-    A2mFrGrfPrepare,
-    (int (*)())A2mFrGrfGetPen,
-    (int (*)())A2mFrGrfGetBrush
-};
 
 

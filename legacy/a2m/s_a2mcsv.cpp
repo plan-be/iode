@@ -5,9 +5,6 @@
 /********************* Parameters *************************/
 
 /* Public */
-int     A2M_CSV_SEP = ',';
-int     A2M_CSV_QUOTE = '"';
-int     A2M_CSV_NA = 1;
 
 /* Private */
 FILE    *A2M_fdcsv;

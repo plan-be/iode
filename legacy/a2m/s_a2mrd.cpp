@@ -4,29 +4,14 @@
 /***************************************************************/
 
 U_ch    A2M_CURTAG1[41], A2M_CURCTAG[41], A2M_GALIGN;
-A2MPPR  *A2M_PPRS;
-int     A2M_NB_PPRS;
 int     A2M_CUROBJ = 0;
-A2MTOP  **A2M_TOPICS = 0;
-int     A2M_NB_TOPICS = 0;
 int     A2M_CURTOPIC = -1;
 
 /*********** MODIFIABLES PAR PROGRAMME *****************/
-U_ch    A2M_CURTAG[41] = "par_0";
-U_ch    *A2M_PGHEAD = 0, *A2M_PGFOOT = 0;
 U_ch    *A2M_IMGPATH = 0; /* JMP 24-09-10 */
-int     A2M_CMDCH = '.', A2M_ESCCH = '\\', A2M_DEFCH = '&',
-        A2M_SEPCH = '&';
 U_ch    *A2M_IGNORECHARS = 0;
-int     A2M_LFON = 0, A2M_BLON = 0,
-        A2M_TBREAK = 1, A2M_TPAGE = 0, A2M_GPAGE = 0; /* JMP 08-09-97 */
-int     A2M_TSHADING_COL[2] = {4, 4}, A2M_TSHADING_BRUSH[2] = {7, 5};
 double  *A2M_TWIDTHS = 0;
 int     A2M_NB_TWIDTHS = 0;
-int     A2M_TOPS_CASE = 1; /* JMP 21-05-99 */
-int     A2M_TOPS_AUTO = 1; /* JMP 21-05-99 */
-int     A2M_TOPS_PARTIAL = 0; /* JMP 21-05-99 */
-int     A2M_TOPS_TITLE = 0; /* JMP 24-05-99 */
 
 /*NH*/
 A2MFILE *A2MFILE::open(char    *filename, int     type)
@@ -2434,8 +2419,7 @@ int A2mHHReplace1(U_ch* res, U_ch* txt, U_ch* txtu, A2MTOP* atp)
 
 /****************** ANCHORS *****************************/
 
-int         A2M_NB_ANCHORS = 0, A2M_IN_ANCHOR = 0;
-A2MANCHOR   **A2M_ANCHORS = 0;
+int A2M_IN_ANCHOR = 0;
 
 /*NH*/
 int A2MFILE::read_anchor(int save)
@@ -2516,8 +2500,6 @@ int A2mFindAnchor(char *ref)
 }
 
 
-int     A2M_NB_FNOTES = 0;
-char    **A2M_FNOTES = 0;
 
 /*NH*/
 int A2mFreeFNotes()
