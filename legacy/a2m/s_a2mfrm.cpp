@@ -225,7 +225,7 @@ int A2mFrPrintObj(std::unique_ptr<A2MOBJ> ao)
     A2mMessage(msg);
 
     if(ao->ao_type == A2M_PAR)
-        A2mFrPrintPar(ao->get<A2MPAR>(), 0, 0, 0, 0, -1, "");
+        A2mFrPrintPar(*ao->get<A2MPAR>(), 0, 0, 0, 0, -1, "");
 
     if(ao->ao_type == A2M_TBL)
         A2mFrPrintTbl(*ao->get<A2MTBL>());
@@ -277,19 +277,19 @@ int A2mFrCalcBlc(A2MPAR& ap)
 }
 
 /*NH*/
-int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, const std::string& var)
+int A2mFrPrintPar(A2MPAR& ap, int dest, int shift, int tbl, int grf, int just, const std::string& var)
 {
     FILE    *fd;
     int     i;
     //int     blc;
 
-    if(ap == 0 || ap->ap_strs.empty()) return(0);
-    ap->set_ppr();
+    if(ap.ap_strs.empty()) return(0);
+    ap.set_ppr();
     if(dest) fd = A2M_fdtbl.get();
     else     fd = A2M_fdfrw.get();
 
     if(shift) fprintf(fd, "     ");
-    fprintf(fd, " <Para <Pgf <PgfTag `%s'> ", ap->ap_tag.c_str());
+    fprintf(fd, " <Para <Pgf <PgfTag `%s'> ", ap.ap_tag.c_str());
 
     /* SUPPR JMP 7/4/2008 pb frame et html
         blc = A2mFrCalcBlc(ap);
@@ -298,7 +298,7 @@ int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, 
     /*    if(blc != 0) fprintf(fd, " <PgfLIndent  %d pt>  <PgfFIndent  %d pt> ", 2* blc, 2* blc);
     SUPPR JMP 7/4/2008 pb frame et html
     */
-    if(just >= 0 && just != ap->ap_ppr.pp_just) {  /* JMP 14-04-00 */
+    if(just >= 0 && just != ap.ap_ppr.pp_just) {  /* JMP 14-04-00 */
         fprintf(fd, "<PgfAlignment ");
         switch(just) {
             case 1 :
@@ -320,8 +320,8 @@ int A2mFrPrintPar(A2MPAR * ap, int dest, int shift, int tbl, int grf, int just, 
     }
 
     fprintf(fd, "> <ParaLine ");
-    for(i = 0 ; i < ap->ap_strs.size() ; i++)
-        A2mFrPrintStr(fd, *ap, i);
+    for(i = 0 ; i < ap.ap_strs.size() ; i++)
+        A2mFrPrintStr(fd, ap, i);
 
     if(!var.empty()) fprintf(fd, "\n    <Variable <VariableName `%s'>>\n", var.c_str());
 
@@ -641,7 +641,7 @@ int A2mFrPrintTbl(A2MTBL& at)
 {
     /* 1. fdfrw */
     if(at.at_title && A2M_FRM_TTITLE == 0)
-        A2mFrPrintPar(at.at_title.get(), 0, 0, A2M_TBLID, 0, -1, "");
+        A2mFrPrintPar(*at.at_title, 0, 0, A2M_TBLID, 0, -1, "");
     else {
         fprintf(A2M_fdfrw.get(), " <Para <Pgf <PgfTag `Table'>>\n"); /* JMP 25-02-99 */
         fprintf(A2M_fdfrw.get(), "  <ParaLine <ATbl %d>>\n", A2M_TBLID);
@@ -659,7 +659,7 @@ int A2mFrPrintTbl(A2MTBL& at)
     if(at.at_title && A2M_FRM_TTITLE) {
         fprintf(A2M_fdtbl.get(), " <TblTitle\n");
         fprintf(A2M_fdtbl.get(), "    <TblTitleContent\n");
-        A2mFrPrintPar(at.at_title.get(), 1, 0, 0, 0, -1, "Table Continuation");
+        A2mFrPrintPar(*at.at_title, 1, 0, 0, 0, -1, "Table Continuation");
         fprintf(A2M_fdtbl.get(), "    > # end of TblTitleContent\n");
         fprintf(A2M_fdtbl.get(), "   > # end of TblTitle\n");
     }
@@ -669,7 +669,7 @@ int A2mFrPrintTbl(A2MTBL& at)
 
     fprintf(A2M_fdtbl.get(), " >\n");
 
-    if(at.at_footnote) A2mFrPrintPar(at.at_footnote.get(), 0, 0, 0, 0, -1, "");
+    if(at.at_footnote) A2mFrPrintPar(*at.at_footnote, 0, 0, 0, 0, -1, "");
     return(0);
 }
 
@@ -816,7 +816,7 @@ int A2mFrPrintTblLines(A2MTBL& at, int hbf)
             just = tc->atc_center;                                      /* JMP 28-01-99 */
             if(tc->atc_center == 5) just = -1; /* JMP 28-01-99 */
             if(tc->atc_center >= 6) just -= 6; /* JMP 17-03-00 */
-            A2mFrPrintPar(tc->atc_par.get(), 1, 6, 0, 0, just, "");
+            if(tc->atc_par) A2mFrPrintPar(*tc->atc_par, 1, 6, 0, 0, just, "");
             fprintf(A2M_fdtbl.get(), "     >\n");
             if(line) fprintf(A2M_fdtbl.get(), "     <CellTRuling `Thin'>\n");
             fprintf(A2M_fdtbl.get(), "    >\n");
@@ -1250,7 +1250,7 @@ int A2mFrGrfInit(A2MGRF& ag)
 
     A2mFrGrfPrepare();
     if(prTitle)
-        A2mFrPrintPar(prTitle, 0, 0, 0, A2M_FRAMEID, -1, "");
+        A2mFrPrintPar(*prTitle, 0, 0, 0, A2M_FRAMEID, -1, "");
     else
         fprintf(fdfrw, " <Para <Pgf <PgfTag `GraphTitle'>> <ParaLine <AFrame %d>>>\n", A2M_FRAMEID);
 
@@ -1274,7 +1274,7 @@ int A2mFrGrfEnd(A2MGRF& ag)
     A2MPAR  *prFootnote = ag.ag_footnote.get();
 
     fprintf(fd, " > # end frame %d\n", A2M_FRAMEID++);
-    A2mFrPrintPar(prFootnote, 0, 0, 0, 0, -1, "");
+    if(prFootnote) A2mFrPrintPar(*prFootnote, 0, 0, 0, 0, -1, "");
     return(0);
 }
 

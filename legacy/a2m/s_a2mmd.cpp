@@ -318,7 +318,7 @@ std::string A2mMDCalcResetAttr()
 
 /*NH*/
 // returns the Markdown codes changing the attributes of the string n-1 (or fntt) to those of the string n
-std::string A2mMDCalcAttr(A2MPAR& ap, int n, A2MFNT& fntt)
+std::string A2mMDCalcAttr(A2MPAR& ap, int n, const A2MFNT& fntt)
 {
     A2MFNT  fnt, fntp;
     std::string buf;
@@ -506,8 +506,8 @@ int A2mMDPrintFNotes(void)
     return(0);
 }
 
-// fntt: font of the previous string (null: the attributes are not translated)
-std::string A2mMDCalcStr(A2MPAR& ap, int n, A2MFNT* fntt, int tbl, int code)
+// fntt: font of the previous string (not set: the attributes are not translated)
+std::string A2mMDCalcStr(A2MPAR& ap, int n, const std::optional<A2MFNT>& fntt, int tbl, int code)
 {
     A2MSTR          *as = &ap.ap_strs[n];
     std::string     txt;
@@ -575,7 +575,7 @@ std::string A2mMDCalcStr(A2MPAR& ap, int n, A2MFNT* fntt, int tbl, int code)
 }
 
 
-std::string A2mMDCalcStrs(A2MPAR& ap, A2MFNT* fnt, int tbl, int code)
+std::string A2mMDCalcStrs(A2MPAR& ap, const std::optional<A2MFNT>& fnt, int tbl, int code)
 {
     std::string txt;
 
@@ -587,18 +587,18 @@ std::string A2mMDCalcStrs(A2MPAR& ap, A2MFNT* fnt, int tbl, int code)
 }
 
 /*NH*/
-std::string A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
+std::string A2mMDCalcPar(A2MPAR& ap, int tbl, int tcol)
 {
     int         i, level;
     std::string tag;
     A2MFNT      fntd;
     std::string txt, tit, bullets;
 
-    if(ap == 0 || ap->ap_strs.empty()) return(txt);
-    ap->set_ppr();
-    A2mMDFindTag(ap->ap_ppr, tag);
+    if(ap.ap_strs.empty()) return(txt);
+    ap.set_ppr();
+    A2mMDFindTag(ap.ap_ppr, tag);
 
-    level = ap->ap_ppr.pp_lmarg - 16;
+    level = ap.ap_ppr.pp_lmarg - 16;
     if(level < 0) level = 0;
     else level = level / 8;
 
@@ -608,7 +608,7 @@ std::string A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
     A2mMDCalcTagFnt(tag, fntd);
     memset(&A2M_MD_CURFONT, 0, sizeof(A2MFNT));
 
-    if(tbl == 0 || !ap->ap_tag.empty()) {
+    if(tbl == 0 || !ap.ap_tag.empty()) {
         // Ajouter une ligne blanche en fin de listes LI
         if(A2M_MD_PREV == 'L' && tag[0] != 'L')
             txt += "\n";
@@ -620,7 +620,7 @@ std::string A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
                 if(i > 0) bullets += "  ";
             }
 
-            tit = A2mMDCalcStrs(*ap, &fntd, tbl, 0);
+            tit = A2mMDCalcStrs(ap, fntd, tbl, 0);
 
             // bullets = pour la TOC à la fin
             bullets += "- [" + tit + "](#T" + std::to_string(A2M_MD_TOPICS.size() + 1) + ")";
@@ -638,17 +638,17 @@ std::string A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
         }
 
         else if(tag[0] == 'L') {
-            txt += "- " + A2mMDCalcStrs(*ap, &fntd, tbl, 0) + "\n";
+            txt += "- " + A2mMDCalcStrs(ap, fntd, tbl, 0) + "\n";
             A2M_MD_PREV = 'L';
         }
 
         else if(tag == "PRE") {
-            txt += "```\n" + A2mMDCalcStrs(*ap, NULL, tbl, 1) + "\n```";
+            txt += "```\n" + A2mMDCalcStrs(ap, std::nullopt, tbl, 1) + "\n```";
             if(!tbl) txt += "\n\n";
             A2M_MD_PREV = 'C';
         }
         else {
-            txt += A2mMDCalcStrs(*ap, &fntd, tbl, 0);
+            txt += A2mMDCalcStrs(ap, fntd, tbl, 0);
             if(!tbl) txt += "\n\n";
             A2M_MD_PREV = 'P';
         }
@@ -660,7 +660,7 @@ std::string A2mMDCalcPar(A2MPAR* ap, int tbl, int tcol)
 /*NH*/
 int A2mMDPrintPar(A2MPAR& ap, int tbl, int tcol)
 {
-    fprintf(A2M_fdmd, "%s", A2mMDCalcPar(&ap, tbl, tcol).c_str());
+    fprintf(A2M_fdmd, "%s", A2mMDCalcPar(ap, tbl, tcol).c_str());
     return(0);
 }
 

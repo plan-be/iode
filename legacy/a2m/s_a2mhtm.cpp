@@ -359,7 +359,7 @@ int A2mHtmlEnd()
     A2M_fdhtm = 0;
 
     if(A2M_HTML_HELP) {
-        A2mHtmlPrintTopicCnt((A2MTOP *)0);
+        A2mHtmlEndTopicCnt();
         A2mHtmlPost(A2M_fdhhc);
         fclose(A2M_fdhhc);
         A2M_fdhhc = 0;
@@ -389,13 +389,13 @@ int A2mHtmlPrintObj(A2MOBJ& ao)
     sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
     A2mMessage(msg);
     if(ao.ao_type == A2M_PAR)
-        A2mHtmlPrintPar(ao.get<A2MPAR>(), 0, 0);
+        A2mHtmlPrintPar(*ao.get<A2MPAR>(), 0, 0);
 
     if(ao.ao_type == A2M_TOPIC)
-        A2mHtmlPrintTopic(ao.get<A2MTOP>(), 0);
+        A2mHtmlPrintTopic(*ao.get<A2MTOP>(), 0);
 
     if(ao.ao_type == A2M_TOPICALIAS) /* JMP 09-09-99 */
-        A2mHtmlPrintTopic(ao.get<A2MTOP>(), 1);
+        A2mHtmlPrintTopic(*ao.get<A2MTOP>(), 1);
 
     if(ao.ao_type == A2M_TBL)
         A2mHtmlPrintTbl(*ao.get<A2MTBL>());
@@ -413,15 +413,15 @@ int A2mHtmlPrintObj(std::unique_ptr<A2MOBJ> ao)
 }
 
 /*NH*/
-int A2mHtmlPrintTopic(A2MTOP* atp, int alias)
+int A2mHtmlPrintTopic(A2MTOP& atp, int alias)
 {
     char    buf[256];
     int     i;
 
-    if(A2M_HTML_HELP == 0 || atp == 0) return(0);
+    if(A2M_HTML_HELP == 0) return(0);
 
     if(alias == 0) A2mHtmlPrintTopicCnt(atp);
-    A2mHtmlPrintTopicKey(*atp);
+    A2mHtmlPrintTopicKey(atp);
 
     if(A2M_fdhtm != NULL) {
         for(i = 0 ; i < A2M_LEVEL ; i++) fprintf(A2M_fdhtm, "</UL>\n");
@@ -433,7 +433,7 @@ int A2mHtmlPrintTopic(A2MTOP* atp, int alias)
         A2M_fdhtm = NULL;
     }
 
-    sprintf(buf, "T%04d.htm", atp->atp_nb);
+    sprintf(buf, "T%04d.htm", atp.atp_nb);
     A2M_fdhtm = fopen(buf, "w+");
     A2mHtmlPre(A2M_fdhtm, "");
 
@@ -489,21 +489,21 @@ int A2mHtmlCloseTab(int blc)
 */
 
 /*NH*/
-int A2mHtmlPrintPar(A2MPAR * ap, int tbl, int tcol)
+int A2mHtmlPrintPar(A2MPAR& ap, int tbl, int tcol)
 {
     int     i, level, blc;
     std::string tag;
     char    *just;
     A2MFNT  fntd;
 
-    if(ap == 0 || ap->ap_strs.empty()) {
+    if(ap.ap_strs.empty()) {
         if(tbl) fprintf(A2M_fdhtm, "&nbsp;"); /* JMP 31-12-98 */
         return(0);
     }
-    ap->set_ppr();
-    A2mHtmlFindTag(ap->ap_ppr, tag);
+    ap.set_ppr();
+    A2mHtmlFindTag(ap.ap_ppr, tag);
 
-    level = ap->ap_ppr.pp_lmarg - 16;
+    level = ap.ap_ppr.pp_lmarg - 16;
     if(level < 0) level = 0;
     else level = level / 8;
 
@@ -521,7 +521,7 @@ int A2mHtmlPrintPar(A2MPAR * ap, int tbl, int tcol)
     if(blc) A2mHtmlOpenTab(blc);
     }
     GB 29/04/2004 */
-    switch(ap->ap_ppr.pp_just) {
+    switch(ap.ap_ppr.pp_just) {
     case 1 :
         just = "CENTER";
         break;
@@ -537,14 +537,14 @@ int A2mHtmlPrintPar(A2MPAR * ap, int tbl, int tcol)
         break;
     }
 
-    if(tbl == 0 || tag != "P" || !ap->ap_tag.empty()) {
+    if(tbl == 0 || tag != "P" || !ap.ap_tag.empty()) {
         if(tag[0] == 'H') fprintf(A2M_fdhtm, "<A NAME=\"REF%d\"></A>", ++A2M_HTMLREF); /* JMP 30-04-00 */
         fprintf(A2M_fdhtm, "<%s", tag.c_str());
         if(just && A2M_HTML_STYLE.empty() && A2M_HTML_RELSTYLE.empty()) /* JMP 29-01-2004 */
             fprintf(A2M_fdhtm, " ALIGN=%s", just);
-        if(!ap->ap_tag.empty()) fprintf(A2M_fdhtm, " class=\"%s\"", ap->ap_tag.c_str());/* JMP 25-01-2004 */
+        if(!ap.ap_tag.empty()) fprintf(A2M_fdhtm, " class=\"%s\"", ap.ap_tag.c_str());/* JMP 25-01-2004 */
         if(tcol == 0) {
-            blc = A2mHtmlCalcBlc(*ap);
+            blc = A2mHtmlCalcBlc(ap);
             if(blc && A2M_HTML_NOINLINESTYLE == 0)
                 fprintf(A2M_fdhtm, " STYLE=\"margin-left:%dpt\" ", blc*2); /* JMP 25-09-10 */
         }
@@ -557,9 +557,9 @@ int A2mHtmlPrintPar(A2MPAR * ap, int tbl, int tcol)
     A2mHtmlCalcTagFnt(tag, fntd);
     memset(&A2M_CURFONT, 0, sizeof(A2MFNT));
 
-    for(i = 0 ; i < ap->ap_strs.size() ; i++) A2mHtmlPrintStr(*ap, i, fntd, tbl);
+    for(i = 0 ; i < ap.ap_strs.size() ; i++) A2mHtmlPrintStr(ap, i, fntd, tbl);
 
-//    if(tbl && (i == 0 || (i == 1 && ap->ap_strs[0].as_txt.empty())))
+//    if(tbl && (i == 0 || (i == 1 && ap.ap_strs[0].as_txt.empty())))
 //        fprintf(A2M_fdhtm, "&nbsp;"); /* JMP 31-12-98 */
     A2mHtmlResetFont();
 
@@ -1168,7 +1168,7 @@ int A2mHtmlPrintTbl(A2MTBL& at)
     if(b < 0) b = A2M_HTML_TBORDER;
     for(i = 0 ; i < A2M_LEVEL ; i++) fprintf(A2M_fdhtm, "</UL>\n");
     A2M_LEVEL = 0;
-    if(A2M_HTML_TTITLE == 0) A2mHtmlPrintPar(at.at_title.get(), 0, 0);
+    if(A2M_HTML_TTITLE == 0 && at.at_title) A2mHtmlPrintPar(*at.at_title, 0, 0);
 
     // <TABLE>
     if(!A2M_HTML_TABLECLASS)
@@ -1185,7 +1185,8 @@ int A2mHtmlPrintTbl(A2MTBL& at)
         fprintf(A2M_fdhtm, "  <TH%s", A2mHtmlClass(A2M_HTML_THCLASS, "A2mTH"));
         if(at.at_nc > 1) fprintf(A2M_fdhtm, " COLSPAN=%d", at.at_nc);
         fprintf(A2M_fdhtm, ">\n");
-        A2mHtmlPrintPar(at.at_title.get(), 1, 0);
+        if(at.at_title) A2mHtmlPrintPar(*at.at_title, 1, 0);
+        else             fprintf(A2M_fdhtm, "&nbsp;");
         fprintf(A2M_fdhtm, "&nbsp;</p></TH>\n </TR></THEAD>\n");
     }
 
@@ -1260,7 +1261,8 @@ int A2mHtmlPrintTbl(A2MTBL& at)
 
             fprintf(A2M_fdhtm, ">");
 
-            A2mHtmlPrintPar(tc->atc_par.get(), 1, j);
+            if(tc->atc_par) A2mHtmlPrintPar(*tc->atc_par, 1, j);
+            else             fprintf(A2M_fdhtm, "&nbsp;");      // empty cell
             /*            if(tc->atc_par == 0 || strncmp(tc->atc_par->ap_tag, "CellDecimal", 11))
             fprintf(A2M_fdhtm, "&nbsp;</%s>\n", tdh);
             else
@@ -1275,7 +1277,7 @@ int A2mHtmlPrintTbl(A2MTBL& at)
     fprintf(A2M_fdhtm, "</TABLE>\n");
 
     A2M_LEVEL = 0;
-    A2mHtmlPrintPar(at.at_footnote.get(), 0, 0);
+    if(at.at_footnote) A2mHtmlPrintPar(*at.at_footnote, 0, 0);
     return(0);
 }
 
@@ -1299,7 +1301,7 @@ int A2mHtmlPrintGrf(A2MGRF& ag)
     {
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
         fprintf(A2M_fdhtm, "<TABLE BORDER=0><TR><TD>");
-        if(prTitle) A2mHtmlPrintPar(prTitle, 1, 0);
+        if(prTitle) A2mHtmlPrintPar(*prTitle, 1, 0);
         else        fprintf(A2M_fdhtm, "<P>Figure %d</P>\n", A2M_GIF_CNT);
         fprintf(A2M_fdhtm, "</TD></TR><TR><TD>");
         sprintf(buf, "img%d.gif", A2M_GIF_CNT);
@@ -1477,11 +1479,10 @@ int A2mHtmlPrintFdTxt(FILE * fd, U_ch * txt)
 }
 
 /*NH*/
-int A2mHtmlPrintTopicCnt(A2MTOP *atp)
+// prints the pending entry of the table of contents (clevel: level of the next topic)
+static void A2mHtmlPrintPendingTopicCnt(int clevel)
 {
-    int     i, clevel = 0;
-
-    if(atp) clevel = atp->atp_level;
+    int     i;
 
     if(A2M_HTML_TOCLEVEL >= 0) {
         if(clevel <= A2M_HTML_TOCLEVEL &&
@@ -1526,14 +1527,27 @@ int A2mHtmlPrintTopicCnt(A2MTOP *atp)
 
     SCR_free(A2M_HTML_TOCTXT);
     A2M_HTML_TOCTXT = 0;
-    if(atp) {
-        A2M_HTML_TOCTXT   = SCR_stracpy((U_ch *)atp->atp_keyws.c_str());
-        if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi(A2M_HTML_TOCTXT, A2M_HTML_TOCTXT);
-        SCR_replace(A2M_HTML_TOCTXT, (U_ch *)"\"", (U_ch *)"'");
-        A2M_HTML_TOCPLEVEL = A2M_HTML_TOCLEVEL;
-        A2M_HTML_TOCLEVEL = clevel;
-        A2M_HTML_TOCNB    = atp->atp_nb;
-    }
+}
+
+// prints the pending entry of the table of contents and keeps the topic atp as the next entry
+int A2mHtmlPrintTopicCnt(A2MTOP& atp)
+{
+    int     clevel = atp.atp_level;
+
+    A2mHtmlPrintPendingTopicCnt(clevel);
+    A2M_HTML_TOCTXT   = SCR_stracpy((U_ch *)atp.atp_keyws.c_str());
+    if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi(A2M_HTML_TOCTXT, A2M_HTML_TOCTXT);
+    SCR_replace(A2M_HTML_TOCTXT, (U_ch *)"\"", (U_ch *)"'");
+    A2M_HTML_TOCPLEVEL = A2M_HTML_TOCLEVEL;
+    A2M_HTML_TOCLEVEL = clevel;
+    A2M_HTML_TOCNB    = atp.atp_nb;
+    return(0);
+}
+
+// prints the last pending entry of the table of contents
+int A2mHtmlEndTopicCnt()
+{
+    A2mHtmlPrintPendingTopicCnt(0);
     return(0);
 }
 

@@ -200,7 +200,7 @@ int A2MGRF::draw_grid()
 		}
 	}
 
-	A2mGrfOrigin(left.data(), right.data());
+	A2mGrfOrigin(left, right);
 	plot_grid(left, right, incr, nbdec);
 	return(0);
 }
@@ -261,12 +261,12 @@ int A2MGRF::plot()
 
 		switch(gxy->xy_type) {
 			case 'L' :  A2mGrfPlotXy(gxy->xy_axis, gxy->xy_type,
-				gxy->nobs(), gxy->xy_vals.data(), pen);
+				gxy->xy_vals, pen);
 				A2mGrfLabel(i, gxy->xy_type, *gxy->xy_title, pen);
 				pen++;
 				break;
 			case 'B' :  A2mGrfPlotXy(gxy->xy_axis, gxy->xy_type,
-				gxy->nobs(), gxy->xy_vals.data(), brush);
+				gxy->xy_vals, brush);
 				A2mGrfLabel(i, gxy->xy_type, *gxy->xy_title, brush);
 				if(A2M_GR_MULTIBAR > 0) {
 					if(gxy->xy_axis == 0) A2MGRFMULTI_Y_STACK = 1;
@@ -290,7 +290,7 @@ int A2MGRF::plot()
 
 
 
-int A2mGrfOrigin(double *left, double *right)
+int A2mGrfOrigin(const std::array<double, 3>& left, const std::array<double, 3>& right)
 {
 	GR_X_origin = GR_Y_origin = GR_Z_origin = 0.0;
 
@@ -519,9 +519,11 @@ int A2mGrfPar(int axis, double x1, double y1, A2MPAR& par, const std::string& al
     return(0);
 }
 
-int A2mGrfPlotXy(int axis, int type, int nobs, double *vals, int props)
+// vals: x,y pairs
+int A2mGrfPlotXy(int axis, int type, std::span<const double> vals, int props)
 {
 	int     i, *stacked;
+	int     nobs = (int)vals.size() / 2;
 	double  width;
 	double  y_origin, y_scale;
 	double  *multi;

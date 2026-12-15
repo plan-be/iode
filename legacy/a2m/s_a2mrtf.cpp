@@ -231,7 +231,7 @@ int A2mRtfEnd(const std::string& outfile, const A2MPPRCAT& pprs)
 #endif
 
     if(A2M_RTF_HELP) {
-	A2mRtfPrintTopicCnt((A2MTOP *)0);
+	A2mRtfEndTopicCnt();
 	fclose(A2M_fdcnt);
 	A2M_fdcnt = 0;
 	A2mRtfHpj(outfile);
@@ -267,12 +267,12 @@ int A2mRtfPrintObj(std::unique_ptr<A2MOBJ> ao)
     A2M_PGFOOT.reset();
     
     if(ao->ao_type == A2M_PAR) {
-        A2mRtfPrintPar(ao->get<A2MPAR>(), 0);
+        A2mRtfPrintPar(*ao->get<A2MPAR>(), 0);
         return(0);
 	}
 
     if(ao->ao_type == A2M_TOPIC) {
-        A2mRtfPrintTopic(ao->get<A2MTOP>());
+        A2mRtfPrintTopic(*ao->get<A2MTOP>());
         return(0);
 	}
 
@@ -329,21 +329,21 @@ int A2mRtfHpj(const std::string& outfile)
 }
 
 /*NH*/
-int A2mRtfPrintTopic(A2MTOP * atp)
+int A2mRtfPrintTopic(A2MTOP& atp)
 {
-    if(A2M_RTF_HELP == 0 || atp == 0) return(0);
+    if(A2M_RTF_HELP == 0) return(0);
 
     if(A2M_RTF_INTOPIC) fprintf(A2M_fdrtf, "\\page\n");
     A2M_RTF_INTOPIC = 1;
 
-    fprintf(A2M_fdrtf, "#{\\footnote T%04d}\n", atp->atp_nb);
+    fprintf(A2M_fdrtf, "#{\\footnote T%04d}\n", atp.atp_nb);
     fprintf(A2M_fdrtf, "${\\footnote ");
-    A2mRtfPrintTxt(A2M_fdrtf, atp->atp_keyws);
+    A2mRtfPrintTxt(A2M_fdrtf, atp.atp_keyws);
     fprintf(A2M_fdrtf, "}\n");
     fprintf(A2M_fdrtf, "K{\\footnote ");
-    A2mRtfPrintTxt(A2M_fdrtf, atp->atp_keyws);
+    A2mRtfPrintTxt(A2M_fdrtf, atp.atp_keyws);
     fprintf(A2M_fdrtf, "}\n");
-    fprintf(A2M_fdrtf, "+{\\footnote T%04d}\n", atp->atp_nb + 1);
+    fprintf(A2M_fdrtf, "+{\\footnote T%04d}\n", atp.atp_nb + 1);
 
     A2mRtfPrintTopicCnt(atp);
     return(0);
@@ -398,12 +398,9 @@ int A2mRtfPrintCntTxt(const std::string& txt)
 }
 
 /*NH*/
-int A2mRtfPrintTopicCnt(A2MTOP * atp)
+// prints the pending entry of the table of contents (clevel: level of the next topic)
+static void A2mRtfPrintPendingTopicCnt(int clevel)
 {
-    int     clevel = 0;
-
-    if(atp) clevel = atp->atp_level;
-
     if(A2M_RTF_TOCLEVEL >= 0) {
 	if(clevel <= A2M_RTF_TOCLEVEL &&
 	   A2M_RTF_TOCLEVEL >= A2M_RTF_TOCPLEVEL)  {
@@ -424,28 +421,41 @@ int A2mRtfPrintTopicCnt(A2MTOP * atp)
 
     SCR_free(A2M_RTF_TOCTXT);
     A2M_RTF_TOCTXT = 0;
-    if(atp) {
-	A2M_RTF_TOCTXT   = SCR_stracpy((U_ch *)atp->atp_keyws.c_str());
-	SCR_OemToAnsi(A2M_RTF_TOCTXT, A2M_RTF_TOCTXT);
-	A2M_RTF_TOCPLEVEL = A2M_RTF_TOCLEVEL;
-	A2M_RTF_TOCLEVEL = clevel;
-	A2M_RTF_TOCNB    = atp->atp_nb;
-	}
+}
+
+// prints the pending entry of the table of contents and keeps the topic atp as the next entry
+int A2mRtfPrintTopicCnt(A2MTOP& atp)
+{
+    int     clevel = atp.atp_level;
+
+    A2mRtfPrintPendingTopicCnt(clevel);
+    A2M_RTF_TOCTXT   = SCR_stracpy((U_ch *)atp.atp_keyws.c_str());
+    SCR_OemToAnsi(A2M_RTF_TOCTXT, A2M_RTF_TOCTXT);
+    A2M_RTF_TOCPLEVEL = A2M_RTF_TOCLEVEL;
+    A2M_RTF_TOCLEVEL = clevel;
+    A2M_RTF_TOCNB    = atp.atp_nb;
+    return(0);
+}
+
+// prints the last pending entry of the table of contents
+int A2mRtfEndTopicCnt()
+{
+    A2mRtfPrintPendingTopicCnt(0);
     return(0);
 }
 
 /*NH*/
-int A2mRtfPrintPar(A2MPAR * ap, int tbl)
+int A2mRtfPrintPar(A2MPAR& ap, int tbl)
 {
     int     i, curimg;
 
-    if(ap == 0 || ap->ap_strs.empty()) return(0);
-    A2mRtfSetParProps(*ap, tbl);
+    if(ap.ap_strs.empty()) return(0);
+    A2mRtfSetParProps(ap, tbl);
 
     curimg = A2M_RTF_CURFIG;
-    for(i = 0 ; i < ap->ap_strs.size() ; i++) A2mRtfPrintStr(*ap, i);
+    for(i = 0 ; i < ap.ap_strs.size() ; i++) A2mRtfPrintStr(ap, i);
     A2M_RTF_CURFIG = curimg;
-    for(i = 0 ; i < ap->ap_strs.size() ; i++) A2mRtfPrintStrImage(*ap, i);
+    for(i = 0 ; i < ap.ap_strs.size() ; i++) A2mRtfPrintStrImage(ap, i);
 
     if(A2M_RTF_HELP && A2M_RTF_TOPIC >= 0) {
 	fprintf(A2M_fdrtf, "}{\\v T%04d}", A2M_RTF_TOPIC);
@@ -629,13 +639,13 @@ int A2mRtfPrintChar(FILE * fd, int ch)
 /*NH*/
 int A2mRtfPrintTbl(A2MTBL& at)
 {
-    if(at.at_title) A2mRtfPrintPar(at.at_title.get(), 0);
+    if(at.at_title) A2mRtfPrintPar(*at.at_title, 0);
 
     A2mRtfPrintTblLines(at, 0);
     A2mRtfPrintTblLines(at, 1);
     A2mRtfPrintTblLines(at, 2);
 
-    if(at.at_footnote) A2mRtfPrintPar(at.at_footnote.get(), 0);
+    if(at.at_footnote) A2mRtfPrintPar(*at.at_footnote, 0);
 
     return(0);
 }
@@ -658,7 +668,7 @@ int A2mRtfPrintTblLines(A2MTBL& at, int hbf)
 	if(line) fprintf(A2M_fdrtf, "\\trbrdrb ");
 	for(j = 0 ; j < at.at_nc ; j++) {
 	    tc = &at.at_tls[i].atl_tcs[j];
-	    A2mRtfPrintPar(tc->atc_par.get(), 1);
+	    if(tc->atc_par) A2mRtfPrintPar(*tc->atc_par, 1);
 	    if(line && A2M_RTF_HELP) fprintf(A2M_fdrtf, "\\brdrt");
 	    if(tc->atc_center == 5)                           /* JMP 28-01-99 */
 		tc->atc_center = tc->atc_par->ap_ppr.pp_just; /* JMP 28-01-99 */
