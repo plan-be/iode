@@ -262,12 +262,12 @@ int A2MGRF::plot()
 		switch(gxy->xy_type) {
 			case 'L' :  A2mGrfPlotXy(gxy->xy_axis, gxy->xy_type,
 				gxy->xy_vals, pen);
-				A2mGrfLabel(i, gxy->xy_type, *gxy->xy_title, pen);
+				if(gxy->xy_title) A2mGrfLabel(i, gxy->xy_type, *gxy->xy_title, pen);   // series without title: no label
 				pen++;
 				break;
 			case 'B' :  A2mGrfPlotXy(gxy->xy_axis, gxy->xy_type,
 				gxy->xy_vals, brush);
-				A2mGrfLabel(i, gxy->xy_type, *gxy->xy_title, brush);
+				if(gxy->xy_title) A2mGrfLabel(i, gxy->xy_type, *gxy->xy_title, brush);   // series without title: no label
 				if(A2M_GR_MULTIBAR > 0) {
 					if(gxy->xy_axis == 0) A2MGRFMULTI_Y_STACK = 1;
 					else                              A2MGRFMULTI_Z_STACK = 1;
