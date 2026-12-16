@@ -36,6 +36,9 @@ Fixed Bugs
 - C++ API: fixed the conversion of some special characters (``ø``, ``Ø``, ``ã``, ``Ã``, ``õ``, ``Õ``, ``ð``, ``Ð``, ``þ``, ``Þ``, ``©``, ``®``,
   ``¶``...) when an A2M file is printed or converted to RTF, HTML, CSV or Markdown. The box drawing characters, which
   do not exist in these formats, are replaced by a similar character or by ``?``.
+- IODE REPORT: fixed the same characters, and others such as ``£``, ``§`` and ``«``, in the report commands ``$SysOemToAnsi``,
+  ``$SysAnsiToOem``, ``$SysOemToUTF8`` and ``$SysAnsiToUTF8``, in the report function ``@ansi()``, in the title and the
+  copyright of the RTF help files, and in the import of comments in the TXT (Belgostat) format.
 - C++ API: the conversion between the internal texts of IODE and UTF-8 always uses the code page 850 on Windows
   (it used the OEM code page of the computer, e.g. 437 in the United States).
 

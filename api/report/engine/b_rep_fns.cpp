@@ -427,10 +427,7 @@ std::string RPF_ansi(const std::vector<std::string>& args)
     if(args.size() < 1)
         throw RPFunctionError("@ansi(): 1 argument required");
 
-    std::string res = args[0];
-    // in-place conversion
-    SCR_OemToAnsi((unsigned char*) res.data(), (unsigned char*) res.data());
-    return res;
+    return oem_to_ansi(args[0]);
 }
 
 

@@ -614,3 +614,72 @@ TEST_F(ReportTest, RP_EXTRACTPAR)
     RP_expand(line, "@upper(abc) @@x");
     EXPECT_EQ(line, "ABC @x");
 }
+
+// conversion of special characters (e acute, o with stroke, a with tilde, copyright sign): the last three
+// were wrong with the tables of scr4
+TEST_F(ReportTest, CodePages)
+{
+    const std::string oem  = "\x82 \x9b \xc6 \xb8\r\n";
+    const std::string ansi = "\xe9 \xf8 \xe3 \xa9\r\n";
+    const std::string utf8 = "\xEF\xBB\xBF\xC3\xA9 \xC3\xB8 \xC3\xA3 \xC2\xA9\r\n";
+
+    const std::string dir = str_output_test_dir;
+    const std::string oem_file = dir + "codepage.oem";
+    const std::string ansi_file = dir + "codepage.ansi";
+    const std::string res_file = dir + "codepage.res";
+    auto write = [](const std::string& filepath, const std::string& content)
+    {
+        std::ofstream out(filepath, std::ios::binary);
+        out << content;
+    };
+    auto read = [](const std::string& filepath) -> std::string
+    {
+        std::string content;
+        EXPECT_EQ(read_binary_file(filepath, content), 0) << filepath;
+        return content;
+    };
+    write(oem_file, oem);
+    write(ansi_file, ansi);
+
+    // $SysOemToAnsi, $SysAnsiToOem, $SysOemToUTF8, $SysAnsiToUTF8
+    EXPECT_EQ(B_SysOemToAnsi(oem_file + " " + res_file), 0);
+    EXPECT_EQ(read(res_file), ansi);
+    EXPECT_EQ(B_SysAnsiToOem(ansi_file + " " + res_file), 0);
+    EXPECT_EQ(read(res_file), oem);
+    EXPECT_EQ(B_SysOemToUTF8(oem_file + " " + res_file), 0);
+    EXPECT_EQ(read(res_file), utf8);
+    EXPECT_EQ(B_SysAnsiToUTF8(ansi_file + " " + res_file), 0);
+    EXPECT_EQ(read(res_file), utf8);
+
+    // same input and output file
+    EXPECT_EQ(B_SysOemToAnsi(oem_file + " " + oem_file), 0);
+    EXPECT_EQ(read(oem_file), ansi);
+
+    // errors
+    std::filesystem::remove(oem_file);
+    std::filesystem::remove(res_file);
+    EXPECT_EQ(B_SysOemToAnsi(ansi_file), -1);
+    EXPECT_EQ(B_SysOemToAnsi(oem_file + " " + res_file), -1);
+    EXPECT_FALSE(std::filesystem::exists(res_file));
+    EXPECT_EQ(B_SysAnsiToOem(ansi_file + " " + dir + "no_dir/codepage.res"), -1);
+    EXPECT_NE(B_SysOemToUTF8(oem_file + " " + res_file), 0);
+    error_manager.clear();
+    std::filesystem::remove(ansi_file);
+
+    // @ansi()
+    EXPECT_EQ(RPF_ansi({"\x82 \x9b \xc6 \xb8"}), "\xe9 \xf8 \xe3 \xa9");
+
+    // title and copyright of the RTF files: trailing spaces removed
+    unsigned char title[] = "\x82 \xb8 \t\n";
+    B_A2mSetRtfTitle(title);
+    B_A2mSetRtfCopy(title);
+    EXPECT_EQ(A2M_RTF_TITLE, "\xe9 \xa9");
+    EXPECT_EQ(A2M_RTF_COPYRIGHT, "\xe9 \xa9");
+    B_A2mSetRtfTitle(NULL);                 // not changed
+    EXPECT_EQ(A2M_RTF_TITLE, "\xe9 \xa9");
+    unsigned char empty[] = "";
+    B_A2mSetRtfTitle(empty);
+    B_A2mSetRtfCopy(empty);
+    EXPECT_EQ(A2M_RTF_TITLE, "");
+    EXPECT_EQ(A2M_RTF_COPYRIGHT, "");
+}
