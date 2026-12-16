@@ -6,21 +6,27 @@
 
 /* Public */
 
-/* Private */
-FILE    *A2M_fdcsv;
-
 /**
  *  @brief CSV output.
  */
 struct A2MCSV : A2MOUTPUT
 {
-    int end() override { return A2mCsvEnd(); }
+    FILE    *ac_fd = nullptr;       /* Output file */
+
+    ~A2MCSV() { if(ac_fd) fclose(ac_fd); }
+
+    int end() override;
 
 protected:
-    int init(int ask) override { return A2mCsvInit(ou_outfile); }
-    void print_par(A2MPAR& ap) override { A2mCsvPrintPar(ap, 0, 0); }
-    void print_tbl(A2MTBL& at) override { A2mCsvPrintTbl(at); }
-    void print_grf(A2MGRF& ag) override { A2mCsvPrintGrf(ag); }
+    int init(int ask) override;
+    void print_par(A2MPAR& ap) override { write_par(ap, 0, 0); }
+    void print_tbl(A2MTBL& at) override;
+    void print_grf(A2MGRF& ag) override;
+
+private:
+    void write_par(A2MPAR& ap, int tbl, int tcol);
+    void write_str(A2MPAR& ap, int n);
+    void write_char(int ch);
 };
 
 /*NH*/
@@ -98,122 +104,108 @@ int A2mToCsv(const std::string& a2mfile, const std::string& outfile)
 }
 
 /*NH*/
-int A2mCsvInit(const std::string& outfile)
+int A2MCSV::init(int ask)
 {
-    A2M_fdcsv = fopen(outfile.c_str(), "w+");
-    if(A2M_fdcsv == 0) return(-2);
+    ac_fd = fopen(ou_outfile.c_str(), "w+");
+    if(ac_fd == 0) return(-2);
     return(0);
 }
 
 /*NH*/
-int A2mCsvEnd(void)
+int A2MCSV::end()
 {
-    fclose(A2M_fdcsv);
-    A2M_fdcsv = 0;
+    fclose(ac_fd);
+    ac_fd = nullptr;
     return(0);
 }
 
 /*NH*/
-int A2mCsvPrintPar(A2MPAR& ap, int tbl, int tcol)
+void A2MCSV::write_par(A2MPAR& ap, int tbl, int tcol)
 {
     int     i;
 
-    if(ap.ap_strs.no_line()) return(0);
+    if(ap.ap_strs.no_line()) return;
     ap.set_ppr();
 
-    fprintf(A2M_fdcsv, "\"");
+    fprintf(ac_fd, "\"");
     if(ap.ap_ppr.pp_bullet) {
-	for(i = 0 ; i < ap.ap_lmarg / 8 ; i++) fprintf(A2M_fdcsv, " ");
-	fprintf(A2M_fdcsv, " - ");
+	for(i = 0 ; i < ap.ap_lmarg / 8 ; i++) fprintf(ac_fd, " ");
+	fprintf(ac_fd, " - ");
 	}
 
     for(i = 0 ; i < ap.ap_strs.size() ; i++)
-	A2mCsvPrintStr(ap, i);
+	write_str(ap, i);
 
-    fprintf(A2M_fdcsv, "\"");
-    if(tbl == 0) fprintf(A2M_fdcsv, "\n");
-    else         fprintf(A2M_fdcsv, "%c", A2M_CSV_SEP);
-
-    return(0);
+    fprintf(ac_fd, "\"");
+    if(tbl == 0) fprintf(ac_fd, "\n");
+    else         fprintf(ac_fd, "%c", A2M_CSV_SEP);
 }
 
 /*NH*/
-int A2mCsvPrintStr(A2MPAR& ap, int n)
+void A2MCSV::write_str(A2MPAR& ap, int n)
 {
     A2MSTR  *as = &ap.ap_strs[n];
     std::string buf;
 
     if(A2M_NUMBERS && n == 0 && ap.ap_ppr.pp_number >= 1) {
 	A2mCalcNumbering(ap.ap_ppr.pp_number - 1, buf);
-	for(char c : buf) A2mCsvPrintChar(c);
+	for(char c : buf) write_char(c);
 	}
 
     switch(as->as_type) {
 	case A2M_TEXT :
 	    if(A2M_CSV_NA && as->as_txt == "-.-")
-		fprintf(A2M_fdcsv, "#N/A");
+		fprintf(ac_fd, "#N/A");
 	    else {
 		for(U_ch c : as->as_txt)
-		    A2mCsvPrintChar(c);
+		    write_char(c);
 		}
 	    break;
 
-	case A2M_NEWLINE : fprintf(A2M_fdcsv, "\n"); break;
-	case A2M_TAB : fprintf(A2M_fdcsv, " "); break;
+	case A2M_NEWLINE : fprintf(ac_fd, "\n"); break;
+	case A2M_TAB : fprintf(ac_fd, " "); break;
 	}
-    return(0);
 }
 
 /*NH*/
-int A2mCsvPrintChar(int ch)
+void A2MCSV::write_char(int ch)
 {
     if(ch == A2M_CSV_QUOTE)
-	fprintf(A2M_fdcsv, "%c%c",A2M_CSV_QUOTE, A2M_CSV_QUOTE);
+	fprintf(ac_fd, "%c%c",A2M_CSV_QUOTE, A2M_CSV_QUOTE);
     else if(ch == '\t')
-	fprintf(A2M_fdcsv, " ");
+	fprintf(ac_fd, " ");
     else
-	fprintf(A2M_fdcsv, "%c", SCR_OemToAnsiChar(ch));
-
-    return(0);
+	fprintf(ac_fd, "%c", SCR_OemToAnsiChar(ch));
 }
 
 /*NH*/
-int A2mCsvPrintTbl(A2MTBL& at)
+void A2MCSV::print_tbl(A2MTBL& at)
 {
     A2MTC   *tc;
     int     i, j;
 
-    if(at.at_title) A2mCsvPrintPar(*at.at_title, 0, 0);
+    if(at.at_title) write_par(*at.at_title, 0, 0);
 
     for(i = 0 ; i < (int)at.at_tls.size() ; i++) {
 	if(at.at_tls[i].atl_type) {
-	    fprintf(A2M_fdcsv, "\n");
+	    fprintf(ac_fd, "\n");
 	    continue;
 	    }
 	for(j = 0 ; j < at.at_nc ; j++) {
 	    tc = &at.at_tls[i].atl_tcs[j];
-	    if(tc->atc_par) A2mCsvPrintPar(*tc->atc_par, 1, j);
+	    if(tc->atc_par) write_par(*tc->atc_par, 1, j);
 	    }
 
-	fprintf(A2M_fdcsv, "\n");
+	fprintf(ac_fd, "\n");
 	}
 
-    if(at.at_footnote) A2mCsvPrintPar(*at.at_footnote, 0, 0);
-    return(0);
+    if(at.at_footnote) write_par(*at.at_footnote, 0, 0);
 }
 
 /*NH*/
-int A2mCsvPrintGrf(A2MGRF& ag)
+void A2MCSV::print_grf(A2MGRF& ag)
 {
-    fprintf(A2M_fdcsv, "\"*** GRAPH ***\"\n");
-    return(0);
-}
-
-/*NH*/
-int A2mCsvAFrame(const std::string& filename)
-{
-    fprintf(A2M_fdcsv, "\"*** IMAGE %s ***\"\n", filename.c_str());
-    return(0);
+    fprintf(ac_fd, "\"*** GRAPH ***\"\n");
 }
 
 /* ================================================================
@@ -257,13 +249,3 @@ int A2mCsvReadIni(const std::string& filename)
     IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"CSV", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
     return(0);
 }
-
-
-
-
-
-
-
-
-
-
