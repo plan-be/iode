@@ -9,6 +9,7 @@ message(STATUS "\n---- LEGACY A2M ----\n")
 add_library(legacy_a2m STATIC)
 
 target_sources(legacy_a2m PRIVATE
+    s_a2mcpp.cpp
     s_a2mrd.cpp
     s_a2mout.cpp
     s_a2mseg.cpp

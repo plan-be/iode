@@ -104,7 +104,7 @@ int A2MFILE::mem_record(const std::string& str)
     if(af_fda2m)
         fprintf(af_fda2m.get(), "%s", str.c_str());
     else
-        CppRecordLILO(af_cpp.get(), (U_ch *)str.c_str());   // copies str
+        af_reader.append(str);
 
     return(0);
 }
@@ -153,7 +153,7 @@ int A2MFILE::mem_record_file(const std::string& filename)
         if(af_fda2m)
             fprintf(af_fda2m.get(), "%s", line.c_str());
         else
-            CppRecordLILO(af_cpp.get(), (U_ch *)line.c_str());
+            af_reader.append(line);
         if(ch == EOF) break;
         }
     fclose(fd);
