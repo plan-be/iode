@@ -466,7 +466,7 @@ int A2mHtmlOpenTab(int blc)
         if(blc <= A2M_TABS[i]) break;
     }
 
-    if(i == A2M_NB_TABS && A2M_NB_TABS <= 10) {
+    if(i == A2M_NB_TABS && A2M_NB_TABS < (int)(sizeof(A2M_TABS) / sizeof(A2M_TABS[0]))) {
         A2M_TABS[i] = blc;
         A2M_NB_TABS++;
     }
@@ -581,8 +581,10 @@ int A2mHtmlFindTag(A2MPPR& pp, std::string& tag)
     if(pp.pp_html)                      tag = "H" + std::to_string(pp.pp_html);
     else if(pp.pp_bullet)               tag = "LI";
     else if(pp.pp_fnt.af_family == 'C') tag = "PRE";
-    else if(pp.pp_fnt.af_family == 'G') A2M_HTML_GREEK = 1;
-    else tag = "P";
+    else {
+        if(pp.pp_fnt.af_family == 'G') A2M_HTML_GREEK = 1;
+        tag = "P";      // also for the greek font (the tag was empty: "<>...</>")
+    }
 
     return(0);
 }

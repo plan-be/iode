@@ -1149,7 +1149,7 @@ int     A2M_GDI_GRW, A2M_GDI_GRH;
 int A2mGdiTsf(double x1, double y1, int& gx1, int& gy1)
 {
     gx1 = A2M_GDI_MARGX + (x1 * WprLOGX) / 72;
-    gy1 = A2M_GDI_MARGY + A2M_GDI_CURY + A2M_GDI_GRH - (y1 * WprLOGX) / 72;
+    gy1 = A2M_GDI_MARGY + A2M_GDI_CURY + A2M_GDI_GRH - (y1 * WprLOGY) / 72;  // vertical resolution (was WprLOGX)
     return(0);
 }
 
