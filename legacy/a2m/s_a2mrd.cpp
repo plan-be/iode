@@ -609,7 +609,7 @@ int A2MFILE::read_tbl_line(A2MTBL& at, int pos)
 /*NH*/
 int A2MFILE::read_tbl_width(A2MTBL& at)
 {
-    U_ch    str[51];
+    U_ch    str[256];     // CppReadString(..., 255)
     int     j, i = 0;
     /*
     #ifndef WATCOM
@@ -646,7 +646,7 @@ int A2MFILE::read_tbl_width(A2MTBL& at)
 /*NH*/
 int A2mReadTblWidths(A2MFILE * af)
 {
-    U_ch    str[51];
+    U_ch    str[256];     // CppReadString(..., 255)
     int     i = 0;
     /*
     #ifndef WATCOM

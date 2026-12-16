@@ -306,7 +306,7 @@ int CppReadString(CPPFILE * cpp, U_ch * str, int maxlg)
     str[0] = 0;
     while(1) {
 	ch = CppGetc(cpp);
-	if(ch == ' ' || ch == '\t' || ch == '\n') break;
+	if(ch == ' ' || ch == '\t' || ch == '\n' || ch == EOF) break;
 	str[i++] = ch;
 	if(i >= maxlg) break;
 	}
