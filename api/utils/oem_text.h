@@ -2,118 +2,160 @@
 /**
  *  Characters and texts encoded in CP850 (OEM), as the internal texts of IODE.
  *
- *  This header only depends on the standard library: it can be used by the libraries that must not
- *  depend on iode_c_api (see legacy/a2m).
+ *  This header only depends on the standard library and on the system (Windows API or iconv): it can be
+ *  used by the libraries that must not depend on iode_c_api (see legacy/a2m).
  *
  *  The characters are passed as int: 0 to 255 (a char > 127 must be converted to unsigned char first)
  *  or EOF, which does not belong to any class of characters.
  */
+#include <array>
+#include <cerrno>
+#include <climits>      // for INT_MAX
 #include <cstring>      // for std::strchr
+#include <stdexcept>
 #include <string>
 
+#ifdef _WIN32
+    #include <windows.h>
+#else
+    #include <iconv.h>
+#endif
 
-/// ANSI character of each OEM character from 128 to 255 (same table as SCR_OemToAnsiChar())
-/// WARNING: this is neither the conversion CP850 -> Windows-1252 nor a bijection: several box drawing
-///          characters have the same ANSI character.
-inline constexpr unsigned char OEM_TO_ANSI_TABLE[128] =
+
+/// Code pages known by convert_codepage() (values = identifiers of the Windows API)
+enum CodePage
 {
-    0xc7, 0xfc, 0xe9, 0xe2, 0xe4, 0xe0, 0xe5, 0xe7, 0xea, 0xeb, 0xe8, 0xef, 0xee, 0xec, 0xc4, 0xc5,
-    0xc9, 0xe6, 0xc6, 0xf4, 0xf6, 0xf2, 0xfb, 0xf9, 0xff, 0xd6, 0xdc, 0xa2, 0xa3, 0xa5, 0xa0, 0xa4,
-    0xe1, 0xed, 0xf3, 0xfa, 0xf1, 0xd1, 0xaa, 0xba, 0xbf, 0xa6, 0xac, 0xbd, 0xbc, 0xa1, 0xab, 0xbb,
-    0xa7, 0xa8, 0xa9, 0xad, 0xc0, 0xc1, 0xc2, 0xc0, 0xb8, 0xb9, 0xbe, 0xc0, 0xc1, 0xc2, 0xc3, 0xc8,
-    0xcb, 0xb5, 0xcd, 0xce, 0x97, 0xcf, 0xd2, 0xd3, 0xd4, 0xd5, 0xd7, 0xd8, 0xd9, 0xaf, 0xdb, 0xdd,
-    0xde, 0xe3, 0xca, 0xcb, 0xc8, 0xf7, 0xcd, 0xce, 0xcf, 0x80, 0x81, 0x82, 0x83, 0x84, 0xcc, 0xda,
-    0xd3, 0xdf, 0xd4, 0xd2, 0x89, 0x8a, 0xb5, 0x8b, 0x8c, 0xda, 0xdb, 0xd9, 0xfd, 0xdd, 0x92, 0x93,
-    0x94, 0xb1, 0x95, 0x96, 0x97, 0xa7, 0x99, 0x9a, 0xb0, 0x9b, 0xb7, 0x9c, 0xb3, 0xb2, 0x9d, 0x9e
+    CODEPAGE_OEM = 850,         ///< internal texts of IODE, reports, A2M files
+    CODEPAGE_ANSI = 1252,       ///< Windows, Western Europe
+    CODEPAGE_UTF8 = 65001
 };
 
-/// Converts an OEM character to ANSI (Latin 1). Replaces SCR_OemToAnsiChar()
-inline constexpr int oem_to_ansi_char(const int ch)
+/**
+ * @brief Converts a text from a code page to another.
+ *
+ * The code pages do not depend on the settings of the computer. The characters 0 to 127 (null
+ * characters included) are the same in all the code pages and are never changed.
+ *
+ * A character that does not exist in the code page to is replaced by a similar one (e.g. the horizontal
+ * line of the box drawing characters by '-') or by '?'. The similar character is chosen by the system: it
+ * may differ between Windows and Linux. An invalid UTF-8 sequence also gives '?'.
+ *
+ * @param text  text to convert
+ * @param from  code page of text
+ * @param to    code page of the result
+ * @return      converted text
+ * @throw       std::runtime_error if the system cannot make the conversion
+ */
+inline std::string convert_codepage(const std::string& text, const CodePage from, const CodePage to)
 {
-    return ch < 128 ? ch : OEM_TO_ANSI_TABLE[ch - 128];
+    bool ascii = true;
+    for(const char c : text)
+        if((unsigned char) c >= 128) { ascii = false; break; }
+    if(ascii || from == to)
+        return text;
+
+#ifdef _WIN32
+    // code page from -> UTF-16 -> code page to
+    if(text.size() > INT_MAX)
+        throw std::runtime_error("Cannot convert the encoding of a text: the text is too long");
+    const int length = (int) text.size();
+    const int wlength = MultiByteToWideChar(from, 0, text.data(), length, NULL, 0);
+    std::wstring wtext(wlength, L'\0');
+    MultiByteToWideChar(from, 0, text.data(), length, wtext.data(), wlength);
+
+    const int res_length = WideCharToMultiByte(to, 0, wtext.data(), wlength, NULL, 0, NULL, NULL);
+    if(wlength <= 0 || res_length <= 0)
+        throw std::runtime_error("Cannot convert the encoding of a text: code page not available");
+    std::string res(res_length, '\0');
+    WideCharToMultiByte(to, 0, wtext.data(), wlength, res.data(), res_length, NULL, NULL);
+    return res;
+#else
+    auto name = [](const CodePage codepage) -> std::string
+    {
+        return codepage == CODEPAGE_OEM ? "CP850" : (codepage == CODEPAGE_ANSI ? "CP1252" : "UTF-8");
+    };
+    const iconv_t no_descriptor = (iconv_t) -1;
+    // TRANSLIT: similar characters for those that do not exist in the code page to
+    iconv_t descriptor = iconv_open((name(to) + "//TRANSLIT").c_str(), name(from).c_str());
+    if(descriptor == no_descriptor)
+        descriptor = iconv_open(name(to).c_str(), name(from).c_str());
+    if(descriptor == no_descriptor)
+        throw std::runtime_error("Cannot convert the encoding of a text: code page not available");
+
+    std::string res;
+    std::string input = text;       // iconv() needs a char*
+    char*  in = input.data();
+    size_t in_left = input.size();
+    while(in_left > 0)
+    {
+        char   buffer[1024];
+        char*  out = buffer;
+        size_t out_left = sizeof(buffer);
+        const size_t rc = iconv(descriptor, &in, &in_left, &out, &out_left);
+        const int error = errno;
+        res.append(buffer, sizeof(buffer) - out_left);
+        if(rc != (size_t) -1 || error == E2BIG)
+            continue;
+        // character invalid or without equivalent: skipped (with its continuation bytes in UTF-8)
+        res += '?';
+        do { in++; in_left--; }
+        while(from == CODEPAGE_UTF8 && in_left > 0 && ((unsigned char) *in & 0xc0) == 0x80);
+    }
+    iconv_close(descriptor);
+    return res;
+#endif
 }
 
-/// Converts an ANSI character to OEM. Replaces SCR_AnsiToOemChar(): if several OEM characters have the
-/// same ANSI character, returns the last one. The characters without OEM character are not changed.
-inline constexpr int ansi_to_oem_char(const int ch)
+/// Table of the 256 characters of the code page from converted to the code page to (1 byte per character).
+/// If several characters replace a character (possible on Linux only), the first one is kept.
+inline std::array<unsigned char, 256> codepage_table(const CodePage from, const CodePage to)
 {
-    if(ch < 128) return ch;
-    for(int i = 127; i >= 0; i--)
-        if(OEM_TO_ANSI_TABLE[i] == ch) return i + 128;
-    return ch;
+    std::array<unsigned char, 256> table;
+    for(int ch = 0; ch < 256; ch++)
+    {
+        const std::string res = convert_codepage(std::string(1, (char) ch), from, to);
+        table[ch] = res.empty() ? (unsigned char) '?' : (unsigned char) res[0];
+    }
+    return table;
 }
 
-/// Converts an OEM text to ANSI. Replaces SCR_OemToAnsi()
+/// Converts an OEM character to ANSI. Replaces SCR_OemToAnsiChar().
+/// Difference with scr4: real conversion CP850 -> CP1252 (the table of scr4 was wrong for 59 characters:
+/// o and a with a tilde, o with a stroke, copyright sign, box drawing characters...).
+inline int oem_to_ansi_char(const int ch)
+{
+    static const std::array<unsigned char, 256> table = codepage_table(CODEPAGE_OEM, CODEPAGE_ANSI);
+    return (ch < 128 || ch > 255) ? ch : table[ch];
+}
+
+/// Converts an ANSI character to OEM. Replaces SCR_AnsiToOemChar(). See oem_to_ansi_char()
+inline int ansi_to_oem_char(const int ch)
+{
+    static const std::array<unsigned char, 256> table = codepage_table(CODEPAGE_ANSI, CODEPAGE_OEM);
+    return (ch < 128 || ch > 255) ? ch : table[ch];
+}
+
+/// Converts an OEM text to ANSI (the length does not change). Replaces SCR_OemToAnsi()
 inline std::string oem_to_ansi(std::string text)
 {
     for(char& c : text) c = (char) oem_to_ansi_char((unsigned char) c);
     return text;
 }
 
-/// Converts an ANSI text to OEM. Replaces SCR_AnsiToOem()
+/// Converts an ANSI text to OEM (the length does not change). Replaces SCR_AnsiToOem()
 inline std::string ansi_to_oem(std::string text)
 {
     for(char& c : text) c = (char) ansi_to_oem_char((unsigned char) c);
     return text;
 }
 
-/// Unicode code point of each OEM character from 128 to 255 (same table as SCR_OemToUTF8Char()), 0 = none
-/// WARNING: this is NOT the conversion CP850 -> Unicode: the accented letters are right, but most of the
-///          box drawing characters (176 to 223) give the Latin 1 character of the same code, and some
-///          symbols are those of the code page 437. See oem_to_utf8() (utils.h) for the real conversion.
-inline constexpr unsigned short OEM_TO_UNICODE_TABLE[128] =
-{
-    0x00c7, 0x00fc, 0x00e9, 0x00e2, 0x00e4, 0x00e0, 0x00e5, 0x00e7, 0x00ea, 0x00eb, 0x00e8, 0x00ef,
-    0x00ee, 0x00ec, 0x00c4, 0x00c5, 0x00c9, 0x00e6, 0x00c6, 0x00f4, 0x00f6, 0x00f2, 0x00fb, 0x00f9,
-    0x00ff, 0x00d6, 0x00dc, 0x00a2, 0x00a3, 0x00a5, 0x00a0, 0x00a4, 0x00e1, 0x00ed, 0x00f3, 0x00fa,
-    0x00f1, 0x00d1, 0x00a7, 0x00b0, 0x00bf, 0x00ac, 0x0000, 0x00bd, 0x00bc, 0x00a1, 0x00ab, 0x00bb,
-    0x00b0, 0x00b1, 0x00b2, 0x00b3, 0x00b4, 0x00c1, 0x00c2, 0x00c0, 0x00b8, 0x00b9, 0x00ba, 0x00bb,
-    0x00bc, 0x00bd, 0x00be, 0x00bf, 0x00c0, 0x00c1, 0x00c2, 0x00c3, 0x00c4, 0x00c5, 0x00c6, 0x00c7,
-    0x00c8, 0x00c9, 0x00ca, 0x00cb, 0x00cc, 0x00cd, 0x00ce, 0x00cf, 0x00d0, 0x00d1, 0x00ca, 0x00cb,
-    0x00c8, 0x00d5, 0x00cd, 0x00ce, 0x00cf, 0x00d9, 0x00da, 0x00db, 0x00dc, 0x00dd, 0x00cc, 0x00df,
-    0x00d3, 0x03b2, 0x00d4, 0x00d2, 0x03a3, 0x03c3, 0x03bc, 0x03b3, 0x03a6, 0x00da, 0x00db, 0x00d9,
-    0x221e, 0x221e, 0x2208, 0x00b4, 0x2261, 0x2229, 0x2265, 0x2264, 0x00a7, 0x00a7, 0x00f7, 0x2248,
-    0x00b0, 0x00a8, 0x2229, 0x221a, 0x2229, 0x00b2, 0x220e, 0x0000
-};
-
-/// Converts an OEM or ANSI text to UTF-8. Same tables as SCR_OemToUTF8Char() (from_ansi = false) and
-/// SCR_AnsiToUTF8Char() (from_ansi = true). The OEM characters 170 and 255, and the ANSI character 170,
-/// have no UTF-8 character: they are removed.
-/// WARNING: SCR_AnsiToUTF8Char() is only right for the ANSI characters from 176 to 255 (accented letters):
-///          from 130 to 175, it converts them as OEM characters (e.g. 0xa3, the pound sign, gives U+00FA).
-/// Difference with scr4: the ANSI character 149 gives U+00F2 (scr4 wrote the invalid bytes C3 F2).
+/// Converts an OEM or ANSI text to UTF-8. Replaces SCR_OemToUTF8Char() (from_ansi = false) and
+/// SCR_AnsiToUTF8Char() (from_ansi = true).
+/// Difference with scr4: real conversion from CP850 or CP1252 (the tables of scr4 were wrong for 66 OEM
+/// and 48 ANSI characters, and some characters were removed).
 inline std::string oem_ansi_to_utf8(const std::string& text, const bool from_ansi)
 {
-    std::string res;
-    res.reserve(text.size());
-    for(const char c : text)
-    {
-        const unsigned int ch = (unsigned char) c;
-        if(ch < 128)
-        {
-            res += c;
-            continue;
-        }
-
-        unsigned int code = OEM_TO_UNICODE_TABLE[ch - 128];
-        if(from_ansi)
-        {
-            if(ch < 130)       code = 0x220e;
-            else if(ch >= 176) code = ch;
-        }
-
-        if(code == 0)
-            continue;
-        if(code < 0x800)
-            res += (char) (0xc0 | (code >> 6));
-        else
-        {
-            res += (char) (0xe0 | (code >> 12));
-            res += (char) (0x80 | ((code >> 6) & 0x3f));
-        }
-        res += (char) (0x80 | (code & 0x3f));
-    }
-    return res;
+    return convert_codepage(text, from_ansi ? CODEPAGE_ANSI : CODEPAGE_OEM, CODEPAGE_UTF8);
 }
 
 /// Uppercase letter, without accent, of an OEM character. Replaces SCR_upper_char()

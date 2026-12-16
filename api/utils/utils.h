@@ -26,9 +26,6 @@
 #ifdef _MSC_VER // valid for both 32 and 64 bits
     #include <Windows.h>
     #include <direct.h>     // for _getdrive and _getdcwd
-#else
-    #include <iconv.h>
-    #define CP_OEMCP -1
 #endif
 
 
@@ -113,62 +110,21 @@ enum Encoding
  * ****************************** */
 
 
-// see http://www.cplusplus.com/forum/general/245426/
+/**
+ * @brief Converts a text between CP850 (OEM) and UTF-8. See convert_codepage() (api/utils/oem_text.h).
+ *
+ * The text is converted up to its first null character (a std::string may contain the remains of a
+ * C string shortened in place).
+ *
+ * @param str_in        text to convert
+ * @param oem_to_utf8   true for OEM -> UTF-8, false for UTF-8 -> OEM
+ * @return              converted text
+ */
 inline std::string convert_between_codepages(const std::string& str_in, const bool oem_to_utf8)
 {
-    if(str_in.empty()) 
-        return str_in;
-
-    char* c_in = const_cast<char*>(str_in.data());
-
-#ifdef _MSC_VER
-    const int codepage_in = oem_to_utf8 ? CP_OEMCP : CP_UTF8;
-    const int codepage_out = oem_to_utf8 ? CP_UTF8 : CP_OEMCP;
-
-    // add 1 because strlen doesn't count the ending \0 character
-    int c_in_length = static_cast<int>(strlen(c_in)) + 1;
-    // MultiByteToWideChar: https://docs.microsoft.com/fr-fr/windows/win32/api/stringapiset/nf-stringapiset-multibytetowidechar
-    const int wchar_length = MultiByteToWideChar(codepage_in, 0, c_in, c_in_length, NULL, 0);
-    wchar_t* wchar_array = new wchar_t[wchar_length];
-    MultiByteToWideChar(codepage_in, 0, c_in, c_in_length, wchar_array, wchar_length);
-
-    int c_out_length = WideCharToMultiByte(codepage_out, 0, wchar_array, wchar_length, NULL, 0, NULL, FALSE);
-    // Warning: some special characters take 2 chars to be stored.
-    //          In other words, s_out_length may be greater to s_in_length.
-    //          This is why a new char array must be allocated and returned.
-    char* c_out = new char[c_out_length];
-    // WideCharToMultiByte: https://docs.microsoft.com/fr-fr/windows/win32/api/stringapiset/nf-stringapiset-widechartomultibyte
-    WideCharToMultiByte(codepage_out, 0, wchar_array, wchar_length, c_out, c_out_length, NULL, FALSE);
-    delete[] wchar_array;
-
-    std::string str_out(c_out);
-    delete[] c_out;
-
-    return str_out;
-#else
-    const char* fromcode = oem_to_utf8 ? "CP850" : "UTF-8";
-    const char* tocode = oem_to_utf8 ? "UTF-8" : "CP850";
-    iconv_t conversion_descriptor = iconv_open(tocode, fromcode);
-    
-    size_t inbytesleft = strlen(c_in);
-    // Allocate enough space for worst-case scenario
-    size_t outbytesleft = inbytesleft * 4;
-    std::string str_out(outbytesleft, '\0');
-    char* c_out = &str_out[0];
-    size_t result = iconv(conversion_descriptor, &c_in, &inbytesleft, &c_out, &outbytesleft);
-    if (result == (size_t)-1) 
-    {
-        iconv_close(conversion_descriptor);
-        throw std::runtime_error("Failed to convert string " + str_in);
-    }
-
-    // Resize the output string to the actual size of the converted data
-    str_out.resize(str_out.size() - outbytesleft);
-    
-    iconv_close(conversion_descriptor);
-
-    return str_out;
-#endif
+    const std::string text(str_in.c_str());
+    return oem_to_utf8 ? convert_codepage(text, CODEPAGE_OEM, CODEPAGE_UTF8)
+                       : convert_codepage(text, CODEPAGE_UTF8, CODEPAGE_OEM);
 }
 
 inline std::string oem_to_utf8(const std::string str_oem)
@@ -1505,13 +1461,12 @@ inline int append_file(const std::string& filein, const std::string& fileout)
 
 /**
  * @brief Converts an OEM or ANSI file to UTF-8 (binary copy: the ends of line are not changed).
- *        Same behaviour as the scr4 function SCR_ConvertToUTF8(). See oem_ansi_to_utf8()
- *        (api/utils/oem_text.h) for the conversion tables and their limits.
+ *        Replaces the scr4 function SCR_ConvertToUTF8().
  *
  * Differences with scr4:
  *   - filein and fileout may be the same file (SCR_ConvertToUTF8() emptied it);
  *   - the read and write errors are reported (codes -3 and -4);
- *   - the ANSI character 149 gives a valid UTF-8 character;
+ *   - real conversion from CP850 or CP1252, see oem_ansi_to_utf8() (api/utils/oem_text.h);
  *   - the null characters are kept (removed by scr4);
  *   - no standard input or output (NULL file names in scr4).
  *
