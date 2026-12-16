@@ -441,7 +441,7 @@ int A2MGRF::grid_line(int type, double left, double right, double span, A2MPAR *
 	else m = 0.0;
 
 	if(span == 0.0) type = 'M'; /* NULL Axis */
-	if(type == 'N') return(0);
+	if(type == 'N' || type == 'n') return(0);
 
 	switch(dir) {
 	case 1:
@@ -457,6 +457,7 @@ int A2MGRF::grid_line(int type, double left, double right, double span, A2MPAR *
 	    w = left + lf/2; break;
 	case 'T' :
 	case 'M' :
+	default  :     /* 0 (no .ggrid) or an unknown type: as 'M', the default of .ggrid */
 	    w = right; break;
     }
 
