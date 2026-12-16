@@ -49,7 +49,7 @@ The currently available output formats are:
 
 Some outputs have limitations:
 
-- rtf files do not include graphs (an EMF/WMF version exists but is currenlty disabled. See `legacy/a2m`)
+- rtf files do not include graphs (an old EMF/WMF version is kept in `archives/legacy/a2m`)
 - csv files do not includes graphs
 - html files use a commercial javascript library (Fusion Chart). A link to that lib is therefore required.
 

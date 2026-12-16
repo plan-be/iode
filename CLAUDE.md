@@ -94,7 +94,7 @@ It is built in three layers, each depending on the one below:
 | GUI | `gui/` | Python, Qt6 via **qtpy** (PyQt6), qtconsole, matplotlib | `iode-gui` package |
 
 Other top-level directories:
-- `legacy/`: legacy libraries linked to `iode_c_api`: the A2M engine (`legacy/a2m/`, legacy C code compiled as C++) and a copy of zlib 1.1.2 (`legacy/zlib/`, C); see the Architecture section.
+- `legacy/`: legacy libraries linked to `iode_c_api`: the A2M engine (`legacy/a2m/`, C++) and a copy of zlib 1.1.2 (`legacy/zlib/`, C); see the Architecture section.
 - `tests/`: C++ gtest suites (`test_c_api/`, `test_big_files/`), shared test data (`tests/data/`, used by every layer), CLI report samples (`tests/cli/`).
 - `doc/`: Sphinx user docs (`doc/source/`), changelogs (`doc/source/changes/`), developer notes on the C internals (`doc/dev/*.md`), sources of the Claude `iode` skill for IODE users (`doc/iode_skill/`, built by the CMake target `iode_skill`; maintained with the skill `maintain-iode-skill`).
 - `resources/`: syntax files and icons.
@@ -204,11 +204,11 @@ Notes:
 
   | Directory | Target | Contents |
   |-----------|--------|----------|
-  | `legacy/a2m/` | `legacy_a2m` (links `iode_scr4`) | legacy engine of the A2M document language, compiled as C++ (`.cpp` files, C++ linkage; scr4 symbols declared locally need `extern "C"`) (created and developed by Jean-Marc Paul): reads A2M text and prints it (Windows GDI) or converts it to RTF, HTML, MIF, CSV, Markdown; formerly `scr4/a2m/`. Single header `legacy/a2m/s_a2m.h`: C++ structs `A2MFILE`, `A2MOBJ`, `A2MPAR`, `A2MTBL`, `A2MGRF`... with methods (reading, create/free as constructors/destructors). Each output format is a class derived from `A2MOUTPUT` (`begin()`, `add_obj()`, `end()`), defined in the `.cpp` file of the format with its files, state and functions as members (`A2MRTF`, `A2MHTML`, `A2MMIF`, `A2MCSV`, `A2MMD`...; `A2MGDI` is the base of the printer and EMF/WMF outputs) and created by `A2mNewOutput(dest)`; `A2MGRFDEV` is the abstract device used by `A2MGRF::print()`. The settings (`A2M_*`) and the entry points `A2mTo*()`, `A2m*ReadIni()` are still global |
+  | `legacy/a2m/` | `legacy_a2m` | legacy engine of the A2M document language, converted to C++ (created and developed by Jean-Marc Paul): reads A2M text and prints it (Windows GDI) or converts it to RTF, HTML, MIF, CSV, Markdown; formerly `scr4/a2m/`. It does not use `scr4/`: only the std library, the Windows API and the header-only helpers of `api/utils/oem_text.h` (CP850 characters). Single header `legacy/a2m/s_a2m.h`: C++ structs `A2MFILE`, `A2MOBJ`, `A2MPAR`, `A2MTBL`, `A2MGRF`... with methods (reading, create/free as constructors/destructors); the text is read by the class `A2MREADER` (macros, `.include`, `.ifdef`). Each output format is a class derived from `A2MOUTPUT` (`begin()`, `add_obj()`, `end()`), defined in the `.cpp` file of the format with its files, state and functions as members (`A2MRTF`, `A2MHTML`, `A2MMIF`, `A2MCSV`, `A2MMD`...; `A2MGDI` prints with its `A2MPRINTER`, which wraps the Windows GDI) and created by `A2mNewOutput(dest)`; `A2MGRFDEV` is the abstract device used by `A2MGRF::print()`. The settings (`A2M_*`) and the entry points `A2mTo*()` are still global. Tests: `tests/test_c_api/test_a2m.cpp`, with the documents and expected outputs of `tests/data/a2m/` |
   | `legacy/zlib/` | `legacy_zlib` | C, compiled with the scr4 compile options: copy of zlib 1.1.2 (from `scr4/gzip`, only the files needed by `compress2()` / `uncompress()`); used by `compress_buffer()` / `uncompress_buffer()` (`api/utils/utils.h`) for the compressed IODE binary files |
 
-  They must not depend on `iode_c_api` (no circular dependency between static libraries: the GCC linker would not resolve it).
-- **`scr4/`** is a legacy K&R-style C utility library: the `SW_*` swap allocator, `SCR_*` strings, gzip, Windows helpers. Its unused parts (DDE, ODBC, YY lexer) were moved to `archives/scr4/`. Change it only when strictly necessary.
+  They must not depend on `iode_scr4` nor on `iode_c_api` (no circular dependency between static libraries: the GCC linker would not resolve it).
+- **`scr4/`** is a legacy K&R-style C utility library: the `SW_*` swap allocator, `SCR_*` strings, gzip. Its unused parts (`cpp` preprocessor, DDE, `.ini` files, ODBC, `wsys` Windows helpers and printing, YY lexer) were moved to `archives/scr4/`. Change it only when strictly necessary.
 - **Naming**:
   - Function prefixes give the module: `K_` core/KDB, `L_` LEC, `B_` report commands, `RP_` report engine, `E_` estimation, `W_` write, `T_` tables, `IMP_`/`EXP_` import/export, `SW_`/`SCR_` scr4.
   - Files carry matching prefixes (`k_`, `l_`, `b_`, `e_`, `w_`); newer files use descriptive names.
