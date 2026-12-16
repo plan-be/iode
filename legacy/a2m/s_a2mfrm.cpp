@@ -275,7 +275,7 @@ int A2mFrPrintPar(A2MPAR& ap, int dest, int shift, int tbl, int grf, int just, c
     int     i;
     //int     blc;
 
-    if(ap.ap_strs.empty()) return(0);
+    if(ap.ap_strs.no_line()) return(0);
     ap.set_ppr();
     if(dest) fd = A2M_fdtbl.get();
     else     fd = A2M_fdfrw.get();

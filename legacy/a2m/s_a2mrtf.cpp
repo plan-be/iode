@@ -445,7 +445,7 @@ int A2mRtfPrintPar(A2MPAR& ap, int tbl)
 {
     int     i, curimg;
 
-    if(ap.ap_strs.empty()) return(0);
+    if(ap.ap_strs.no_line()) return(0);
     A2mRtfSetParProps(ap, tbl);
 
     curimg = A2M_RTF_CURFIG;

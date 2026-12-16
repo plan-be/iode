@@ -594,7 +594,7 @@ std::string A2mMDCalcPar(A2MPAR& ap, int tbl, int tcol)
     A2MFNT      fntd;
     std::string txt, tit, bullets;
 
-    if(ap.ap_strs.empty()) return(txt);
+    if(ap.ap_strs.no_line()) return(txt);
     ap.set_ppr();
     A2mMDFindTag(ap.ap_ppr, tag);
 
@@ -716,7 +716,7 @@ int A2mMDPrintTbl(A2MTBL& at)
     A2M_MD_LEVEL = 0;
 
     // TITLE
-    if(A2M_MD_TTITLE && at.at_title && !at.at_title->ap_strs.empty()) {
+    if(A2M_MD_TTITLE && at.at_title && !at.at_title->ap_strs.no_line()) {
         // TH
         fprintf(A2M_fdmd, "\n**");
         A2mMDPrintPar(*at.at_title, 1, 0);

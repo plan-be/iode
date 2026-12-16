@@ -391,7 +391,7 @@ int A2mGdiPrepPar1(A2MPAR& ap)
 {
     A2MPPR  *pp;
 
-    if(ap.ap_strs.empty()) return(0);
+    if(ap.ap_strs.no_line()) return(0);
     ap.split_strs();
     A2mGdiCalcSizes(ap);
     pp = &(ap.ap_ppr);
