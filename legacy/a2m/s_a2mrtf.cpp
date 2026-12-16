@@ -15,7 +15,7 @@ int     A2M_RTF_INTOPIC = 0, A2M_RTF_CURFIG = 1;
 /* Private */
 int     A2M_RTF_TOPIC = -1, A2M_RTF_HELP = 0, A2M_RTF_LEVEL = 0;
 int     A2M_RTF_TOCLEVEL, A2M_RTF_TOCPLEVEL, A2M_RTF_TOCNB;
-U_ch    *A2M_RTF_TOCTXT;
+std::string A2M_RTF_TOCTXT;      // text of the pending entry of the table of contents
 
 /* ================================================================
 Interpréte le contenu d'un fichier a2m et génére un fichier .rtf et
@@ -185,7 +185,7 @@ int A2mRtfInit(const std::string& outfile, int wh)
 
     A2M_RTF_HELP = wh;
     A2M_RTF_TOCPLEVEL = A2M_RTF_TOCLEVEL = A2M_RTF_TOCNB = -1;
-    A2M_RTF_TOCTXT = 0;
+    A2M_RTF_TOCTXT.clear();
     A2M_CUROBJ = 1;
     A2M_RTF_CURFIG = 1;
     A2M_RTF_INTOPIC = 0;
@@ -197,6 +197,8 @@ int A2mRtfInit(const std::string& outfile, int wh)
     A2M_fdcnt = fopen(A2mChangeExt(outfile, "cnt").c_str(), "w+");
     if(A2M_fdcnt == 0) {
 	fclose(A2M_fdrtf);
+	A2M_fdrtf = 0;
+	std::remove(A2mChangeExt(outfile, "tmp").c_str());
 	return(-2);
 	}
     fprintf(A2M_fdcnt, ":Base %s\n", A2mChangeExt(outfile, "hlp").c_str());
@@ -207,9 +209,15 @@ int A2mRtfInit(const std::string& outfile, int wh)
 /*NH*/
 int A2mRtfEnd(const std::string& outfile, const A2MPPRCAT& pprs)
 {
+    int     rc = 0;
+
     fclose(A2M_fdrtf);
     A2M_fdrtf = fopen(outfile.c_str(), "w+");
-    if(A2M_fdrtf == 0) return(-2);
+    if(A2M_fdrtf == 0) {
+	// the help files (.cnt) are still closed below
+	rc = -2;
+	goto help;
+	}
 
     A2mRtfHeader();
     A2mRtfStyles(pprs);
@@ -217,15 +225,17 @@ int A2mRtfEnd(const std::string& outfile, const A2MPPRCAT& pprs)
     fprintf(A2M_fdrtf, "\n}\n");
     fclose(A2M_fdrtf);
     A2M_fdrtf = 0;
-    std::remove(A2mChangeExt(outfile, "tmp").c_str());
 
+help:
+    std::remove(A2mChangeExt(outfile, "tmp").c_str());
     if(A2M_RTF_HELP) {
 	A2mRtfEndTopicCnt();
 	fclose(A2M_fdcnt);
 	A2M_fdcnt = 0;
-	A2mRtfHpj(outfile);
+	if(rc == 0) A2mRtfHpj(outfile);
 	}
-    return(0);
+    A2M_RTF_TOCTXT.clear();
+    return(rc);
 }
 
 /*NH JMP 30-08-11 */
@@ -390,22 +400,21 @@ static void A2mRtfPrintPendingTopicCnt(int clevel)
 	if(clevel <= A2M_RTF_TOCLEVEL &&
 	   A2M_RTF_TOCLEVEL >= A2M_RTF_TOCPLEVEL)  {
 	    fprintf(A2M_fdcnt, "%d ", A2M_RTF_TOCLEVEL + 1);
-	    A2mRtfPrintCntTxt(A2mStr(A2M_RTF_TOCTXT));
+	    A2mRtfPrintCntTxt(A2M_RTF_TOCTXT);
 	    fprintf(A2M_fdcnt, "=T%04d\n", A2M_RTF_TOCNB);
 	    }
 	else {
 	    fprintf(A2M_fdcnt, "%d ", A2M_RTF_TOCLEVEL + 1);
-	    A2mRtfPrintCntTxt(A2mStr(A2M_RTF_TOCTXT));
+	    A2mRtfPrintCntTxt(A2M_RTF_TOCTXT);
 	    fprintf(A2M_fdcnt, "\n");
-	    fprintf(A2M_fdcnt, "%d", A2M_RTF_TOCLEVEL + 2);
-	    A2mRtfPrintCntTxt(A2mStr(A2M_RTF_TOCTXT));
+	    fprintf(A2M_fdcnt, "%d ", A2M_RTF_TOCLEVEL + 2);
+	    A2mRtfPrintCntTxt(A2M_RTF_TOCTXT);
 	    fprintf(A2M_fdcnt, "=T%04d\n", A2M_RTF_TOCNB);
 	    A2M_RTF_TOCLEVEL++;
 	    }
 	}
 
-    SCR_free(A2M_RTF_TOCTXT);
-    A2M_RTF_TOCTXT = 0;
+    A2M_RTF_TOCTXT.clear();
 }
 
 // prints the pending entry of the table of contents and keeps the topic atp as the next entry
@@ -414,8 +423,8 @@ int A2mRtfPrintTopicCnt(A2MTOP& atp)
     int     clevel = atp.atp_level;
 
     A2mRtfPrintPendingTopicCnt(clevel);
-    A2M_RTF_TOCTXT   = SCR_stracpy((U_ch *)atp.atp_keyws.c_str());
-    SCR_OemToAnsi(A2M_RTF_TOCTXT, A2M_RTF_TOCTXT);
+    A2M_RTF_TOCTXT   = atp.atp_keyws;
+    SCR_OemToAnsi((U_ch *)A2M_RTF_TOCTXT.data(), (U_ch *)A2M_RTF_TOCTXT.data());
     A2M_RTF_TOCPLEVEL = A2M_RTF_TOCLEVEL;
     A2M_RTF_TOCLEVEL = clevel;
     A2M_RTF_TOCNB    = atp.atp_nb;

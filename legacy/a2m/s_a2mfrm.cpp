@@ -187,7 +187,14 @@ int A2mFrInit(const std::string& outfile)
     A2M_fdfrm = A2mFrOpenFile(outfile, "");
     A2M_fdtbl = A2mFrOpenFile(outfile, "frt");
     A2M_fdfrw = A2mFrOpenFile(outfile, "frw");
-    if(!A2M_fdtbl || !A2M_fdfrw || !A2M_fdfrm) return(-2);
+    if(!A2M_fdtbl || !A2M_fdfrw || !A2M_fdfrm) {
+        // closes the files that could be opened
+        A2M_fdfrm.reset();
+        A2M_fdtbl.reset();
+        A2M_fdfrw.reset();
+        A2mFrUnlinkFiles(outfile);
+        return(-2);
+    }
 
     fprintf(A2M_fdfrm.get(), "<MIFFile 3.0> # created by SCR4/AL1\n");
     A2mFrFontCatalog();
