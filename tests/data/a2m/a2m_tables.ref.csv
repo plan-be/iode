@@ -1,0 +1,23 @@
+"Table with a title, a header, spans and a footer"
+"Title of the table é
+second line of the title"
+" ","Spanned header é",
+
+" Name","A","B","C",
+"First line é","12.5","-3.25","1e3",
+"Two cells","justified text in a cell","none",
+"-5.3","+4","text","other text",
+"tagged","right","empty","too long",
+
+"bold","italic
+new line","red","--",
+"Footer total",
+"Footnote of the table"
+"width from twidth","1",
+"columns","2","3","4",
+"a","b","c",
+"a long cell spanning over the three columns of the table, with many words to be split when printed",
+"another separator & no more","x",
+" ","","","","","","","","","","","",
+"a","b","c","d","e","f","g","h","i","j","k","l",
+"table not closed","2",

@@ -1,0 +1,24 @@
+"Titre général à accents: é è ê ë à â ä ç î ï ô ö ù û ü É Ä Ö Ü Ç ß"
+"1. First level"
+"1.1 Second level"
+"1.2 Second level again"
+"1.2.1 Third level"
+"A paragraph with many spaces, bold, italic, underlined, striked, courier and red text. A second line of the same paragraph; special chars: < > & { } \ "" ' $ % #. sub super bigger smaller end."
+" - first item"
+" - second item
+with a newline and a tab"
+" - sub-item éà"
+"command text back to par_1"
+"line   1 (linefeeds and blanks kept)
+   line 2
+ 
+line 4 é"
+"Footnote and link to the plan and topic link."
+"Image  and  and minidoc ."
+"A user defined paragraph"
+" - A user defined item"
+" - command"
+"Other escape bold and \bno more\B"
+".text starting with the old command char"
+"After the page with a — § ° ± ² µ ½ char"
+"Last paragraph  without end of line"

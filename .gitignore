@@ -547,6 +547,7 @@ generate_stub_files.py
 !/tests/data/output/test_*
 
 !/tests/data/reports/*.rep
+!/tests/data/a2m/*
 
 /tests/cli/ex.ansi.*
 /tests/cli/ex.oem.*
