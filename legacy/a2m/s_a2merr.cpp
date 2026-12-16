@@ -22,12 +22,11 @@ message passé comme argument.
 &EN msg = message d'erreur
 
 &EX
-    #include <scr4.h>
     #include <s_a2m.h>
 
     A2mPrintError(af, txt)
     A2MFILE *af;
-    U_ch    *txt;
+    unsigned char *txt;
     {
 	PG_display_error("%s : %s", A2mError(af), txt);
     }

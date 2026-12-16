@@ -75,7 +75,7 @@ void A2MOUTPUT::print_content(A2MOBJ& ao)
 std::unique_ptr<A2MOUTPUT> A2mNewOutput(int dest)
 {
     switch(dest) {
-#if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
+#ifdef _WIN32
     case A2M_DESTGDIPRT: return A2mNewGdiPrinterOutput(0L);
 #endif
     case A2M_DESTRTF:    return A2mNewRtfOutput();

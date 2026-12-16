@@ -1,6 +1,5 @@
 /* The A2M script language was created and developed by Jean-Marc Paul. */
 #include "s_a2m.h"
-#include "scr4/ini/s_ini.h"
 
 /********************* Parameters *************************/
 
@@ -139,7 +138,7 @@ void A2MCSV::write_str(A2MPAR& ap, int n)
 	    if(A2M_CSV_NA && as->as_txt == "-.-")
 		fprintf(ac_fd, "#N/A");
 	    else {
-		for(U_ch c : as->as_txt)
+		for(unsigned char c : as->as_txt)
 		    write_char(c);
 		}
 	    break;

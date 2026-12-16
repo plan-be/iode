@@ -40,12 +40,12 @@ int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt)
                     ndivlines, labelstep, showlegend, showsecondary = 0;
     unsigned char   *title, *stitle; //, *footnote;
     double          *vals;
-    double          minx = 999999.0, maxx = -999999.0, step = SCR_NAN;
+    double          minx = 999999.0, maxx = -999999.0, step = A2M_NAN;
 
     if(grf.ag_gxy.empty()) return(0);
 
-    title = grf.ag_title ? (U_ch *)grf.ag_title->first_text() : 0;
-    if(title == 0) title = (U_ch *)"No title";
+    title = grf.ag_title ? (unsigned char *)grf.ag_title->first_text() : 0;
+    if(title == 0) title = (unsigned char *)"No title";
 
     //if(grf->ag_footnote) 
     //    footnote = grf->ag_footnote->ap_strs[0].as_txt;
@@ -54,19 +54,19 @@ int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt)
     for(i = 1 ; grf.ag_title && i < grf.ag_title->ap_strs.size() ; i++) {     // graph without .gtitle: no ag_title
 	type = grf.ag_title->ap_strs[i].as_type;
 	if(type == A2M_TEXT && !grf.ag_title->ap_strs[i].as_txt.empty())
-	    stitle = (U_ch *)grf.ag_title->ap_strs[i].as_txt.c_str();
+	    stitle = (unsigned char *)grf.ag_title->ap_strs[i].as_txt.c_str();
     }
 
     showlegend = 0;
     for(i = 0; i < (int)grf.ag_gxy.size(); i++) {
 	vals = grf.ag_gxy[i].xy_vals.data();
-	maxobs = _max_(maxobs, grf.ag_gxy[i].nobs());
+	maxobs = std::max<int>(maxobs, grf.ag_gxy[i].nobs());
 	if(grf.ag_gxy[i].xy_title && grf.ag_gxy[i].xy_title->first_text()) showlegend++;
 	if(grf.ag_gxy[i].xy_axis) showsecondary = 1;
-	if(maxobs > 1 && !SCR_ISAN(step)) step = vals[2] - vals[0];
+	if(maxobs > 1 && !A2mIsAvailable(step)) step = vals[2] - vals[0];
 	for(j = 0; j < grf.ag_gxy[i].nobs(); j++)  {
-	    minx = _min_(minx, vals[j*2]);
-	    maxx = _max_(maxx, vals[j*2]);
+	    minx = std::min<double>(minx, vals[j*2]);
+	    maxx = std::max<double>(maxx, vals[j*2]);
 	}
     }
 
@@ -111,20 +111,20 @@ int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt)
     if(maxobs > SWF_ANCHORS) fprintf(fd, " drawAnchors='0'");
 
     /* mins and maxs */
-    if(SCR_ISAN(grf.ag_mins[1])) {
+    if(A2mIsAvailable(grf.ag_mins[1])) {
 	fprintf(fd, " PYAxisMinValue ='%lg'", grf.ag_mins[1]);
 	paxis = 1;
     }
-    if(SCR_ISAN(grf.ag_maxs[1])) {
+    if(A2mIsAvailable(grf.ag_maxs[1])) {
 	fprintf(fd, " PYAxisMaxValue ='%lg'", grf.ag_maxs[1]);
 	paxis = 1;
     }
-    if(SCR_ISAN(grf.ag_mins[2])) {
+    if(A2mIsAvailable(grf.ag_mins[2])) {
 	fprintf(fd, " SYAxisMinValue ='%lg'", grf.ag_mins[2]);
 	saxis = 1;
     }
 
-    if(SCR_ISAN(grf.ag_maxs[2])) {
+    if(A2mIsAvailable(grf.ag_maxs[2])) {
 	fprintf(fd, " SYAxisMaxValue ='%lg'", grf.ag_maxs[2]);
 	saxis = 1;
     }
@@ -145,7 +145,7 @@ int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt)
     else
     {
 	for(i = 0; i < grf.ag_gxy[0].nobs(); i++)  {
-	    if(SCR_ISAN(vals[i*2+1])) {
+	    if(A2mIsAvailable(vals[i*2+1])) {
 		fprintf(fd, "<category label='%s' />", A2mPerReal2a(minx + i*step, period));
 		if (DrawVLine(minx + i*step, period))
 		    fprintf(fd, "<vLine thickness='1' dashed='1' color='%s' divLineDashLen='1' divLineDashGap='1' linePosition='%f' />",
@@ -157,7 +157,7 @@ int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt)
 
 
     for(i = 0; i < (int)grf.ag_gxy.size(); i++) {
-	title = grf.ag_gxy[i].xy_title ? (U_ch *)grf.ag_gxy[i].xy_title->first_text() : 0;
+	title = grf.ag_gxy[i].xy_title ? (unsigned char *)grf.ag_gxy[i].xy_title->first_text() : 0;
 	if(title == 0)  fprintf(fd, "<dataset seriesName='IODE'");
 	else {
 	    fprintf(fd, "<dataset seriesName='");
@@ -175,7 +175,7 @@ int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt)
 	fprintf(fd, ">");
 	vals = grf.ag_gxy[i].xy_vals.data();
 	for(j = 0; j < grf.ag_gxy[i].nobs(); j++)  {
-	    if(SCR_ISAN(vals[j*2+1]))
+	    if(A2mIsAvailable(vals[j*2+1]))
 		fprintf(fd, "<set value='%lg' />", vals[j*2+1]);
 	    else if(!A2M_GR_MULTIBAR) fprintf(fd, "<set value='' />");
 	}

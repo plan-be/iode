@@ -2,7 +2,8 @@
 #
 # Legacy sources of the A2M document format (printing, RTF, HTML, MIF, CSV, Markdown...),
 # formerly C sources in scr4/a2m, now compiled as C++. They are compiled as the static library
-# legacy_a2m, linked to the target iode_c_api. legacy_a2m uses the scr4 library (target iode_scr4).
+# legacy_a2m, linked to the target iode_c_api. They only use the standard library, the Windows API and
+# api/utils/oem_text.h (standard library only): legacy_a2m must not depend on iode_c_api nor on iode_scr4.
 
 message(STATUS "\n---- LEGACY A2M ----\n")
 
@@ -31,7 +32,9 @@ target_sources(legacy_a2m PRIVATE
     s_a2mmsg.cpp
 )
 
-target_link_libraries(legacy_a2m PUBLIC iode_scr4)
+if(WIN32)
+    target_link_libraries(legacy_a2m PUBLIC gdi32 comdlg32 winspool)
+endif()
 
 if(TARGET legacy_a2m)
     message(STATUS "New target legacy_a2m enabled\n")

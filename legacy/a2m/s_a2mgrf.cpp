@@ -1,7 +1,7 @@
 /* The A2M script language was created and developed by Jean-Marc Paul. */
 #include "s_a2m.h"
 
-extern  U_ch    A2M_GALIGN;
+extern  unsigned char A2M_GALIGN;
 
 
 int     A2MGRFBARCURRENT, A2MGRFBARNB, A2MGRFMAXOBS, A2MGRFHASZ;
@@ -102,13 +102,13 @@ int A2MGRF::bar_nbr()
 
 	for(i = 0; i < (int)ag_gxy.size(); i++) {
 		if(ag_gxy[i].xy_axis == 1) A2MGRFHASZ = 1;
-		A2MGRFMULTI_NOBS = _max_(A2MGRFMULTI_NOBS, ag_gxy[i].nobs());
+		A2MGRFMULTI_NOBS = std::max<int>(A2MGRFMULTI_NOBS, ag_gxy[i].nobs());
 		if(ag_gxy[i].xy_type != 'B') continue;
 
 		A2MGRFBARNB++;
 		nobs = 0;
 		for(j = 1; j < 2 * ag_gxy[i].nobs(); j = j + 2) {
-		    if(SCR_ISAN(ag_gxy[i].xy_vals[j])) nobs ++;
+		    if(A2mIsAvailable(ag_gxy[i].xy_vals[j])) nobs ++;
 		}
 		if(nobs > maxobs) maxobs = nobs;
     }
@@ -169,9 +169,9 @@ int A2MGRF::draw_grid()
 	for(i = 0; i < 3; i ++) {
 		calc_incr(ag_grid[i], mins[i], maxs[i], incr[i], nbdec[i], left[i], right[i], lbar[i]);
 
-		if(SCR_ISAN(ag_mins[i]) && left[i] < ag_mins[i])
+		if(A2mIsAvailable(ag_mins[i]) && left[i] < ag_mins[i])
 			left[i] = ag_mins[i];
-		if(SCR_ISAN(ag_maxs[i]) && right[i] > ag_maxs[i])
+		if(A2mIsAvailable(ag_maxs[i]) && right[i] > ag_maxs[i])
 			right[i] = ag_maxs[i];
 
 		if(i == 0 && A2MGRFBARNB != 0) {
@@ -180,7 +180,7 @@ int A2MGRF::draw_grid()
 		}
 	}
 
-	if(SCR_ISAN(left[2]) && SCR_ISAN(right[2])) // GB 16/03/2009
+	if(A2mIsAvailable(left[2]) && A2mIsAvailable(right[2])) // GB 16/03/2009
 		nb_axes = 2.0;
 	else
 		nb_axes = 1.333;
@@ -191,8 +191,8 @@ int A2MGRF::draw_grid()
 
 	A2mGrfTranslate(A2M_Margins[0], A2M_Margins[1], A2M_Margins[2]);
 	for(i = 0; i < 3; i ++) { // GB 16/03/2009
-		if(!SCR_ISAN(right[i]) || !SCR_ISAN(left[i]))
-			A2MGRFSCALE[i] = SCR_NAN;
+		if(!A2mIsAvailable(right[i]) || !A2mIsAvailable(left[i]))
+			A2MGRFSCALE[i] = A2M_NAN;
 		else {
 			diff = right[i] - left[i];
 			if(diff == 0)
@@ -383,7 +383,7 @@ int A2MGRF::plot_grid(const std::array<double, 3>& left, const std::array<double
 //    A2mGrfBox(0, left[0], left[1], right[0] - left[0], right[1] - left[1], 0);
 	for(i = 0; i < 3; i++) {
 		A2mGrfBeginObj();
-		if(!SCR_ISAN(left[i]) || !SCR_ISAN(right[i])) continue;
+		if(!A2mIsAvailable(left[i]) || !A2mIsAvailable(right[i])) continue;
 
 		if(i == 0) k = 1;
 		else k = 0;
@@ -556,16 +556,16 @@ int A2mGrfPlotXy(int axis, int type, std::span<const double> vals, int props)
 
 	std::vector<double> scaled(2 * nobs);       // x,y pairs
 	for(i = 0; i < nobs; i++) {
-		if(SCR_ISAN(vals[i*2])) scaled[i*2] = (vals[i*2] - GR_X_origin) * GR_X_scale;
-		else scaled[i*2] = SCR_NAN;
-		if(SCR_ISAN(vals[i*2+1])) {
+		if(A2mIsAvailable(vals[i*2])) scaled[i*2] = (vals[i*2] - GR_X_origin) * GR_X_scale;
+		else scaled[i*2] = A2M_NAN;
+		if(A2mIsAvailable(vals[i*2+1])) {
 			if(A2M_GR_MULTIBAR == 0 || *stacked == 0)
 				scaled[i*2+1] = (vals[i*2+1] - y_origin) * y_scale;
 			else {
 				scaled[i*2+1] = (vals[i*2+1]) * y_scale;
 			}
 		}
-		else scaled[i*2+1] = SCR_NAN;
+		else scaled[i*2+1] = A2M_NAN;
 
 	}
 
@@ -586,7 +586,7 @@ int A2mGrfPlotXy(int axis, int type, std::span<const double> vals, int props)
 	}
 
 	for(i = 0; i < nobs; i++) {
-		if(SCR_ISAN(vals[i*2+1])) {
+		if(A2mIsAvailable(vals[i*2+1])) {
 			if(A2M_GR_MULTIBAR > 0)
 				if(*stacked == 0) {
 					multi[i] += (vals[i*2+1] - y_origin) * y_scale;
@@ -615,7 +615,7 @@ int A2mGrfPolyBar(int axis, std::span<const double> vals, double width, int prop
 	}
 
 	for(i = 0; i < nobs; i++) {
-		if(!SCR_ISAN(vals[i*2]) || !SCR_ISAN(vals[i*2+1])) continue;
+		if(!A2mIsAvailable(vals[i*2]) || !A2mIsAvailable(vals[i*2+1])) continue;
 		if(A2M_GR_MULTIBAR == 0) A2M_GRF_DEV->box(axis, vals[i*2] - (nbar/2.0 - cbar)*width, 0.0, width, vals[i*2+1], props);
 		else A2M_GRF_DEV->box(axis, vals[i*2] - (nbar/2.0 - cbar)*width, multi[i], width, vals[i*2+1], props);
 	}
@@ -630,8 +630,8 @@ int A2MGRF::calc_mins(std::array<double, 3>& mins, std::array<double, 3>& maxs) 
 	std::vector<double> multiy, multiz;     // sums per observation (stacked bars)
 
 	for(i = 0; i < 3; i++) {
-		mins[i] = SCR_NAN;
-		maxs[i] = SCR_NAN;
+		mins[i] = A2M_NAN;
+		maxs[i] = A2M_NAN;
 	}
 
 	hasZ = A2MGRFHASZ;
@@ -640,7 +640,7 @@ int A2MGRF::calc_mins(std::array<double, 3>& mins, std::array<double, 3>& maxs) 
 		maxnobs = 0;
 		for(i = 0; i < (int)agrf->ag_gxy.size(); i++) {
 			gxy = &agrf->ag_gxy[i];
-			maxnobs = _max_(maxnobs, gxy->nobs());
+			maxnobs = std::max<int>(maxnobs, gxy->nobs());
 		}
 */
 		multiy.assign(A2MGRFMULTI_NOBS, 0.0);
@@ -654,24 +654,24 @@ int A2MGRF::calc_mins(std::array<double, 3>& mins, std::array<double, 3>& maxs) 
 		for(j = 0; j < gxy->nobs(); j++) {
 			a = 1 + gxy->xy_axis;
 
-			if(SCR_ISAN(gxy->xy_vals[2*j])) {
+			if(A2mIsAvailable(gxy->xy_vals[2*j])) {
 				/* MIN */
-				if(!SCR_ISAN(mins[0])) mins[0] = gxy->xy_vals[2 * j];
+				if(!A2mIsAvailable(mins[0])) mins[0] = gxy->xy_vals[2 * j];
 				else {
 					if(mins[0] > gxy->xy_vals[2 * j]) mins[0] = gxy->xy_vals[2 * j];
 				}
 
 				/* MAX */
-				if(!SCR_ISAN(maxs[0])) maxs[0] = gxy->xy_vals[2 * j];
+				if(!A2mIsAvailable(maxs[0])) maxs[0] = gxy->xy_vals[2 * j];
 				else {
 					if(maxs[0] < gxy->xy_vals[2 * j])
 					maxs[0] = gxy->xy_vals[2 * j];
 				}
 			}
 
-			if(SCR_ISAN(gxy->xy_vals[2*j +1])) {
+			if(A2mIsAvailable(gxy->xy_vals[2*j +1])) {
 				/* MIN */
-				if(!SCR_ISAN(mins[a])) mins[a] = gxy->xy_vals[2 * j + 1];
+				if(!A2mIsAvailable(mins[a])) mins[a] = gxy->xy_vals[2 * j + 1];
 				else {
 					if(mins[a] > gxy->xy_vals[2 * j + 1])
 					mins[a] = gxy->xy_vals[2 * j + 1];
@@ -682,7 +682,7 @@ int A2MGRF::calc_mins(std::array<double, 3>& mins, std::array<double, 3>& maxs) 
 					if(a == 1) multiy[j] += gxy->xy_vals[2 * j + 1];
 					else       multiz[j] += gxy->xy_vals[2 * j + 1];
 				}
-				if(!SCR_ISAN(maxs[a])) maxs[a] = gxy->xy_vals[2 * j + 1];
+				if(!A2mIsAvailable(maxs[a])) maxs[a] = gxy->xy_vals[2 * j + 1];
 				else {
 					if(maxs[a] < gxy->xy_vals[2 * j + 1])
 					maxs[a] = gxy->xy_vals[2 * j + 1];
@@ -694,11 +694,11 @@ int A2MGRF::calc_mins(std::array<double, 3>& mins, std::array<double, 3>& maxs) 
 	if(A2M_GR_MULTIBAR > 0) {
 		mins[1] = mins[2] = 0;
 		for (j = 0; j < A2MGRFMULTI_NOBS; j ++) {
-			if(!SCR_ISAN(maxs[1]))  maxs[1] = multiy[j];
+			if(!A2mIsAvailable(maxs[1]))  maxs[1] = multiy[j];
 			else if(maxs[1] < multiy[j]) maxs[1] = multiy[j];
 
 			if(hasZ)  {
-				if(!SCR_ISAN(maxs[2]))  maxs[2] = multiz[j];
+				if(!A2mIsAvailable(maxs[2]))  maxs[2] = multiz[j];
 				else if(maxs[2] < multiz[j]) maxs[2] = multiz[j];
 			}
 		}
@@ -706,8 +706,8 @@ int A2MGRF::calc_mins(std::array<double, 3>& mins, std::array<double, 3>& maxs) 
 	}
 
 	for(i = 0; i < 3; i++) {
-		if(SCR_ISAN(ag_mins[i])) mins[i] = _min_(mins[i], ag_mins[i]);
-		if(SCR_ISAN(ag_maxs[i])) maxs[i] = _max_(maxs[i], ag_maxs[i]);
+		if(A2mIsAvailable(ag_mins[i])) mins[i] = std::min<double>(mins[i], ag_mins[i]);
+		if(A2mIsAvailable(ag_maxs[i])) maxs[i] = std::max<double>(maxs[i], ag_maxs[i]);
 
 		if(mins[i] == maxs[i]) {
 			mins[i] -= 1.0;
@@ -722,8 +722,8 @@ int A2MGRF::calc_incr(short grid, double mini, double maxi, double& incr, int& n
 {
     double  d, ld, x;
 
-    if(!SCR_ISAN(mini) || !SCR_ISAN(maxi)) {
-		left = incr = right = SCR_NAN;
+    if(!A2mIsAvailable(mini) || !A2mIsAvailable(maxi)) {
+		left = incr = right = A2M_NAN;
 		nbdec = -1;
 		return(0);
 	}
@@ -739,7 +739,7 @@ int A2MGRF::calc_incr(short grid, double mini, double maxi, double& incr, int& n
 
 	if(grid == 'T' || grid == 't') {  /* GB 22/04/2004  */
 		if (A2M_GALIGN == 'M' || A2M_GALIGN == 'm') incr = 1;
-		else incr = _max_(1.0, floor(incr));
+		else incr = std::max<double>(1.0, floor(incr));
 	}
 
 	/* get nbr of significant decimals */
@@ -838,10 +838,10 @@ int A2mGrfPolyLine(int axis, std::span<const double> vals, int props)
 
     i = 0;
     while(i < nobs) {
-		for(; i < nobs; i++) if(SCR_ISAN(vals[i*2]) && SCR_ISAN(vals[i*2+1])) break;
+		for(; i < nobs; i++) if(A2mIsAvailable(vals[i*2]) && A2mIsAvailable(vals[i*2+1])) break;
 		start = i;
 
-		for(; i < nobs; i++) if(!SCR_ISAN(vals[i*2]) || !SCR_ISAN(vals[i*2+1])) break;
+		for(; i < nobs; i++) if(!A2mIsAvailable(vals[i*2]) || !A2mIsAvailable(vals[i*2+1])) break;
 		stop = i;
 
 		A2M_GRF_DEV->poly_line(axis, vals.subspan(start * 2, (stop - start) * 2), props);

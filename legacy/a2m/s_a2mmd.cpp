@@ -1,6 +1,5 @@
 /* The A2M script language was created and developed by Jean-Marc Paul. */
 #include "s_a2m.h"
-#include "scr4/ini/s_ini.h"
 
 /********************* Parameters *************************/
 
@@ -108,8 +107,8 @@ Les variables globales suivantes peuvent être modifiées dans le programme.
 &EN int A2M_MD_TCOLOR = 1 (dft) pour impression en couleur des
     tableaux, 0 en B/W
 &EN int A2M_MD_TBORDER = épaisseur des cadres des tableaux (1 par dft)
-&EN U_ch *A2M_MD_TITLE = titre du fichier html
-&EN U_ch *A2M_MD_BODY = contenu du tag <BODY> du fichier HTML
+&EN unsigned char *A2M_MD_TITLE = titre du fichier html
+&EN unsigned char *A2M_MD_BODY = contenu du tag <BODY> du fichier HTML
 &EN int A2M_MD_LTGT = 0 si les caractères < et > doivent apparaître
     comme tel en HTML (&lt;) et non interprétés comme tag (on mettra 0
     dans ce cas).
@@ -428,7 +427,7 @@ std::string A2MMD::calc_str(A2MPAR& ap, int n, const std::optional<A2MFNT>& fntt
 
     switch(as->as_type) {
     case A2M_TEXT :
-        for(U_ch c : as->as_txt) {
+        for(unsigned char c : as->as_txt) {
             txt += A2mMDCalcChar(c, code || md_curfont.af_family == 1);
                      // code || md_curfont.af_family == 1 : Pas de translation des char sp�ciaux si dans un PRE ou dans un ~c..~C
         }

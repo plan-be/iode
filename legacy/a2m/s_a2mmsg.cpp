@@ -1,5 +1,4 @@
 /* The A2M script language was created and developed by Jean-Marc Paul. */
-#include "scr4.h"
 #include "s_a2m.h"
 
 
@@ -12,7 +11,7 @@ Cette fonction peut être remplacée par une fonction utilisateur.
 Par défaut, la fonction de librairie vaut simplement:
 
 &CO
-    SCR_comment(msg);
+    printf("\r%s", msg.c_str());
 &TX
 
 &SA A2mToMif(), A2mToRtf(), A2mToGdi(), A2mToHtml()
@@ -24,8 +23,6 @@ void A2mMessage(const std::string& msg)
         (*A2mMessage_super)(msg);
     else
         printf("\r%s", msg.c_str());
-    
-    // SCR_comment(msg);
 }
 
 

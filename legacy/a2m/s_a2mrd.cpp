@@ -4,7 +4,7 @@
 /***************************************************************/
 
 std::string A2M_CURTAG1, A2M_CURCTAG;
-U_ch    A2M_GALIGN;
+unsigned char A2M_GALIGN;
 int     A2M_CUROBJ = 0;
 int     A2M_CURTOPIC = -1;
 
@@ -21,7 +21,7 @@ static int a2m_pos(int ch, const char *txt)
     return p ? (int)(p - txt) : -1;
 }
 
-static int a2m_pos(int ch, const U_ch *txt)
+static int a2m_pos(int ch, const unsigned char *txt)
 {
     return a2m_pos(ch, (const char *)txt);
 }
@@ -164,7 +164,7 @@ A2MGRF::A2MGRF()
     int     i;
 
     for(i = 0 ; i < 3 ; i++)
-        ag_mins[i] = ag_maxs[i] = SCR_NOT_AVAIL;
+        ag_mins[i] = ag_maxs[i] = A2M_NAN;
 }
 
 
@@ -891,7 +891,7 @@ int A2MFILE::read_gr_xy(std::vector<A2MGXY>& gxys, int axis)
 {
     A2MGXY  *gxy;
     std::string str, txt;
-    U_ch    ch;
+    unsigned char ch;
     int     nxy = 0;
     double  xy[2];
     /*
@@ -920,9 +920,9 @@ int A2MFILE::read_gr_xy(std::vector<A2MGXY>& gxys, int axis)
         skip_brackets();
         str = af_reader.read_string(255);
         if(str.empty()) break;
-        xy[nxy] = SCR_NAN;  // not a number: missing value (the value was not set)
+        xy[nxy] = A2M_NAN;  // not a number: missing value (the value was not set)
         if(is_char_in(str[0], "0123456789.-+")) {
-            if(str.starts_with("-.-")) xy[nxy] = SCR_NAN;
+            if(str.starts_with("-.-")) xy[nxy] = A2M_NAN;
             else xy[nxy] = atof(str.c_str());
         }
 
@@ -943,7 +943,7 @@ int A2MFILE::read_gr_xy(std::vector<A2MGXY>& gxys, int axis)
 /*NH*/
 int A2MFILE::read_align()
 {
-    U_ch    ch;
+    unsigned char ch;
 
     af_reader.skip_spaces();
     ch = af_reader.get_char();
@@ -960,7 +960,7 @@ int A2MFILE::read_gr_ty(std::vector<A2MGXY>& gxys, int axis)
 {
     A2MGXY  *gxy;
     std::string str, txt;
-    U_ch    ch;
+    unsigned char ch;
     int     nxy = 0;
     double  xy[2],
             align, period, skip;
@@ -1016,9 +1016,9 @@ int A2MFILE::read_gr_ty(std::vector<A2MGXY>& gxys, int axis)
         if(str.empty()) break;
 
         xy[0] = period + align;
-        xy[1] = SCR_NAN;    // not a number: missing value (the previous value was kept)
+        xy[1] = A2M_NAN;    // not a number: missing value (the previous value was kept)
         if(is_char_in(str[0], "0123456789.-+")) {
-            if(str.starts_with("-.-")) xy[1] = SCR_NAN;
+            if(str.starts_with("-.-")) xy[1] = A2M_NAN;
             else xy[1] = atof(str.c_str());
         }
         gxy->xy_vals.push_back(xy[0]);
@@ -1483,7 +1483,7 @@ void A2MSTRLIST::add_newline()
 void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string& imgpath)
 {
     A2MSTR  as_proto = last_proto();
-    const U_ch *txt = (const U_ch *)line.c_str();
+    const unsigned char *txt = (const unsigned char *)line.c_str();
 
     has_lines = true;
     int     i, pos, len, chattr = 0, ch;
@@ -1616,7 +1616,7 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
                 break;
             }
 
-#ifdef DOS
+#ifdef _WIN32
             std::replace(filename.begin(), filename.end(), '/', '\\');
 #else
             std::replace(filename.begin(), filename.end(), '\\', '/');
@@ -1695,10 +1695,9 @@ lecture du fichier a2m ouvert.
 &EN af  = descripteur du fichier a2m ouvert
 
 &EX
-    #include <scr4.h>
     #include <s_a2m.h>
 
-    int A2mPrintError(A2MFILE * af, U_ch * txt)
+    int A2mPrintError(A2MFILE * af, unsigned char * txt)
     {
 	PG_display_error("%s : %s", A2mError(af), txt);
     }
@@ -2017,7 +2016,7 @@ std::string A2mHHTopic(const std::string& line)
 
 
 /*NH*/
-int A2mHHKeepKw(const U_ch * keyw)
+int A2mHHKeepKw(const unsigned char * keyw)
 {
     int     i;
 
@@ -2027,7 +2026,7 @@ int A2mHHKeepKw(const U_ch * keyw)
     return(1);
 }
 
-// x is a char of a std::string: unsigned for the accented letters (CP850 > 127), as U_ch in the C version
+// x is a char of a std::string: unsigned for the accented letters (CP850 > 127), as unsigned char in the C version
 #define lettre(x)   (is_oem_alnum((unsigned char)(x)) || (x) == '_')
 /*NH*/
 int A2mHHCalcPosH(const std::string& txt, int pos, int * posH)
