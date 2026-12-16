@@ -1942,7 +1942,7 @@ int A2mAnalysePeriod(const std::string& str, double& period, double& skip)
         if(!SCR_is_num(str[i])) break;      // str[str.size()] == 0
     if(i == 0) return(0);
 
-    nb_per = U_pos(toupper(str[i]), (U_ch *)A2M_PER_CH);
+    nb_per = U_pos(toupper((unsigned char)str[i]), (U_ch *)A2M_PER_CH);
     if(nb_per < 0) return(0);
     year = atoi(str.substr(0, i).c_str());
 
@@ -2116,7 +2116,8 @@ int A2mHHKeepKw(const U_ch * keyw)
     return(1);
 }
 
-#define lettre(x)   (SCR_is_anum(x) || (x) == '_')
+// x is a char of a std::string: unsigned for the accented letters (CP850 > 127), as U_ch in the C version
+#define lettre(x)   (SCR_is_anum((unsigned char)(x)) || (x) == '_')
 /*NH*/
 int A2mHHCalcPosH(const std::string& txt, int pos, int * posH)
 {
@@ -2124,11 +2125,11 @@ int A2mHHCalcPosH(const std::string& txt, int pos, int * posH)
 
     if(pos == 0) return(-1);
     for(i = pos - 1 ; i >= 0 ; i--) {
-        if(txt[i] != A2M_ESCCH) continue;
+        if((unsigned char)txt[i] != A2M_ESCCH) continue;
         if(U_is_in(txt[i + 1], "LH")) return(-1);
         if(!U_is_in(txt[i + 1], "hl")) continue;
         for(i = i + 2 ; i < (int)txt.size() ; i++) {
-            if(txt[i] != A2M_ESCCH || !U_is_in(txt[i + 1], "LH")) continue;
+            if((unsigned char)txt[i] != A2M_ESCCH || !U_is_in(txt[i + 1], "LH")) continue;
             *posH = i + 2;
             return(0);
         }
@@ -2143,7 +2144,7 @@ int A2mHHCalcPosA(const std::string& txt, int shift, int pos, int * posH)
 
     if(shift + pos == 0) return(-1);
     for(i = shift + pos - 1 ; i >= shift ; i--) {
-        if(txt[i] != A2M_ESCCH) continue;
+        if((unsigned char)txt[i] != A2M_ESCCH) continue;
         if(!U_is_in(txt[i + 1], "aA")) continue;
         for(i = i + 3 ; i < (int)txt.size() ; i++) {
             if(!U_is_in(txt[i], "'\"")) continue;
@@ -2179,7 +2180,7 @@ int A2mHHReplace1(std::string& res, const std::string& txt, const std::string& t
         /* Check partiel */
         if(atp.atp_linkpart == 0) {
             if(((shift + pos > 0 && lettre(txt[shift + pos - 1])) &&
-                    !(shift + pos > 1 && txt[shift + pos - 2] == A2M_ESCCH)) ||
+                    !(shift + pos > 1 && (unsigned char)txt[shift + pos - 2] == A2M_ESCCH)) ||
                     (lettre(txt[shift + pos + lgkw]))) {
                 res.append(txt, shift, pos + lgkw);
                 shift += pos + lgkw;
