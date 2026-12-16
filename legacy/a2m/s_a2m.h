@@ -876,18 +876,12 @@ inline int A2M_CSV_NA = 1;
 inline std::vector<A2MANCHOR> A2M_ANCHORS;
 inline std::vector<std::string> A2M_FNOTES;
 
-inline int A2M_TBLID = 0;
-inline int A2M_FRAMEID = 0;
 inline int A2MGRFID = 0;
 inline int A2MGRFOBJID=1;
 inline double A2MGRFDIM[3] = {};
 inline double A2MGRF0[3] = {};
 inline double A2MGRFSCALE[3] = {};
 inline double A2MGRFORIG[3] = {};
-/* MIF output files (closed by fclose()) */
-inline std::unique_ptr<FILE, A2MFCLOSE> A2M_fdfrm;
-inline std::unique_ptr<FILE, A2MFCLOSE> A2M_fdtbl;
-inline std::unique_ptr<FILE, A2MFCLOSE> A2M_fdfrw;
 
 /************ FUNCTIONS PROTOTYPES *******************/
 /* s_a2mrd.cpp */
@@ -937,30 +931,8 @@ int A2mRtfReadIni(const std::string& filename);
 
 /* s_a2mfrm.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewMifOutput();
-std::unique_ptr<FILE, A2MFCLOSE> A2mFrOpenFile(const std::string& outfile,const std::string& ext);
-int A2mFrUnlinkFiles(const std::string& outfile);
 int A2mToMif(const std::string& a2mfile,const std::string& outfile);
-int A2mFrInit(const std::string& outfile);
-int A2mFrEnd(const std::string& outfile, const A2MPPRCAT& pprs);
-int A2mFrPrintPar(A2MPAR& ap,int dest,int shift,int tbl,int grf,int just, const std::string& var);
-int A2mFrPrintStr(FILE *fd,A2MPAR& ap,int n);
-int A2mFrPrintChar(FILE *fd,int ch);
-int A2mFrAFrame(FILE *fd,const std::string& filename,int type);
-int A2mFrPrintAttr(FILE *fd,A2MPAR& ap,int n);
-int A2mFrPrintTbl(A2MTBL& at);
-int A2mFrCalcShading(int val);
-std::string A2mFrRuling(int line);
-int A2mFrPrintTblFmt(FILE *fd,A2MTBL& at);
-int A2mFrPrintTblLines(A2MTBL& at,int hbf);
-int A2mFrFontCatalog(void);
-std::string A2mFrAlignment(int just);
-std::string A2mFrNoYes(int ny);
-std::string A2mFrPlacement(int newpage);
-std::string A2mFrFontFamily(int family);
-int A2mFrCatalogPar(const A2MPPRCAT& pprs);
-int A2mFrCatalog1Par(FILE *fd,const A2MPPR& pp);
 int A2mFrmReadIni(const std::string& filename);
-int A2mFrPrintGrf(A2MGRF& agrf);
 int A2mFrGrfPrepare(void);
 
 /* s_a2mgrf.cpp */
