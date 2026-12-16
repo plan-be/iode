@@ -144,7 +144,7 @@ Les variables globales suivantes peuvent être modifiées dans le programme.
 &EN -2 si l'imprimante n'a pû être initialisée ou si l'utilisateur
     a pressé sur Cancel dans le panneau d'impression
 
-&SA A2mToGdiEMF, A2mToRtf(), A2mToMif(),
+&SA A2mToRtf(), A2mToMif(),
     A2mToHtml(), A2mPrintError()
 ==================================================================== */
 

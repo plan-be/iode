@@ -23,8 +23,6 @@
 /******** DEFINES **************/
 
 #define A2M_DESTGDIPRT  1
-#define A2M_DESTGDIEMF  2
-#define A2M_DESTGDIWMF  3
 #define A2M_DESTRTF     4
 #define A2M_DESTHTML    5
 #define A2M_DESTFRM     6
@@ -946,9 +944,8 @@ int A2mGrfPolyLine(int axis,std::span<const double> vals,int props);
 
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
 /**
- *  @brief Output printed page by page by the Windows GDI: printer (A2MGDIPRT, s_a2mgdi.cpp), EMF and
- *         WMF files (A2MGDIMF, s_a2memf.cpp). init() sets the margins and the size of the page. All the
- *         sizes are in pixels.
+ *  @brief Output printed page by page by the Windows GDI: printer (A2MGDIPRT, s_a2mgdi.cpp). init()
+ *         sets the margins and the size of the page. All the sizes are in pixels.
  */
 struct A2MGDI : A2MOUTPUT
 {
@@ -996,12 +993,6 @@ private:
 /* s_a2mgdi.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewGdiPrinterOutput(HWND hWndOwner);
 int A2mToGdiPrinter(HWND hWndOwner,int Dlg,const std::string& JobTitle,const std::string& a2mfile);
-
-/* s_a2memf.cpp */
-std::unique_ptr<A2MOUTPUT> A2mNewGdiEMFOutput(int w,int h);
-std::unique_ptr<A2MOUTPUT> A2mNewGdiWMFOutput(int w,int h);
-int A2mToGdiEMF(const std::string& a2mfile,const std::string& outfile,int w,int h);
-int A2mGdiEMFGrf(const std::string& a2mfile,const std::string& outfile);
 
 #endif /* DOSWIN ... */
 

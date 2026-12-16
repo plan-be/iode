@@ -14,8 +14,4 @@
     #define NOEMS
 #endif
 
-#ifndef NOEMF
-    #define NOEMF
-#endif
-
 #define ALLOCDOCON
