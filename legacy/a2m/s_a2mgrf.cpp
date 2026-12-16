@@ -5,6 +5,7 @@ extern  U_ch    A2M_GALIGN;
 
 
 int     A2MGRFBARCURRENT, A2MGRFBARNB, A2MGRFMAXOBS, A2MGRFHASZ;
+int     A2MGRFMULTI_NOBS;   // number of observations of the longest series (size of the stacked bar sums)
 double  A2MGRFBARWIDTH;
 
 int A2MGRFFONTSIZE=10;
@@ -88,6 +89,7 @@ int A2MGRF::bar_nbr()
 	int i, j, maxobs = 0, nobs;
 
 	A2MGRFHASZ                  = 0;
+	A2MGRFMULTI_NOBS    = 0;
 	A2MGRFBARNB         = 0;
 	A2MGRFBARCURRENT    = 0;
 	A2MGRFBARWIDTH      = 10.0;
@@ -95,6 +97,7 @@ int A2MGRF::bar_nbr()
 
 	for(i = 0; i < (int)ag_gxy.size(); i++) {
 		if(ag_gxy[i].xy_axis == 1) A2MGRFHASZ = 1;
+		A2MGRFMULTI_NOBS = _max_(A2MGRFMULTI_NOBS, ag_gxy[i].nobs());
 		if(ag_gxy[i].xy_type != 'B') continue;
 
 		A2MGRFBARNB++;
@@ -232,7 +235,9 @@ int A2mGrfGroup(void)
     return(0);
 }
 
-double *A2MGRFMULTI_Y, *A2MGRFMULTI_Z;
+// Stacked bars (A2M_GR_MULTIBAR > 0): sums of the values per observation (index = position of the
+// observation in the series, of any type), sized A2MGRFMULTI_NOBS
+static std::vector<double> A2MGRFMULTI_Y, A2MGRFMULTI_Z;
 int             A2MGRFMULTI_Y_STACK, A2MGRFMULTI_Z_STACK;
 
 int A2MGRF::plot()
@@ -248,9 +253,9 @@ int A2MGRF::plot()
 
 	if(A2M_GR_MULTIBAR > 0) {
 		A2MGRFBARNB = 1 + A2MGRFHASZ;
-		A2MGRFMULTI_Y = (double *) SCR_malloc(A2MGRFMAXOBS * sizeof(double));
+		A2MGRFMULTI_Y.assign(A2MGRFMULTI_NOBS, 0.0);
 		A2MGRFMULTI_Y_STACK = 0;
-		A2MGRFMULTI_Z = (double *) SCR_malloc(A2MGRFMAXOBS * sizeof(double));
+		A2MGRFMULTI_Z.assign(A2MGRFMULTI_NOBS, 0.0);
 		A2MGRFMULTI_Z_STACK = 0;
 	}
 
@@ -282,8 +287,8 @@ int A2MGRF::plot()
 	}
 
 	if(A2M_GR_MULTIBAR > 0) {
-		SCR_free(A2MGRFMULTI_Y); A2MGRFMULTI_Y = NULL;
-		SCR_free(A2MGRFMULTI_Z); A2MGRFMULTI_Z = NULL;
+		A2MGRFMULTI_Y.clear();
+		A2MGRFMULTI_Z.clear();
 	}
 	return(0);
 }
@@ -532,13 +537,13 @@ int A2mGrfPlotXy(int axis, int type, std::span<const double> vals, int props)
 	if(axis == 0) {
 		y_origin = GR_Y_origin;
 		y_scale  = GR_Y_scale;
-		multi = A2MGRFMULTI_Y;
+		multi = A2MGRFMULTI_Y.data();
 		stacked = &A2MGRFMULTI_Y_STACK;
 	}
 	else {
 		y_origin = GR_Z_origin;
 		y_scale  = GR_Z_scale;
-		multi = A2MGRFMULTI_Z;
+		multi = A2MGRFMULTI_Z.data();
 		stacked = &A2MGRFMULTI_Z_STACK;
 	}
 
@@ -596,10 +601,10 @@ int A2mGrfPolyBar(int axis, std::span<const double> vals, double width, int prop
 
 
     if(axis == 0) {
-		multi = A2MGRFMULTI_Y;
+		multi = A2MGRFMULTI_Y.data();
     }
     else {
-		multi = A2MGRFMULTI_Z;
+		multi = A2MGRFMULTI_Z.data();
 	}
 
 	for(i = 0; i < nobs; i++) {
@@ -615,7 +620,7 @@ int A2MGRF::calc_mins(std::array<double, 3>& mins, std::array<double, 3>& maxs) 
 {
 	int     i, j, a, nbgr,hasZ;
 	A2MGXY  *gxy;
-	double  *multiy = 0, *multiz = 0;
+	std::vector<double> multiy, multiz;     // sums per observation (stacked bars)
 
 	for(i = 0; i < 3; i++) {
 		mins[i] = SCR_NAN;
@@ -631,8 +636,8 @@ int A2MGRF::calc_mins(std::array<double, 3>& mins, std::array<double, 3>& maxs) 
 			maxnobs = _max_(maxnobs, gxy->nobs());
 		}
 */
-		multiy = (double *) SCR_malloc(A2MGRFMAXOBS * sizeof(double));
-		multiz = (double *) SCR_malloc(A2MGRFMAXOBS * sizeof(double));
+		multiy.assign(A2MGRFMULTI_NOBS, 0.0);
+		multiz.assign(A2MGRFMULTI_NOBS, 0.0);
 	}
 
 	nbgr = 0;
@@ -681,7 +686,7 @@ int A2MGRF::calc_mins(std::array<double, 3>& mins, std::array<double, 3>& maxs) 
 
 	if(A2M_GR_MULTIBAR > 0) {
 		mins[1] = mins[2] = 0;
-		for (j = 0; j < A2MGRFMAXOBS; j ++) {
+		for (j = 0; j < A2MGRFMULTI_NOBS; j ++) {
 			if(!SCR_ISAN(maxs[1]))  maxs[1] = multiy[j];
 			else if(maxs[1] < multiy[j]) maxs[1] = multiy[j];
 
@@ -691,8 +696,6 @@ int A2MGRF::calc_mins(std::array<double, 3>& mins, std::array<double, 3>& maxs) 
 			}
 		}
 
-		SCR_free(multiy);
-		SCR_free(multiz);
 	}
 
 	for(i = 0; i < 3; i++) {
