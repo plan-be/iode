@@ -207,3 +207,81 @@ TEST_F(A2mTest, ErrorPosition)
     EXPECT_EQ(ao->ao_type, A2M_TBL);
     EXPECT_EQ(af.error_msg(), "a2m_include.inc[6;2]");
 }
+
+// characters and texts encoded in CP850
+TEST(OemTextTest, Characters)
+{
+    std::string oem = "\x82t\x82 \x80\x97";      // été ÇÙ in CP850 (97 = ù)
+    std::string ansi = "\xe9t\xe9 \xc7\xf9";
+
+    EXPECT_EQ(oem_to_ansi(oem), ansi);
+    EXPECT_EQ(ansi_to_oem(ansi), oem);
+    EXPECT_EQ(oem_upper("\x82t\x82_1"), "ETE_1");
+    EXPECT_EQ(ascii_lower("AbC\x90"), "abc\x90");
+    EXPECT_EQ(strip_end("text \t\n"), "text");
+    EXPECT_EQ(strip_end(" \n"), "");
+
+    EXPECT_TRUE(is_oem_alnum(0x82));
+    EXPECT_TRUE(is_oem_alnum('9'));
+    EXPECT_FALSE(is_oem_alnum('_'));
+    EXPECT_FALSE(is_oem_alnum(EOF));
+    EXPECT_TRUE(is_char_in('b', "abc"));
+    EXPECT_FALSE(is_char_in(0, "abc"));
+    EXPECT_FALSE(is_char_in(EOF, "abc\xff"));
+
+    // several OEM characters have the same ANSI character
+    for(int ch = 0; ch < 256; ch++)
+        EXPECT_EQ(oem_to_ansi_char(ansi_to_oem_char(oem_to_ansi_char(ch))), oem_to_ansi_char(ch)) << ch;
+}
+
+TEST(A2mReaderTest, Values)
+{
+    A2MREADER reader("", true);
+    ASSERT_TRUE(reader.is_open());
+
+    reader.append("  word_1;  -12 3.5e2 a,b \"not read\"");
+    reader.skip_spaces();
+    EXPECT_EQ(reader.read_word(50), "word_1");
+    EXPECT_EQ(reader.get_char(), ';');
+    EXPECT_EQ(reader.read_long(), -12);
+    EXPECT_EQ(reader.read_double(), 350.0);
+    EXPECT_EQ(reader.read_long(), 0);           // not a number: nothing is read
+    EXPECT_EQ(reader.read_string(255), "a,b");
+    reader.push_front("end of the line\nnext: ");
+    EXPECT_EQ(reader.read_line(), "end of the line");
+    EXPECT_EQ(reader.read_to_chars("\""), "next:  ");
+    reader.skip_to_eol();
+    EXPECT_EQ(reader.get_char(), EOF);
+
+    // "quoted ""string""" with the escape char '#' (the first '"' is already read)
+    reader.append("a #\"title#\" ##1\" b");
+    EXPECT_EQ(reader.read_quoted_string(), "a \"title\" #1");
+    EXPECT_EQ(reader.get_char(), ' ');
+    EXPECT_EQ(reader.get_char(), 'b');
+    EXPECT_FALSE(A2MREADER("file_not_found.a2m", false).is_open());
+}
+
+TEST(A2mReaderTest, Preprocessor)
+{
+    A2MREADER reader("", true);
+
+    reader.append(".define A one\n.define B &A; two#\nthree\n&B &A;&C.\n");
+    EXPECT_EQ(reader.read_line(), "one two");
+    EXPECT_EQ(reader.read_line(), "three one&C.");
+
+    reader.append(".ifdef A\nyes\n.else\nno\n.endif\n.undef A\n.ifdef A\nyes\n.else\nno\n.endif\n.other x\n");
+    EXPECT_EQ(reader.read_line(), "yes");
+    EXPECT_EQ(reader.read_line(), "no");
+    EXPECT_EQ(reader.read_line(), ".other x");
+
+    // the last line is skipped even if it does not end with a new line
+    reader.append(".ifdef A\nskipped\n.other");
+    EXPECT_EQ(reader.get_char(), EOF);
+
+    // other directive and macro characters (a directive is always after an end of line)
+    reader.directive_char = '!';
+    reader.macro_char = '%';
+    reader.append("\n!define D\t4\n.define %D &D\n");
+    EXPECT_EQ(reader.read_line(), "");
+    EXPECT_EQ(reader.read_line(), ".define 4 &D");
+}
