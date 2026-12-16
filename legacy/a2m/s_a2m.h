@@ -888,7 +888,6 @@ inline double A2MGRFORIG[3] = {};
 int A2mSupdbl(std::string& txt,int ljust);
 int A2mReadTopics(const std::string& a2mfile);
 int A2mFreeTopics(void);
-int A2mReadA2mIni(const std::string& filename);
 int A2mAnalysePeriod(const std::string& str,double& period,double& skip);
 int A2mHHReplace1(std::string& res, const std::string& txt, const std::string& txtu, A2MTOP& atp);
 std::string A2mHHTopic(const std::string& line);
@@ -909,7 +908,6 @@ int A2mConvert(const std::string& a2mfile, A2MOUTPUT& out, const std::string& ou
 std::unique_ptr<A2MOUTPUT> A2mNewHtmlOutput();
 int A2mToHtml(const std::string& a2mfile,const std::string& outfile, int wh);
 int A2mToHtmlStrip(const std::string& a2mfile, const std::string& outfile, int strp, int wh);
-int A2mHtmlReadIni(const std::string& filename);
 
 /* s_a2mmsg.cpp */
 void A2mMessage(const std::string& msg);
@@ -922,17 +920,14 @@ void A2mMessage_toggle(int IsOn);
 /* s_a2mcsv.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewCsvOutput();
 int A2mToCsv(const std::string& a2mfile,const std::string& outfile);
-int A2mCsvReadIni(const std::string& filename);
 
 /* s_a2mrtf.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewRtfOutput();
 int A2mToRtf(const std::string& a2mfile,const std::string& outfile,int wh);
-int A2mRtfReadIni(const std::string& filename);
 
 /* s_a2mfrm.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewMifOutput();
 int A2mToMif(const std::string& a2mfile,const std::string& outfile);
-int A2mFrmReadIni(const std::string& filename);
 int A2mFrGrfPrepare(void);
 
 /* s_a2mgrf.cpp */
@@ -1001,7 +996,6 @@ private:
 /* s_a2mgdi.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewGdiPrinterOutput(HWND hWndOwner);
 int A2mToGdiPrinter(HWND hWndOwner,int Dlg,const std::string& JobTitle,const std::string& a2mfile);
-int A2mGdiReadIni(const std::string& filename);
 
 /* s_a2memf.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewGdiEMFOutput(int w,int h);

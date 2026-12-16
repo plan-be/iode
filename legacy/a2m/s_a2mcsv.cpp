@@ -45,29 +45,12 @@ Interprète le contenu d'un fichier a2m et génère un fichier .csv.
 
 La syntaxe des fichiers a2m est décrite dans un chapitre spécifique.
 
-&TI Fichier a2m.ini
-───────────────
-Le fichier a2m.ini (ou un autre) contient des paramètres pour la
-génération du fichier csv et la lecture du fichier a2m. Pour que ces
-paramètres soient pris en compte par le programme A2mToCsv(), il faut
-appeler la fonction A2mCsvReadIni(filename) avant de lancer la fonction
-d'interprétation et de génération.
-
-&CO
-    #include <s_a2m.h>
-
-    A2mCsvReadIni("myfile.ini");
-    A2mToCsv("myfile", "test.csv");
-&TX
-
 &TI Variables globales
 ──────────────────
-Les variables globales décrites dans le fichier .ini peuvent également
-être modifiées dans le programme.
+Les variables globales suivantes peuvent être modifiées dans le programme.
 
 &IT Variables influençant la lecture du fichier
 ──────────────────────────────────────────
-Ces variables sont définies dans la secion [A2M] du fichier ini.
 
 &EN int A2M_ESCCH = caractère d'escape (enrichissements et caractères
     spéciaux) : '\'par défaut
@@ -80,7 +63,6 @@ Ces variables sont définies dans la secion [A2M] du fichier ini.
 
 &IT Variable influençant le fichier généré
 ──────────────────────────────────────
-Ces variables sont définies dans la section [CSV] du fichier .ini.
 
 &EN int A2M_CSV_SEP = séparateur de cellules (défaut ';')
 &EN int A2M_CSV_NA  = remplace le texte "--" par "#N/A"
@@ -93,7 +75,7 @@ Ces variables sont définies dans la section [CSV] du fichier .ini.
 &EN -2 si le fichier output n'a pu être créé
 
 
-&SA A2mCsvReadIni(), A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
+&SA A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
 ==================================================================== */
 
 int A2mToCsv(const std::string& a2mfile, const std::string& outfile)
@@ -208,44 +190,3 @@ void A2MCSV::print_grf(A2MGRF& ag)
     fprintf(ac_fd, "\"*** GRAPH ***\"\n");
 }
 
-/* ================================================================
-Fixe la valeur des variables globales avant l'interpétation d'un fichier
-a2m et la génération d'un fichier csv en se basant sur les définitions
-du fichier .ini associé.
-
-Les sections [A2M] et [CSV] du fichier .ini sont interprétées.
-
-&EN filename = nom du fichier .ini
-
-La syntaxe des fichiers a2m est décrite dans un chapitre spécifique.
-
-&TI Fichier a2m.ini
-───────────────
-Le fichier a2m.ini (ou un autre) contient des paramètres pour
-la lecture du fichier a2m etla génération du fichier csv. Pour que ces
-paramètres soient pris en compte par le programme A2mToCsv(), il faut
-appeler la fonction A2mCsvReadIni(filename) avant de lancer la fonction
-d'interprétation et d'impression.
-
-&CO
-    #include <s_a2m.h>
-
-    A2mCsvReadIni("myfile.ini");
-    A2mToCsv("myfile.a2m", "myfile.csv");
-&TX
-
-&SA A2mToGdi(), A2mToRtf(), A2mToMif(), A2mToCsv(), A2mPrintError()
-==================================================================== */
-int A2mCsvReadIni(const std::string& filename)
-{
-    U_ch    buf[256];
-
-    A2mReadA2mIni(filename);
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"CSV", (U_ch *)"SEP", buf, 255) == 0)
-	A2M_CSV_SEP = buf[0];
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"CSV", (U_ch *)"QUOTE", buf, 255) == 0)
-	A2M_CSV_QUOTE = buf[0];
-
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"CSV", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
-    return(0);
-}

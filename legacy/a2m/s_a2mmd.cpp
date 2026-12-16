@@ -61,12 +61,10 @@ La syntaxe des fichiers a2m est décrite dans un chapitre spécifique.
 
 &TI Variables globales
 ──────────────────
-Les variables globales décrites dans le fichier .ini peuvent également
-être modifiées dans le programme.
+Les variables globales suivantes peuvent être modifiées dans le programme.
 
 &IT Variables influençant la lecture du fichier
 ──────────────────────────────────────────
-Ces variables sont définies dans la secion [A2M] du fichier ini.
 
 &EN int A2M_ESCCH = caractère d'escape (enrichissements et caractères
     spéciaux) : '\'par défaut
@@ -80,7 +78,6 @@ Ces variables sont définies dans la secion [A2M] du fichier ini.
 
 &IT Variables influençant le fichier généré
 ───────────────────────────────────────
-Ces variables sont définies dans la section [HTML] du fichier .ini.
 
 &EN int A2M_FONTSIZE = taille par défaut des caractères dans les
     paragraphes (10 pts par défaut)

@@ -1907,33 +1907,6 @@ int A2MFILE::read_par_def()
     }
 }
 
-
-
-/*NH*/
-int A2mReadA2mIni(const std::string& filename)
-{
-    U_ch    buf[256];
-
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"ESC", buf, 255) == 0)
-        if(buf[0]) A2M_ESCCH = buf[0];
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"CMD", buf, 255) == 0)
-        if(buf[0]) A2M_CMDCH = buf[0];
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"DEFCH", buf, 255) == 0)
-        if(buf[0]) A2M_DEFCH = buf[0];
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"SEP", buf, 255) == 0)
-        if(buf[0]) A2M_SEPCH = buf[0];
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"PAR", buf, 40) == 0)
-        A2M_CURTAG = (char *)buf;
-
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"LF_ON",       &A2M_LFON);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"BL_ON",       &A2M_BLON);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"TBREAK",      &A2M_TBREAK);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"TPAGE",       &A2M_TPAGE);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"A2M", (U_ch *)"GPAGE",       &A2M_GPAGE);
-    return(0);
-}
-
-
 char    A2M_PER_CH[] = "YSQMWD";
 int     A2M_PER_NB[] = {1, 2, 4, 12, 52, 365};
 

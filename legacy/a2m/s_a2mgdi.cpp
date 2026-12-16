@@ -83,29 +83,12 @@ définie dans le système Win32.
 
 La syntaxe des fichiers a2m est décrite dans un chapitre spécifique.
 
-&TI Fichier a2m.ini
--------------------
-Le fichier a2m.ini (ou un autre) contient des paramètres pour
-l'impression et la lecture du fichier a2m. Pour que ces paramètres
-soient pris en compte par le programme A2mToGdiPrinter(), il faut
-appeler la fonction A2mGdiReadIni(filename) avant de lancer la fonction
-d'interprétation et d'impression.
-
-&CO
-    #include <s_a2m.h>
-
-    A2mGdiReadIni("myfile.ini");
-    A2mToGdiPrinter(0L, 1, "Job Title", "myfile.a2m");
-&TX
-
 &TI Variables globales
 ----------------------
-Les variables globales décrites dans le fichier .ini peuvent également
-être modifiées dans le programme.
+Les variables globales suivantes peuvent être modifiées dans le programme.
 
 &IT Variables influençant la lecture du fichier
 -----------------------------------------------
-Ces variables sont définies dans la section [A2M] du fichier ini.
 
 &EN int A2M_ESCCH = caractère d'escape (enrichissements et caractères
     spéciaux) : '\'par défaut
@@ -119,7 +102,6 @@ Ces variables sont définies dans la section [A2M] du fichier ini.
 
 &IT Variables influençant l'impression
 --------------------------------------
-Ces variables sont définies dans la section [GDI] du fichier .ini.
 
 &EN int A2M_FONTSIZE = taille par défaut des caractères dans les
     paragraphes (10 pts par défaut)
@@ -162,7 +144,7 @@ Ces variables sont définies dans la section [GDI] du fichier .ini.
 &EN -2 si l'imprimante n'a pû être initialisée ou si l'utilisateur
     a pressé sur Cancel dans le panneau d'impression
 
-&SA A2mGdiReadIni(), A2mToGdiEMF, A2mToRtf(), A2mToMif(),
+&SA A2mToGdiEMF, A2mToRtf(), A2mToMif(),
     A2mToHtml(), A2mPrintError()
 ==================================================================== */
 
@@ -1003,62 +985,6 @@ void A2MGDI::page_foot()
 {
     page_title(A2M_PGFOOT.value_or(""), gd_h + (5 * gd_margy) / 3,
 			     gd_h + (7 * gd_margy) / 6,   2);
-}
-
-
-/* ================================================================
-Fixe la valeur des variables globales avant l'impression d'un fichier
-a2m en se basant sur les définitions du fichier .ini associé.
-
-Les sections [A2M] et [GDI] du fichier .ini sont interprétées.
-
-&EN filename = nom du fichier .ini
-
-La syntaxe des fichiers a2m est décrite dans un chapitre spécifique.
-
-&TI Fichier a2m.ini
-───────────────
-Le fichier a2m.ini (ou un autre) contient des paramètres pour
-l'impression et la lecture du fichier a2m. Pour que ces paramètres
-soient pris en compte par le programme A2mToGdi(), il faut appeler la
-fonction A2mGdiReadIni(filename) avant de lancer la fonction
-d'interprétation et d'impression.
-
-&CO
-    #include <s_a2m.h>
-
-    A2mGdiReadIni("myfile.ini");
-    A2mToGdi(0L, 1, "Job Title", "myfile.a2m");
-&TX
-
-&SA A2mToGdi(), A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
-==================================================================== */
-
-int A2mGdiReadIni(const std::string& filename)
-{
-    U_ch    buf[255];
-
-
-    A2mReadA2mIni(filename);
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"PGHEAD", buf, 255) == 0)
-	A2M_PGHEAD = std::string((char *)buf);
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"PGFOOT", buf, 255) == 0)
-	A2M_PGFOOT = std::string((char *)buf);
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"FONTFAMILY", buf, 255) == 0)
-	A2M_FONTFAMILY = buf[0];
-
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"LMARGIN",        &A2M_GDI_LMARG);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"RMARGIN",        &A2M_GDI_RMARG);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"TMARGIN",        &A2M_GDI_TMARG);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"BMARGIN",        &A2M_GDI_BMARG);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"COLOR",          &A2M_GDI_COLOR);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"GDI", (U_ch *)"TABLEBORDER",    &A2M_GDI_TBORDER);
-
-    return(0);
 }
 
 /*************** GRAPHICS **********************/

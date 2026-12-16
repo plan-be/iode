@@ -94,29 +94,12 @@ Maker).
 
 La syntaxe des fichiers a2m est décrite dans un chapitre spécifique.
 
-&TI Fichier a2m.ini
--------------------
-Le fichier a2m.ini (ou un autre) contient des paramétres pour
-l'impression et la lecture du fichier a2m. Pour que ces paramétres
-soient pris en compte par le programme A2mToMif(), il faut appeler la
-fonction A2mFrmReadIni(filename) avant de lancer la fonction
-d'interprétation et d'impression.
-
-&CO
-    #include <s_a2m.h>
-
-    A2mFrmReadIni("myfile.ini");
-    A2mToMif("myfile", "test.mif");
-&TX
-
 &TI Variables globales
 
-Les variables globales décrites dans le fichier .ini peuvent également
-étre modifiées dans le programme.
+Les variables globales suivantes peuvent être modifiées dans le programme.
 
 &IT Variables influenéant la lecture du fichier
 -----------------------------------------------
-Ces variables sont définies dans la secion [A2M] du fichier ini.
 
 &EN int A2M_ESCCH = caractére d'escape (enrichissements et caractéres
     spéciaux) : '\'par défaut
@@ -130,7 +113,6 @@ Ces variables sont définies dans la secion [A2M] du fichier ini.
 
 &IT Variables influenéant le fichier généré
 -------------------------------------------
-Ces variables sont définies dans la section [MAKER] du fichier .ini.
 
 &EN int A2M_FONTSIZE = taille par défaut des caractéres dans les
     paragraphes (10 pts par défaut)
@@ -178,7 +160,7 @@ Ces variables sont définies dans la section [MAKER] du fichier .ini.
 &EN -1 si le fichier ne peut étre ouvert
 &EN -2 si les fichiers output n'ont pé étre créés
 
-&SA A2mFrmReadIni(), A2mToRtf(), A2mToGdi(), A2mToHtml(), A2mPrintError()
+&SA A2mToRtf(), A2mToGdi(), A2mToHtml(), A2mPrintError()
 ==================================================================== */
 
 int A2mToMif(const std::string& a2mfile, const std::string& outfile)
@@ -1110,58 +1092,6 @@ void A2MMIF::write_par_catalog(const A2MPPRCAT& pprs)
         A2mFrCatalog1Par(mi_fd.get(), pprs[i]);
 
     fprintf(mi_fd.get(), "> # End of PgfCatalog\n");
-}
-
-/* ================================================================
-Fixe la valeur des variables globales avant l'interpétation d'un fichier
-a2m etla génération d'un fichier mif en se basant sur les définitions du
-fichier .ini associé.
-
-Les sections [A2M] et [MAKER] du fichier .ini sont interprétées.
-
-&EN filename = nom du fichier .ini
-
-La syntaxe des fichiers a2m est décrite dans un chapitre spécifique.
-
-&TI Fichier a2m.ini
--------------------
-Le fichier a2m.ini (ou un autre) contient des paramétres pour
-la lecture du fichier a2m et la génération du fichier mif. Pour que ces
-paramétres soient pris en compte par le programme A2mToMif(), il faut
-appeler la fonction A2mFrmReadIni(filename) avant de lancer la fonction
-d'interprétation et d'impression.
-
-&CO
-    #include <s_a2m.h>
-
-    A2mFrmReadIni("myfile.ini");
-    A2mToMif("myfile.a2m");
-&TX
-
-&SA A2mToGdi(), A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
-==================================================================== */
-
-int A2mFrmReadIni(const std::string& filename)
-{
-    char    buf[256];
-
-    A2mReadA2mIni(filename);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLECOLOR",     &A2M_FRM_TCOLOR);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLECOL1",      &A2M_FRM_TCOL1);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLECOLN",      &A2M_FRM_TCOLN);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLESPLIT",     &A2M_FRM_TSPLIT);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLEWIDTH",     &A2M_FRM_TWIDTH);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLEBORDER",    &A2M_FRM_TBORDER);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLEHLINES",    &A2M_FRM_HLINES);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"TABLEVLINES",    &A2M_FRM_VLINES);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"IMAGEREF",       &A2M_FRM_REF);
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"MAKER", (U_ch *)"FONTFAMILY", (U_ch *)buf, 255) == 0)
-        A2M_FONTFAMILY = buf[0];
-
-    return(0);
 }
 
 /***************** GRAPHICS ***********************/
