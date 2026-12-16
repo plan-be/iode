@@ -288,6 +288,8 @@ int A2mCalcNumbering(int numb, std::string& txt)
     int     i;
 
     txt.clear();
+    // numb comes from the input (.pardef ... number=n): ignore the levels out of the counters
+    if(numb < 0 || numb > (int)(sizeof(A2M_NUMB) / sizeof(A2M_NUMB[0]))) return(0);
     for(i = numb ; i < sizeof(A2M_NUMB) / sizeof(A2M_NUMB[0]); i++)
 	A2M_NUMB[i] = 0;
     if(numb == 0) return(0);
