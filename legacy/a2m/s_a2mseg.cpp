@@ -309,12 +309,10 @@ int A2mCalcNumbering(int numb, std::string& txt)
 
 int A2mFrCatFile(FILE * fdout, const std::string& outfile, const std::string& ext)
 {
-    char    buf[256];
     FILE    *fd;
     int     ch;
 
-    SCR_change_ext(buf, (char *)outfile.c_str(), (char *)ext.c_str());
-    fd = fopen(buf, "r");
+    fd = fopen(A2mChangeExt(outfile, ext).c_str(), "r");
     if(fd == 0) return(-1);
     while(1) {
 	ch = getc(fd);

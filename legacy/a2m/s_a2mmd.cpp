@@ -472,17 +472,15 @@ std::string A2mMDCalcChar(int ch, int code)
 /*NH*/
 std::string A2mMDAFrame(const std::string& filename)
 {
-    char    buf[256];
+    std::string buf = filename;
 
-    SCR_strlcpy((U_ch *)buf, (U_ch *)filename.c_str(), 255);
-
-    if(A2M_MD_GIFTOBMP && U_index((U_ch *)buf, (U_ch *)".gif") > 0)
-        SCR_change_ext(buf, (char *)filename.c_str(), "bmp");
-    if(A2M_MD_GIFTOPNG && U_index((U_ch *)buf, (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
-        SCR_change_ext(buf, (char *)filename.c_str(), "png");         /* JMP 23-08-2015 */
+    if(A2M_MD_GIFTOBMP && U_index((U_ch *)buf.c_str(), (U_ch *)".gif") > 0)
+        buf = A2mChangeExt(filename, "bmp");
+    if(A2M_MD_GIFTOPNG && U_index((U_ch *)buf.c_str(), (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
+        buf = A2mChangeExt(filename, "png");         /* JMP 23-08-2015 */
 
     // ![Tux, the Linux mascot](/assets/images/tux.png)
-    return("![](" + std::string(buf) + ")");
+    return("![](" + buf + ")");
 }
 
 std::string A2mMDFNote(const std::string& ref)

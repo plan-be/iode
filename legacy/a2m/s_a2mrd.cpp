@@ -1527,7 +1527,7 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
 
     has_lines = true;
     int     i, pos, len, chattr = 0, ch;
-    char    filename[256], tmp[512];
+    std::string filename;
 
     while(1) {
         pos = a2m_pos(escch, txt);
@@ -1626,17 +1626,14 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
             if(ch == '<') ch = '>';
             len = a2m_pos(ch, txt + pos + 3);
             if(len < 0) break;
-            memcpy(tmp, txt + pos + 3, len);
-            tmp[len] = 0;
+            filename.assign((const char *)txt + pos + 3, len);
 
             // Add image path à filename si défini                  /* JMP 24-09-10 */
             if(!imgpath.empty()) {                                  /* JMP 24-09-10 */
                 std::string path = imgpath;
                 if(path.back() != '\\') path += '\\';
-                snprintf(filename, sizeof(filename), "%s%s", path.c_str(), tmp);
+                filename = path + filename;
             }                                                       /* JMP 24-09-10 */
-            else                                                    /* JMP 24-09-10 */
-                strcpy(filename, tmp);                              /* JMP 24-09-10 */
 
             add(0, as_proto);
 
@@ -1660,9 +1657,9 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
             }
 
 #ifdef DOS
-            std::replace(filename, filename + strlen(filename), '/', '\\');
+            std::replace(filename.begin(), filename.end(), '/', '\\');
 #else
-            std::replace(filename, filename + strlen(filename), '\\', '/');
+            std::replace(filename.begin(), filename.end(), '\\', '/');
 #endif
 
             strs.back().as_txt = filename;
@@ -1676,9 +1673,7 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
             if(ch == '<') ch = '>';
             len = a2m_pos(ch, txt + pos + 3);
             if(len < 0) break;
-            memcpy(filename, txt + pos + 3, len);
-            filename[len] = 0;
-            add(A2M_FNOTE, as_proto).as_txt = filename; /* JMP 03-09-99 */
+            add(A2M_FNOTE, as_proto).as_txt.assign((const char *)txt + pos + 3, len); /* JMP 03-09-99 */
             pos += len + 2;
             break;
 
@@ -1686,9 +1681,7 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
             if(txt[pos + 2] != '<') break;
             len = a2m_pos('>', txt + pos + 3);
             if(len < 0) break;
-            memcpy(filename, txt + pos + 3, len);
-            filename[len] = 0;
-            add(A2M_TOPIC, as_proto).as_txt = filename;
+            add(A2M_TOPIC, as_proto).as_txt.assign((const char *)txt + pos + 3, len);
             pos += len + 2;
             break;
 
@@ -1700,9 +1693,7 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
             if(!a2m_is_in(txt[pos + 2], "'\"")) break;
             len = a2m_pos(txt[pos + 2], txt + pos + 3);
             if(len < 0) break;
-            memcpy(filename, txt + pos + 3, len);
-            filename[len] = 0;
-            add(A2M_BHREF, as_proto).as_txt = filename;
+            add(A2M_BHREF, as_proto).as_txt.assign((const char *)txt + pos + 3, len);
             pos += len + 2;
             break;
 
