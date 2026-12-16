@@ -587,7 +587,11 @@ int A2MFILE::read_tbl_line(A2MTBL& at, int pos)
 
         cell = CppReadToChars(af_cpp.get(), chars);
         if(cell == 0) cell = SCR_stracpy((U_ch *)" ");
-        if(tag) ap = new A2MPAR(af_pprs, (char *)str);
+        if(tag) {
+            // the tag is set explicitly: an empty tag (<>) must not take A2M_CURTAG1 or A2M_CURTAG
+            ap = new A2MPAR(af_pprs, "par_0");
+            ap->set_tag((char *)str);
+        }
         else {
             sprintf((char *)str, "%s%s",
                     A2M_TBLHBF[pos], A2M_TBLTAGS[_min_(4,tc->atc_center)]); // CORR JMP 31/3/2017 atc_center = 6 !!
