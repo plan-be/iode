@@ -223,13 +223,15 @@ All the conversions are made by `convert_codepage(text, from, to)` (oem_text.h),
 same results as scr4**, whose tables are wrong for many characters (decision of 2026-12-16: the
 real conversion is used, also in the output of `legacy/a2m`). The usual accented letters do not change.
 A character without equivalent gives a similar one or `?` (chosen by the system: it may differ
-between Windows and Linux). Replacing a scr4 call is thus a visible bug fix: add it to the changelog.
+between Windows and Linux). All the calls were replaced on 2026-12-16 (`b_fsys.cpp`, `b_rep_fns.cpp`,
+`b_a2mini.cpp`, `k_graph.cpp`, `k_itxt.cpp`; tests: `ReportTest.CodePages`, `ImportTest.TXT`): the scr4
+functions below must not be used any more.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `SCR_OemToAnsiChar(ch)`, `SCR_AnsiToOemChar(ch)` | `oem_to_ansi_char(ch)`, `ansi_to_oem_char(ch)` (oem_text.h) | Used by `$SysAnsiToOem` / `$SysOemToAnsi` (`api/report/commands/b_fsys.cpp`), char by char on a file. The scr4 table is wrong for 59 OEM codes (`ø`, `Ø`, `ã`, `Ã`, `õ`, `Õ`, `ð`, `Ð`, `þ`, `Þ`, `©`, `®`, `¶`, box drawing...), is not a bijection, and `SCR_AnsiToOemChar` returned **uninitialised memory** for 19 ANSI codes. In C++, the codes 160-255 of ANSI are converted to OEM and back without loss. |
-| `SCR_OemToAnsi(in, out)`, `SCR_AnsiToOem(in, out)` | `oem_to_ansi(str)`, `ansi_to_oem(str)` (oem_text.h) | `SCR_AnsiToOem` loops on the length of its **output** buffer: it is only right when used in place (its only caller, `k_itxt.cpp`, does). |
-| `SCR_ConvertToUTF8(in, out, bom, ansi)` | `convert_file_to_utf8(in, out, from_ansi, add_bom)` (utils.h) | **The order of the last two arguments is reversed.** Same return codes 0, -1, -2 (tested in `UtilsTest.convertFileToUtf8`); read / write errors also reported (-3, -4), `in` and `out` can be the same file, null chars kept. The scr4 tables are wrong for 66 OEM and 48 ANSI codes. Text version: `oem_ansi_to_utf8(str, from_ansi)` (oem_text.h). |
+| `SCR_OemToAnsiChar(ch)`, `SCR_AnsiToOemChar(ch)` | `oem_to_ansi_char(ch)`, `ansi_to_oem_char(ch)` (oem_text.h) | (unused) The scr4 table is wrong for 59 OEM codes (`ø`, `Ø`, `ã`, `Ã`, `õ`, `Õ`, `ð`, `Ð`, `þ`, `Þ`, `©`, `®`, `¶`, box drawing...), is not a bijection, and `SCR_AnsiToOemChar` returned **uninitialised memory** for 19 ANSI codes. In C++, the codes 160-255 of ANSI are converted to OEM and back without loss. |
+| `SCR_OemToAnsi(in, out)`, `SCR_AnsiToOem(in, out)` | `oem_to_ansi(str)`, `ansi_to_oem(str)` (oem_text.h) | (unused) `SCR_AnsiToOem` loops on the length of its **output** buffer: it is only right when used in place. |
+| `SCR_ConvertToUTF8(in, out, bom, ansi)` | `convert_file_to_utf8(in, out, from_ansi, add_bom)` (utils.h) | (unused) **The order of the last two arguments is reversed.** Same return codes 0, -1, -2 (tested in `UtilsTest.convertFileToUtf8`); read / write errors also reported (-3, -4), `in` and `out` can be the same file, null chars kept. The scr4 tables are wrong for 66 OEM and 48 ANSI codes. Text version: `oem_ansi_to_utf8(str, from_ansi)` (oem_text.h). |
 
 ### File names and files
 
@@ -308,9 +310,8 @@ Found on 2026-12-16 by reading the code (not reproduced by a test, not fixed yet
 11. `K_CurrentVersion()` and `K_LastVersion()` return allocated memory and have no caller: remove them.
 12. `SCR_rename()` fails if the target exists (see *File names and files*): keep this in `$SysMoveFile`
     unless the user asks otherwise.
-13. `$SysAnsiToUTF8` is wrong for the ANSI codes 128-175 (`£`, `§`, `©`, `«`...: they are converted as OEM
-    chars), `$SysOemToUTF8` for 66 OEM codes, `$SysOemToAnsi`, `$SysAnsiToOem`, `@ansi()` and the titles
-    of the graphs for the codes listed in *Code pages*. Fix: the helpers of *Code pages*.
+13. Fixed on 2026-12-16: wrong special characters in `$SysAnsiToUTF8`, `$SysOemToUTF8`, `$SysOemToAnsi`,
+    `$SysAnsiToOem`, `@ansi()`, the RTF title and copyright, the titles of the graphs and the TXT import.
 
 ### Callers without a test
 
