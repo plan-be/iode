@@ -1,0 +1,3129 @@
+<MIFFile 3.0> # created by SCR4/AL1
+<FontCatalog
+ <Font
+  <FTag `Courier'>
+  <FFamily `Courier New'>
+  <FSize  10 pt>
+  <FWeight `Regular'>
+  <FAngle `Regular'>
+ > # end of Font
+ <Font
+  <FTag `Symbol'>
+  <FFamily `Symbol'>
+  <FSize  10 pt>
+  <FWeight `Regular'>
+  <FAngle `Regular'>
+ > # end of Font
+ <Font
+  <FTag `Figure'>
+  <FFamily `Cambria'>
+  <FWeight `Bold'>
+  <FSize  9.0 pt>
+  <FWeight `Regular'>
+  <FAngle `Regular'>
+ > # end of Font
+ <Font
+  <FTag `Graph'>
+  <FFamily `Arial'>
+  <FSize  8.0 pt>
+  <FWeight `Regular'>
+  <FAngle `Regular'>
+ > # end of Font
+ <Font
+  <FTag `GraphLegend'>
+  <FFamily `Arial'>
+  <FSize  8.0 pt>
+  <FItalic Yes>
+  <FWeight `Regular'>
+ > # end of Font
+ <Font
+  <FTag `GraphLabel'>
+  <FFamily `Arial'>
+  <FSize  8.0 pt>
+  <FWeight `Regular'>
+  <FAngle `Regular'>
+ > # end of Font
+ <Font
+  <FTag `GraphFooter'>
+  <FFamily `Arial'>
+  <FBold Yes>
+  <FSize  8.0 pt>
+  <FAngle `Regular'>
+ > # end of Font
+ <Font
+  <FTag `GraphHeader'>
+  <FFamily `Arial'>
+  <FBold Yes>
+  <FSize  8.0 pt>
+  <FAngle `Regular'>
+ > # end of Font
+>
+<ColorCatalog                            
+ <Color                                  
+  <ColorTag `Black'>                     
+  <ColorCyan  0.000000>                  
+  <ColorMagenta  0.000000>               
+  <ColorYellow  0.000000>                
+  <ColorBlack  100.000000>               
+  <ColorAttribute ColorIsBlack>          
+  <ColorAttribute ColorIsReserved>       
+ > # end of Color                        
+ <Color                                  
+  <ColorTag `White'>                     
+  <ColorCyan  0.000000>                  
+  <ColorMagenta  0.000000>               
+  <ColorYellow  0.000000>                
+  <ColorBlack  0.000000>                 
+  <ColorAttribute ColorIsWhite>          
+  <ColorAttribute ColorIsReserved>       
+ > # end of Color                        
+ <Color                                  
+  <ColorTag `Red'>                       
+  <ColorCyan  0.000000>                  
+  <ColorMagenta  100.000000>             
+  <ColorYellow  100.000000>              
+  <ColorBlack  0.000000>                 
+  <ColorAttribute ColorIsRed>            
+  <ColorAttribute ColorIsReserved>       
+ > # end of Color                        
+ <Color                                  
+  <ColorTag `Green'>                     
+  <ColorCyan  100.000000>                
+  <ColorMagenta  0.000000>               
+  <ColorYellow  100.000000>              
+  <ColorBlack  0.000000>                 
+  <ColorAttribute ColorIsGreen>          
+  <ColorAttribute ColorIsReserved>       
+ > # end of Color                        
+ <Color                                  
+  <ColorTag `Blue'>                      
+  <ColorCyan  100.000000>                
+  <ColorMagenta  100.000000>             
+  <ColorYellow  0.000000>                
+  <ColorBlack  0.000000>                 
+  <ColorAttribute ColorIsBlue>           
+  <ColorAttribute ColorIsReserved>       
+ > # end of Color                        
+ <Color                                     
+  <ColorTag `Cyan'>                         
+  <ColorCyan  100.000000>                   
+  <ColorMagenta  0.000000>                  
+  <ColorYellow  0.000000>                   
+  <ColorBlack  0.000000>                    
+  <ColorAttribute ColorIsCyan>              
+  <ColorAttribute ColorIsReserved>          
+ > # end of Color                           
+ <Color
+  <ColorTag `Magenta'>
+  <ColorCyan  0.000000>
+  <ColorMagenta  100.000000>
+  <ColorYellow  0.000000>
+  <ColorBlack  0.000000>
+  <ColorAttribute ColorIsMagenta>
+  <ColorAttribute ColorIsReserved>
+ > # end of Color
+ <Color
+  <ColorTag `Yellow'>
+  <ColorCyan  0.000000>
+  <ColorMagenta  0.000000>
+  <ColorYellow  100.000000>
+  <ColorBlack  0.000000>
+  <ColorAttribute ColorIsYellow>
+  <ColorAttribute ColorIsReserved>
+ > # end of Color
+ <Color
+  <ColorTag `Grid'>
+  <ColorCyan  0.000000>
+  <ColorMagenta  0.000000>
+  <ColorYellow  0.000000>
+  <ColorBlack  15.000000>
+ > # end of Color
+ <Color
+  <ColorTag `C1'>
+  <ColorCyan  31.764709>
+  <ColorMagenta  8.627457>
+  <ColorYellow  0.000000>
+  <ColorBlack  50.588242>
+ > # end of Color
+ <Color
+  <ColorTag `C2'>
+  <ColorCyan  0.000000>
+  <ColorMagenta  0.000000>
+  <ColorYellow  0.000000>
+  <ColorBlack  74.509811>
+ > # end of Color
+ <Color
+  <ColorTag `C3'>
+  <ColorCyan  0.000000>
+  <ColorMagenta  45.098053>
+  <ColorYellow  83.529419>
+  <ColorBlack  3.921570>
+ > # end of Color
+ <Color
+  <ColorTag `C4'>
+  <ColorCyan  0.000000>
+  <ColorMagenta  0.000000>
+  <ColorYellow  0.000000>
+  <ColorBlack  57.254913>
+ > # end of Color
+ <Color
+  <ColorTag `C5'>
+  <ColorCyan  0.000000>
+  <ColorMagenta  45.098053>
+  <ColorYellow  83.529419>
+  <ColorBlack  3.921570>
+ > # end of Color
+ <Color
+  <ColorTag `C7'>
+  <ColorCyan  39.607849>
+  <ColorMagenta  5.882355>
+  <ColorYellow  0.000000>
+  <ColorBlack  17.647064>
+ > # end of Color
+ <Color
+  <ColorTag `C6'>
+  <ColorCyan  9.803925>
+  <ColorMagenta  5.098038>
+  <ColorYellow  0.000000>
+  <ColorBlack  25.490204>
+ > # end of Color
+ <Color
+  <ColorTag `C8'>
+  <ColorCyan  0.000000>
+  <ColorMagenta  21.960785>
+  <ColorYellow  76.862747>
+  <ColorBlack  0.000000>
+ > # end of Color
+ <Color
+  <ColorTag `C9'>
+  <ColorCyan  24.705887>
+  <ColorMagenta  12.156860>
+  <ColorYellow  0.000000>
+  <ColorBlack  64.705887>
+ > # end of Color
+> # end of ColorCatalog
+<AFrames
+>
+<PgfCatalog
+ <Pgf
+  <PgfTag `Footer'>
+  <PgfAlignment Center>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  4 pt>
+  <PgfSpAfter  2 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `Header'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  4 pt>
+  <PgfSpAfter  2 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `newpage'>
+  <PgfAlignment Left>
+  <PgfPlacement PageTop>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  2 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `par_0'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `par_1'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `par_2'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `par_3'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `par_4'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `par_5'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `par_6'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `par_7'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `pare_0'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  16 pt>
+  <PgfFIndent  16 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `pare_1'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  24 pt>
+  <PgfFIndent  24 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `pare_2'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  32 pt>
+  <PgfFIndent  32 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `pare_3'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  40 pt>
+  <PgfFIndent  40 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `pare_4'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  48 pt>
+  <PgfFIndent  48 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `pare_5'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  56 pt>
+  <PgfFIndent  56 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `pare_6'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  64 pt>
+  <PgfFIndent  64 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `pare_7'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  72 pt>
+  <PgfFIndent  72 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `TableCell'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `TableHeader'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `TableFooter'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Oblique'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `CellJust'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `CellDecimal'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `CellRight'>
+  <PgfAlignment Right>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `CellCenter'>
+  <PgfAlignment Center>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `CellLeft'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `FooterJust'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Oblique'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `FooterDec'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Oblique'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `FooterRight'>
+  <PgfAlignment Right>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Oblique'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `FooterCenter'>
+  <PgfAlignment Center>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Oblique'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `FooterLeft'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Oblique'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `HeaderJust'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `HeaderDec'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `HeaderRight'>
+  <PgfAlignment Right>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `HeaderCenter'>
+  <PgfAlignment Center>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `HeaderLeft'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `TableFootnote'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  5 pt>
+  <PgfSpAfter  10 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Oblique'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `TableTitle'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  10 pt>
+  <PgfSpAfter  10 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `Table'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  10 pt>
+  <PgfSpAfter  10 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `GraphFootnote'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  5 pt>
+  <PgfSpAfter  10 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Oblique'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `GraphTitle'>
+  <PgfAlignment Center>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  10 pt>
+  <PgfSpAfter  10 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `GraphLabel'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `GraphLegend'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Oblique'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `GraphHeader'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `GraphFooter'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `PageNum'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  0 pt>
+  <PgfSpAfter  0 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Oblique'>
+   <FUnderlining FNoUnderlining>
+   <FSize  8 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `parb'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  12 pt>
+  <PgfSpAfter  6 pt>
+  <PgfWithNext Yes>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  12 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `parb2'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  12 pt>
+  <PgfSpAfter  6 pt>
+  <PgfWithNext Yes>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  11 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `pari'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  12 pt>
+  <PgfSpAfter  6 pt>
+  <PgfWithNext Yes>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Oblique'>
+   <FUnderlining FNoUnderlining>
+   <FSize  12 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `pari2'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  10 pt>
+  <PgfSpAfter  5 pt>
+  <PgfWithNext Yes>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Oblique'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `paru'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  12 pt>
+  <PgfSpAfter  6 pt>
+  <PgfWithNext Yes>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FSingle>
+   <FSize  12 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `paru2'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  12 pt>
+  <PgfSpAfter  6 pt>
+  <PgfWithNext Yes>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FSingle>
+   <FSize  11 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `note'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  6 pt>
+  <PgfSpAfter  6 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Red'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmd_0'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmd_1'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmd_2'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmd_3'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmd_4'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmd_5'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmd_6'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmd_7'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  0 pt>
+  <PgfFIndent  0 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmde_0'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  16 pt>
+  <PgfFIndent  16 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmde_1'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  24 pt>
+  <PgfFIndent  24 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmde_2'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  32 pt>
+  <PgfFIndent  32 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmde_3'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  40 pt>
+  <PgfFIndent  40 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmde_4'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  48 pt>
+  <PgfFIndent  48 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmde_5'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  56 pt>
+  <PgfFIndent  56 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmde_6'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  64 pt>
+  <PgfFIndent  64 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `cmde_7'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Courier New'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Green'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfAutoNum No>
+  <PgfLIndent  72 pt>
+  <PgfFIndent  72 pt>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `enum_0'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  24 pt>
+  <PgfLIndent  32 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `\xa5 \\t'>
+  <PgfNumTabs 1>
+  <TabStop
+   <TSX  32 pt>
+   <TSType Left>
+   <TSLeaderStr ` '>
+  > # end of TabStop
+ > # end of Pgf
+ <Pgf
+  <PgfTag `enum_1'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  32 pt>
+  <PgfLIndent  40 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `\xa5 \\t'>
+  <PgfNumTabs 1>
+  <TabStop
+   <TSX  40 pt>
+   <TSType Left>
+   <TSLeaderStr ` '>
+  > # end of TabStop
+ > # end of Pgf
+ <Pgf
+  <PgfTag `enum_2'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  40 pt>
+  <PgfLIndent  48 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `\xa5 \\t'>
+  <PgfNumTabs 1>
+  <TabStop
+   <TSX  48 pt>
+   <TSType Left>
+   <TSLeaderStr ` '>
+  > # end of TabStop
+ > # end of Pgf
+ <Pgf
+  <PgfTag `enum_3'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  48 pt>
+  <PgfLIndent  56 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `\xa5 \\t'>
+  <PgfNumTabs 1>
+  <TabStop
+   <TSX  56 pt>
+   <TSType Left>
+   <TSLeaderStr ` '>
+  > # end of TabStop
+ > # end of Pgf
+ <Pgf
+  <PgfTag `enum_4'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  56 pt>
+  <PgfLIndent  64 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `\xa5 \\t'>
+  <PgfNumTabs 1>
+  <TabStop
+   <TSX  64 pt>
+   <TSType Left>
+   <TSLeaderStr ` '>
+  > # end of TabStop
+ > # end of Pgf
+ <Pgf
+  <PgfTag `enum_5'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  64 pt>
+  <PgfLIndent  72 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `\xa5 \\t'>
+  <PgfNumTabs 1>
+  <TabStop
+   <TSX  72 pt>
+   <TSType Left>
+   <TSLeaderStr ` '>
+  > # end of TabStop
+ > # end of Pgf
+ <Pgf
+  <PgfTag `enum_6'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  72 pt>
+  <PgfLIndent  80 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `\xa5 \\t'>
+  <PgfNumTabs 1>
+  <TabStop
+   <TSX  80 pt>
+   <TSType Left>
+   <TSLeaderStr ` '>
+  > # end of TabStop
+ > # end of Pgf
+ <Pgf
+  <PgfTag `enum_7'>
+  <PgfAlignment LeftRight>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  2 pt>
+  <PgfSpAfter  4 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  80 pt>
+  <PgfLIndent  88 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `\xa5 \\t'>
+  <PgfNumTabs 1>
+  <TabStop
+   <TSX  88 pt>
+   <TSType Left>
+   <TSLeaderStr ` '>
+  > # end of TabStop
+ > # end of Pgf
+ <Pgf
+  <PgfTag `tit_0'>
+  <PgfAlignment Center>
+  <PgfPlacement PageTop>
+  <PgfSpBefore  18 pt>
+  <PgfSpAfter  9 pt>
+  <PgfWithNext Yes>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  18 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  0 pt>
+  <PgfLIndent  16 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `< \> \\t'>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `tit_1'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  14 pt>
+  <PgfSpAfter  7 pt>
+  <PgfWithNext Yes>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  14 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  0 pt>
+  <PgfLIndent  16 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `< \><n+\> \\t'>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `tit_2'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  12 pt>
+  <PgfSpAfter  6 pt>
+  <PgfWithNext Yes>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Bold'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  12 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  0 pt>
+  <PgfLIndent  16 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `< \><n\>.<n+\> \\t'>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `tit_3'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  4 pt>
+  <PgfSpAfter  2 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  0 pt>
+  <PgfLIndent  16 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `< \><n\>.<n\>.<n+\> \\t'>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `tit_4'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  4 pt>
+  <PgfSpAfter  2 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  0 pt>
+  <PgfLIndent  16 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `< \><n\>.<n\>.<n\>.<n+\> \\t'>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `tit_5'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  4 pt>
+  <PgfSpAfter  2 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  0 pt>
+  <PgfLIndent  16 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `< \><n\>.<n\>.<n\>.<n\>.<n+\> \\t'>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `tit_6'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  4 pt>
+  <PgfSpAfter  2 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  0 pt>
+  <PgfLIndent  16 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `< \><n\>.<n\>.<n\>.<n\>.<n\>.<n+\> \\t'>
+ > # end of Pgf
+ <Pgf
+  <PgfTag `tit_7'>
+  <PgfAlignment Left>
+  <PgfPlacement Anywhere>
+  <PgfSpBefore  4 pt>
+  <PgfSpAfter  2 pt>
+  <PgfWithNext No>
+  <PgfFont
+   <FFamily `Arial'>
+   <FWeight `Regular'>
+   <FAngle `Regular'>
+   <FUnderlining FNoUnderlining>
+   <FSize  10 pt>
+   <FColor `Black'>
+  > # end of PgfFont
+  <PgfLineSpacing Fixed>
+  <PgfFIndent  0 pt>
+  <PgfLIndent  16 pt>
+  <PgfAutoNum Yes>
+  <PgfNumFormat `< \><n\>.<n\>.<n\>.<n\>.<n\>.<n\>.<n+\> \\t'>
+ > # end of Pgf
+> # End of PgfCatalog
+<Tbls
+ <Tbl <TblID 1>
+ <TblTag `table tag'> <TblNumColumns 4>
+  <TblFormat
+   <TblWidth 165 mm>
+   <TblCellMargins 2pt 2pt 2pt 2pt>
+   <TblBlockSize 10>
+   <TblAlignment TblLRuling>
+ <TblColumn <TblColumnNum 0> <TblColumnWidthA 0 60 mm>>
+ <TblColumn <TblColumnNum 1> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 2> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 3> <TblColumnWidthP 1>>
+   <TblHFFill 4>
+   <TblHFSeparation 4>
+   <TblHFColor `Blue'>
+   <TblBodyFill 5>
+   <TblBodySeparation 4>
+   <TblBodyColor `Blue'>
+   <TblXFill 5>
+   <TblXSeparation 4>
+   <TblXColor `Blue'>
+   <TblLRuling `Thick'>
+   <TblBRuling `Thick'>
+   <TblRRuling `Thick'>
+   <TblTRuling `Thick'>
+   <TblColumnRuling `None'>
+   <TblXColumnRuling `None'>
+   <TblBodyRowRuling `None'>
+   <TblXRowRuling `None'>
+   <TblHFRowRuling `None'>
+   <TblSeparatorRuling `Thick'>
+  >
+ <TblTitle
+    <TblTitleContent
+ <Para <Pgf <PgfTag `TableTitle'> > <ParaLine  <String `Title of the table \x8e '> > <ParaLine <Char HardReturn>> <ParaLine  <String `second line of the title'>
+    <Variable <VariableName `Table Continuation'>>
+ > >
+    > # end of TblTitleContent
+   > # end of TblTitle
+  <TblH
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `HeaderLeft'> > <ParaLine  <String ` '>      > >
+     >
+    >
+    <Cell  <CellColumns 3>
+     <CellContent
+      <Para <Pgf <PgfTag `HeaderCenter'> > <ParaLine  <String `Spanned header \x8e '>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+   >
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `HeaderLeft'> > <ParaLine  <String ` Name'>      > >
+     >
+     <CellTRuling `Thin'>
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `HeaderCenter'> > <ParaLine  <String `A'>      > >
+     >
+     <CellTRuling `Thin'>
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `HeaderRight'> > <ParaLine  <String `B'>      > >
+     >
+     <CellTRuling `Thin'>
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `HeaderDecimal'> <PgfAlignment Left>> <ParaLine  <String `C'>      > >
+     >
+     <CellTRuling `Thin'>
+    >
+   >
+  >
+  <TblBody
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `First line \x8e '>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellDecimal'> > <ParaLine  <String `12.5'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellDecimal'> > <ParaLine  <String `-3.25'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellDecimal'> > <ParaLine  <String `1e3'>      > >
+     >
+    >
+   >
+   <Row
+    <Cell  <CellColumns 2>
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `Two cells'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellJust'> > <ParaLine  <String `justified text in a cell'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellJust'> <PgfAlignment Left>> <ParaLine  <String `none'>      > >
+     >
+    >
+   >
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `-5.3'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `+4'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `text'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `other text'>      > >
+     >
+    >
+   >
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `mycell'> > <ParaLine  <String `tagged'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellRight'> > <ParaLine  <String `right'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `'> > <ParaLine  <String `empty'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `too long'>      > >
+     >
+    >
+   >
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <Font <FBold Yes>> <String `bold'> <Font <FBold No>>      > >
+     >
+     <CellTRuling `Thin'>
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <Font <FItalic Yes>> <String `italic'> <Font <FItalic No>> > <ParaLine <Char HardReturn>> <ParaLine  <String `new line'>      > >
+     >
+     <CellTRuling `Thin'>
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <Font <FColor `Red'>> <String `red'> <Font <FColor `Black'>>      > >
+     >
+     <CellTRuling `Thin'>
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `--'>      > >
+     >
+     <CellTRuling `Thin'>
+    >
+   >
+  >
+  <TblF
+   <Row
+    <Cell  <CellColumns 4>
+     <CellContent
+      <Para <Pgf <PgfTag `FooterLeft'> > <ParaLine  <String `Footer total'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+   >
+  >
+ >
+ <Tbl <TblID 2>
+ <TblTag `Format A'> <TblNumColumns 4>
+  <TblFormat
+   <TblWidth 165 mm>
+   <TblCellMargins 2pt 2pt 2pt 2pt>
+   <TblBlockSize 10>
+   <TblAlignment TblLRuling>
+ <TblColumn <TblColumnNum 0> <TblColumnWidth 5.000000 cm>>
+ <TblColumn <TblColumnNum 1> <TblColumnWidth 2.000000 cm>>
+ <TblColumn <TblColumnNum 2> <TblColumnWidth 3.000000 cm>>
+ <TblColumn <TblColumnNum 3> <TblColumnWidth 3.000000 cm>>
+   <TblHFFill 3>
+   <TblHFSeparation 4>
+   <TblHFColor `Red'>
+   <TblBodyFill 5>
+   <TblBodySeparation 4>
+   <TblBodyColor `Blue'>
+   <TblXFill 5>
+   <TblXSeparation 4>
+   <TblXColor `Blue'>
+   <TblLRuling `Thick'>
+   <TblBRuling `Thick'>
+   <TblRRuling `Thick'>
+   <TblTRuling `Thick'>
+   <TblColumnRuling `None'>
+   <TblXColumnRuling `None'>
+   <TblBodyRowRuling `None'>
+   <TblXRowRuling `None'>
+   <TblHFRowRuling `None'>
+   <TblSeparatorRuling `Thick'>
+  >
+  <TblBody
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `width from twidth'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellRight'> > <ParaLine  <String `1'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+   >
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `columns'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellRight'> > <ParaLine  <String `2'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellRight'> > <ParaLine  <String `3'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellRight'> > <ParaLine  <String `4'>      > >
+     >
+    >
+   >
+  >
+ >
+ <Tbl <TblID 3>
+ <TblTag `Format A'> <TblNumColumns 3>
+  <TblFormat
+   <TblWidth 165 mm>
+   <TblCellMargins 2pt 2pt 2pt 2pt>
+   <TblBlockSize 10>
+   <TblAlignment TblLRuling>
+ <TblColumn <TblColumnNum 0> <TblColumnWidth 4.500000 cm>>
+ <TblColumn <TblColumnNum 1> <TblColumnWidth 1.000000 cm>>
+ <TblColumn <TblColumnNum 2> <TblColumnWidth 2.500000 cm>>
+   <TblHFFill 3>
+   <TblHFSeparation 4>
+   <TblHFColor `Red'>
+   <TblBodyFill 5>
+   <TblBodySeparation 4>
+   <TblBodyColor `Blue'>
+   <TblXFill 5>
+   <TblXSeparation 4>
+   <TblXColor `Blue'>
+   <TblLRuling `Thick'>
+   <TblBRuling `Thick'>
+   <TblRRuling `Thick'>
+   <TblTRuling `Thick'>
+   <TblColumnRuling `None'>
+   <TblXColumnRuling `None'>
+   <TblBodyRowRuling `None'>
+   <TblXRowRuling `None'>
+   <TblHFRowRuling `None'>
+   <TblSeparatorRuling `Thick'>
+  >
+  <TblBody
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `a'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `b'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `c'>      > >
+     >
+    >
+   >
+   <Row
+    <Cell  <CellColumns 3>
+     <CellContent
+      <Para <Pgf <PgfTag `CellCenter'> > <ParaLine  <String `a long cell spanning over the three columns of the table, with many words to be split when printed'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+   >
+  >
+ >
+ <Tbl <TblID 4>
+ <TblTag `Format A'> <TblNumColumns 2>
+  <TblFormat
+   <TblWidth 165 mm>
+   <TblCellMargins 2pt 2pt 2pt 2pt>
+   <TblBlockSize 10>
+   <TblAlignment TblLRuling>
+ <TblColumn <TblColumnNum 0> <TblColumnWidthA 0 60 mm>>
+ <TblColumn <TblColumnNum 1> <TblColumnWidthA 0 60 mm>>
+   <TblHFFill 3>
+   <TblHFSeparation 4>
+   <TblHFColor `Red'>
+   <TblBodyFill 5>
+   <TblBodySeparation 4>
+   <TblBodyColor `Blue'>
+   <TblXFill 5>
+   <TblXSeparation 4>
+   <TblXColor `Blue'>
+   <TblLRuling `Thick'>
+   <TblBRuling `Thick'>
+   <TblRRuling `Thick'>
+   <TblTRuling `Thick'>
+   <TblColumnRuling `None'>
+   <TblXColumnRuling `None'>
+   <TblBodyRowRuling `None'>
+   <TblXRowRuling `None'>
+   <TblHFRowRuling `None'>
+   <TblSeparatorRuling `Thick'>
+  >
+  <TblBody
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `another separator & no more'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellRight'> > <ParaLine  <String `x'>      > >
+     >
+    >
+   >
+  >
+ >
+ <Tbl <TblID 5>
+ <TblTag `Format A'> <TblNumColumns 67>
+  <TblFormat
+   <TblWidth 165 mm>
+   <TblCellMargins 2pt 2pt 2pt 2pt>
+   <TblBlockSize 10>
+   <TblAlignment TblLRuling>
+ <TblColumn <TblColumnNum 0> <TblColumnWidthA 0 60 mm>>
+ <TblColumn <TblColumnNum 1> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 2> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 3> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 4> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 5> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 6> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 7> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 8> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 9> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 10> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 11> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 12> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 13> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 14> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 15> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 16> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 17> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 18> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 19> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 20> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 21> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 22> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 23> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 24> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 25> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 26> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 27> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 28> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 29> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 30> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 31> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 32> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 33> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 34> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 35> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 36> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 37> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 38> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 39> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 40> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 41> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 42> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 43> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 44> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 45> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 46> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 47> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 48> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 49> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 50> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 51> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 52> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 53> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 54> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 55> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 56> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 57> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 58> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 59> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 60> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 61> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 62> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 63> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 64> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 65> <TblColumnWidthP 1>>
+ <TblColumn <TblColumnNum 66> <TblColumnWidthP 1>>
+   <TblHFFill 3>
+   <TblHFSeparation 4>
+   <TblHFColor `Red'>
+   <TblBodyFill 5>
+   <TblBodySeparation 4>
+   <TblBodyColor `Blue'>
+   <TblXFill 5>
+   <TblXSeparation 4>
+   <TblXColor `Blue'>
+   <TblLRuling `Thick'>
+   <TblBRuling `Thick'>
+   <TblRRuling `Thick'>
+   <TblTRuling `Thick'>
+   <TblColumnRuling `None'>
+   <TblXColumnRuling `None'>
+   <TblBodyRowRuling `None'>
+   <TblXRowRuling `None'>
+   <TblHFRowRuling `None'>
+   <TblSeparatorRuling `Thick'>
+  >
+  <TblBody
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String ` '>      > >
+     >
+    >
+    <Cell  <CellColumns 2>
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine       > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell  <CellColumns 3>
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine       > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell  <CellColumns 4>
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine       > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell  <CellColumns 5>
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine       > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell  <CellColumns 6>
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine       > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell  <CellColumns 7>
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine       > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell  <CellColumns 8>
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine       > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell  <CellColumns 9>
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine       > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell  <CellColumns 10>
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine       > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell  <CellColumns 11>
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine       > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine       > >
+     >
+    >
+   >
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `a'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `b'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `c'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `d'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `e'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `f'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `g'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `h'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `i'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `j'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `k'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `l'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+    <Cell 
+     <CellContent
+     >
+    >
+   >
+  >
+ >
+ <Tbl <TblID 6>
+ <TblTag `Format A'> <TblNumColumns 2>
+  <TblFormat
+   <TblWidth 165 mm>
+   <TblCellMargins 2pt 2pt 2pt 2pt>
+   <TblBlockSize 10>
+   <TblAlignment TblLRuling>
+ <TblColumn <TblColumnNum 0> <TblColumnWidthA 0 60 mm>>
+ <TblColumn <TblColumnNum 1> <TblColumnWidthA 0 60 mm>>
+   <TblHFFill 3>
+   <TblHFSeparation 4>
+   <TblHFColor `Red'>
+   <TblBodyFill 5>
+   <TblBodySeparation 4>
+   <TblBodyColor `Blue'>
+   <TblXFill 5>
+   <TblXSeparation 4>
+   <TblXColor `Blue'>
+   <TblLRuling `Thick'>
+   <TblBRuling `Thick'>
+   <TblRRuling `Thick'>
+   <TblTRuling `Thick'>
+   <TblColumnRuling `None'>
+   <TblXColumnRuling `None'>
+   <TblBodyRowRuling `None'>
+   <TblXRowRuling `None'>
+   <TblHFRowRuling `None'>
+   <TblSeparatorRuling `Thick'>
+  >
+  <TblBody
+   <Row
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellLeft'> > <ParaLine  <String `table not closed'>      > >
+     >
+    >
+    <Cell 
+     <CellContent
+      <Para <Pgf <PgfTag `CellRight'> > <ParaLine  <String `2'>      > >
+     >
+    >
+   >
+  >
+ >
+>
+<TextFlow
+ <Para <Pgf <PgfTag `par_1'> > <ParaLine  <String `Table with a title, a header, spans and a footer'> > >
+ <Para <Pgf <PgfTag `Table'>>
+  <ParaLine <ATbl 1>>
+ >
+ <Para <Pgf <PgfTag `TableFootnote'> > <ParaLine  <String `Footnote of the table'> > >
+ <Para <Pgf <PgfTag `Table'>>
+  <ParaLine <ATbl 2>>
+ >
+ <Para <Pgf <PgfTag `Table'>>
+  <ParaLine <ATbl 3>>
+ >
+ <Para <Pgf <PgfTag `Table'>>
+  <ParaLine <ATbl 4>>
+ >
+ <Para <Pgf <PgfTag `Table'>>
+  <ParaLine <ATbl 5>>
+ >
+ <Para <Pgf <PgfTag `Table'>>
+  <ParaLine <ATbl 6>>
+ >
+>

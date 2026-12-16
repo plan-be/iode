@@ -1,0 +1,55 @@
+.gb 14 8
+.gtitle Graph title ‚
+.gtitle subtitle
+.gfootnote Graph footnote
+.gheader header
+.gfooter footer
+.gbox 2 b 50
+.gxlegend time
+.gylegend y axis ‚
+.gzlegend z axis
+.galign L
+.ggrid TMm
+.gty L "Series ‚" 2000Y1 1.5 2.5 -.- 4.25 5 6.5 3 2
+.gty B "Bars" 2000Y1 1 2 3 2 1 abc 2 3
+.gtz L "Second axis" 2000Y1 100 200 300 (400, 500) [350] 250 100
+.ge
+
+.gb 10 6
+.gtitle Bars
+.galign M
+.ggrid MINOR
+.gymin -10
+.gymax 10
+.gty B "b1" 1995Q1 1 -2 3 -4 5
+.gtz B "b2" 1995Q1 1 -2 3 -4 5
+.ge
+
+.gb 10 6
+.galign R
+.gxmin 5
+.gxmax 0
+.gxgrids M 1 2 m 3 4
+.gygrids 2.5 7.5
+.gxlabs (1 "one") (2.5 "two ‚") 4 ""
+.gylabs 5 "five"
+.gxy L "xy \bbold\B" (0.1 1.5) (1 3) (2 -.-) (3 9) (4.5 7)
+.gxz B "" 1 2 3 4
+.gxy S "s" 1 2 3 4
+.gxy F nothing 1 2
+text
+.gxyz
+.ge
+
+.gb 0 0
+.gpage 1
+.ggrid NONE
+.gbox 1 z 5
+.gty L "monthly" 2001M3 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+.ge
+.gb 12 5
+.gtitle no series
+.ge
+.gb 12 5
+.gty L "wrong period" xx 1 2 3
+.gty L "not closed" 1990D1 0.0001 0.0002 0.00015

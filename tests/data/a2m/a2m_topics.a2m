@@ -1,0 +1,29 @@
+.topicslink auto=y case=n partial=n title=n
+.topic 1 0 First topic Ç
+.par tit_0
+First topic Ç
+
+A text with a link to the second TOPIC and to the Alias. Not inside words: secondtopics, malias.
+
+.topic 2 1 Second topic
+.topicalias alias
+.par tit_1
+Second topic
+
+.par par_1
+Link to first topic ê and to third. \h<3>Third topic\H, \l"first topic"first topic\L, \a"third.gif"
+
+.topic 3 1 Third
+.topiclink auto=n case=y partial=y title=y
+.topiclink xyz=1
+.par tit_1
+Third
+
+Link to second topic, third.
+
+.topic 4 2
+no keyword
+.tb 2
+.ttitle Table about the second topic
+&1Lsecond topic&1Rthird
+.te

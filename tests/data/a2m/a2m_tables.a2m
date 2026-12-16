@@ -1,0 +1,54 @@
+.par1 par_1
+Table with a title, a header, spans and a footer
+
+.tb 4 table tag
+.ttitle Title of the table ‚
+.ttitle second line of the title
+.tborder 2
+.theader
+&1L &3CSpanned header ‚
+.tl
+&1L Name&1C A&1R B&1D C
+.tbody
+&1LFirst line ‚&1D12.5&1D-3.25&1D1e3
+&2LTwo cells&1J justified text in a cell&1Nnone
+&-5.3&+4&text& other  text
+&1<mycell>tagged&1<CellRight>right&1<>empty&2L too long
+.tl
+&\bbold\B&\iitalic\I\pnew line&\krred\kB&--
+.tfooter
+&4LFooter total\U
+.tfootnote Footnote of the table
+.te
+
+.tshading r 50 b 10
+.tbreak 0
+.tpage 1
+.twidth 5 2 3
+.tb 2
+.tspaceb 5
+.tspacea 7
+&1Lwidth from twidth&1R1
+text out of a cell
+&1Lcolumns&1R2&1R3&1R4
+.te
+
+.tb 3
+.twidth 4.5 abc 2.5
+.xyz
+&a&b&c
+
+&3Ca long cell spanning over the three columns of the table, with many words to be split when printed
+.te
+.twidth
+.sep |
+.tb
+|1Lanother separator & no more|1Rx
+.te
+.sep &
+.tb 12
+&1&2&3&4&5&6&7&8&9&10&11&12
+&1La&1Lb&1Lc&1Ld&1Le&1Lf&1Lg&1Lh&1Li&1Lj&1Lk&1Ll
+.te
+.tb 2
+&1Ltable not closed&1R2

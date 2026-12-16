@@ -1,0 +1,81 @@
+.. comment line
+.par tit_0
+Titre g‚n‚ral … accents: ‚ Š ˆ ‰ … ƒ „ ‡ Œ ‹ “ ” — –    ™ š € á
+
+.par tit_1
+First level
+.par tit_2
+Second level
+.par tit_2
+Second level again
+.par tit_3
+Third level
+
+.par par_1
+A paragraph   with    many spaces, \bbold\B, \iitalic\I, \uunderlined\U, \ostriked\O, \ccourier\C and
+\krred\kB text. A second line of the same paragraph; special chars: < > & { } \\ " ' $ % #.
+\-sub\= \+super\= \Sbigger\s \ssmaller\S \eend.
+
+.par enum_1
+first item
+.par enum_1
+second item\pwith a newline and a\ttab
+.par enum_2
+sub-item ‚…
+.par par_1
+
+.par1 cmd_1
+command text
+back to par_1
+
+.lf_on
+.bl_on
+line   1 (linefeeds and blanks kept)
+   line 2
+
+line 4 ‚
+.lf_off
+.bl_off
+
+.line
+.line1
+.line2
+.line 3
+
+Footnote\f<text of the footnote ‚> and link \l"https://www.plan.be"to the plan\L and topic \h<12>link\H.
+
+Image \a"image.gif" and \A'other.bmp' and minidoc \a<doc1>.
+
+.bminidoc doc1
+content of the minidoc ‚
+
+.eminidoc
+
+.pardef mypar copy=par_1 bold=y italic=yes size=14 color=r justify=center spaceb=3 spacea=5 lmargin=10 family=times underline=y
+.par mypar
+A user defined paragraph
+
+.pardef myenum copy=enum_0 bullet=y nowrap=y keepwn=y html=4 newpage=y
+.par myenum
+A user defined item
+.pardef wrong xyz=3
+.unknown command
+.par par_1
+
+.pghead Header ‚ %d
+.pgfoot Footer %d
+.page
+.esc |
+Other escape |bbold|B and \bno more\B
+.esc \
+.cmd !
+!par par_2
+.text starting with the old command char
+!cmd .
+.font abc
+After the page with a ô õ ø ñ ı æ « char
+
+.goto 1 2
+.margins 1 2.5 1 2
+Last paragraph \a"img.png"
+without end of line

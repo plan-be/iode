@@ -1,0 +1,52 @@
+#define NOTUSED
+.define NAME value ‚
+.define EMPTY
+.define MULTI first line #
+second line of the macro #
+and a ## sign
+.define NESTED (&NAME; &NAME)
+Text with &NAME, &NAME;semicolon, &EMPTY, &MULTI, &NESTED and &UNKNOWN; or & alone.
+
+.ifdef NAME
+NAME is defined
+.ifdef UNKNOWN
+UNKNOWN is defined
+.else
+UNKNOWN is not defined
+.endif
+.else
+NAME is not defined
+.define SKIPPED 1
+.endif
+
+.ifdef SKIPPED
+wrong
+.endif
+
+.undef NAME
+Undefined: &NAME; ok
+
+.include "a2m_include.inc"
+After the include &INCL
+
+.include not_found.inc
+
+.def $
+Other define char $MULTI, &MULTI
+
+.def &
+.define TL .tl
+.define CELL &1Lcell
+.tb 2
+$x
+&1Ltab	char&1R	2
+&CELL&1R 3
+&TL
+.te
+
+.define LINES .par1 cmd_1#
+text of the lines#
+
+&LINES
+
+.include a2m_include.inc
