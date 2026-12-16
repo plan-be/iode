@@ -27,6 +27,7 @@ Fixed Bugs
 - C++ API: the DIF import freed its sample with the wrong function (possible heap corruption).
 - IODE REPORT: ``$WsSeasonAdj``, ``$WsTrend`` and ``$WsTrendStd`` could crash when they stopped on an error
   before the output workspace was created (e.g. the input file could not be loaded).
+- C++ API: printing a table or a graph on a Windows printer could crash (write to a constant string).
 
 
 Miscellaneous

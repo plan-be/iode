@@ -584,7 +584,8 @@ static void A2mGdiCalcSizes(A2MPAR& ap)
     if(ap.ap_h == 0) {
 	long lineH = 0;
 	A2mGdiSetFont(ap.ap_ppr.pp_fnt);
-	WprGetStringWidth((U_ch *)"I", &wmin, &lineH);
+	U_ch    txt[] = "I";     // WprGetStringWidth() modifies the text: not a string literal
+	WprGetStringWidth(txt, &wmin, &lineH);
 	ap.ap_h = (short)lineH;
 	}
 }
