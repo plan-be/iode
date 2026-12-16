@@ -16,9 +16,6 @@ target_sources(legacy_a2m PRIVATE
     s_a2mfrm.cpp
     s_a2mfrg.cpp
     s_a2mmd.cpp
-    s_wemfcr.cpp
-    s_wemf.cpp
-    s_a2memf.cpp
     s_a2mmem.cpp
     s_a2mtc2.cpp
     s_a2mtch.cpp

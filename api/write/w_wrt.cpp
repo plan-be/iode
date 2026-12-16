@@ -19,7 +19,7 @@
  *  
  *  Some outputs have limitations:
  *  
- *  - rtf files do not include graphs (an EMF/WMF version exists but is currenlty disabled. See SCR4)
+ *  - rtf files do not include graphs (the old EMF/WMF version is in archives/legacy/a2m)
  *  - csv files do not includes graphs 
  *  - html files use a commercial javascript library (Fusion Chart). A link to that lib is therefore required.
  *  
@@ -169,14 +169,6 @@ int W_dest(char *filename, int type)
         case A2M_DESTCSV :
             strcpy(ext, "csv");
             break;
-#ifndef NOEMF
-        case A2M_DESTGDIEMF :
-            strcpy(ext, "emf");
-            break;
-        case A2M_DESTGDIWMF :
-            strcpy(ext, "wmf");
-            break;
-#endif
         }
 
         SCR_strlcpy((unsigned char*) W_filename, (unsigned char*) filename, K_MAX_FILE);
@@ -681,82 +673,36 @@ int W_record(char *str)
 // The latest versions use TeeChart as chart generator instead. 
 // ----------------------------------------------------------------------------------------------------
  
-#ifndef UNIX
-#ifdef SCRW32
-extern "C"  HWND    hMainWnd; /* JMP 01-02-98 */
-#else
-extern "C"  HWND    hWndDOS;
-#endif
-#endif
-
-static long    W_emfnb = 0;     // EMF file number: iode<nnn>.emf or wmf
-
 /**
  *  Defines the new output type as W_DISP (displays or creates a TeeChart graph file).
  *  Starts by ending the current printing session if one is in progress (in W_dest()).
- *  
- *  OBSOLETE : for EMF/WMF files, defines the new output filename based on W_emfnb.
- *  
- *  @global int     W_emfnb     EMF file number: iode<nnn>.emf or wmf
+ *
  *  @return int     0           always
- *  
- *  @note EMF and WMF have been replaced by TeeChart graphs
  */
 int W_InitDisplay()
 {
-    char    tpath[K_MAX_FILE + 1], buf[K_MAX_FILE + 1];
+    char    buf[] = "iode0";
 
-    tpath[0] = 0; // !!!!!!!!!
-    sprintf(buf, "%siode%ld", tpath, W_emfnb);
     W_dest(buf, W_DISP);
     return 0;
 }
 
 
 /**
- *  Closes the current printing session by sending the graphs to the screen.
- *  
- *  OBSOLETE : The generated charts are saved according to the current output type:
- *      A2M_DESTGDIEMF: saves in iode<nnn>.emf 
- *      A2M_DESTGDIWMF: saves in iode<nnn>.wmf
- *  W_emfnb is incremented.
- *  
- *  TODO: elaborate for EMF, WMF and TeeChart
+ *  Closes the current printing session by sending the graphs to the screen (TeeChart).
+ *
+ *  The parameters were only used to display the EMF and WMF files created by older versions of IODE.
  *
  *  @param [in] char*   title   title of the graph
  *  @param [in] int     x       x-position of the graph in the window
  *  @param [in] int     y       y-position of the graph in the window
- *  @param [in] int     w       width of the graph 
- *  @param [in] int     h       height of the graph 
+ *  @param [in] int     w       width of the graph
+ *  @param [in] int     h       height of the graph
  *  @return     int     0       always
- *  
- *  @global int     W_emfnb     EMF file number: iode<nnn>.emf or wmf
  */
 int W_EndDisplay(char *title, int x, int y, int w, int h)
 {
-    char    tpath[K_MAX_FILE + 1], buf[K_MAX_FILE + 1];
-    int     wmf = (W_type == A2M_DESTGDIWMF) ? 1 : 0;
-
     W_close();
-    if(W_type == A2M_DESTTCHRT) 
-        return 0; // TeeChart 
-    
-    // if(W_GetTempPath(80, tpath) == 0) tpath[0] = 0;
-    // Normally never reached because W_DISP 
-    tpath[0] = 0; // TODO:Check temp path
-    if(W_type == A2M_DESTGDIEMF) 
-        sprintf(buf, "%siode%ld.emf", tpath, W_emfnb);
-    else                         
-        sprintf(buf, "%siode%ld.wmf", tpath, W_emfnb);
-    W_emfnb++;
-#if !defined(UNIX) && !defined(NOEMF)
-#ifdef SCRW32
-    WscrEMFWMFCreateGnl(wmf, hMainWnd, buf, 0L, 1, x, y, w, h, title);  /* JMP 20-03-98 */
-#else
-//    WscrEMFPrint(hWndDOS, buf, 0L, 1);
-    WscrEMFWMFCreateGnl(wmf, hWndDOS, buf, 0L, 1, x, y, w, h, title);      /* JMP 20-03-98 */
-#endif
-#endif // UNIX
     return 0;
 }
 

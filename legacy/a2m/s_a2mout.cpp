@@ -69,18 +69,14 @@ void A2MOUTPUT::print_content(A2MOBJ& ao)
 /**
  *  @brief Creates the output of the destination dest (A2M_DESTRTF, A2M_DESTHTML...).
  *
- *  @return     the output, or nullptr if nothing is to be printed (A2M_DESTDUMMY), if dest is not an
- *              output format (A2M_DESTA2M) or if it is not supported (EMF and WMF if NOEMF is defined)
+ *  @return     the output, or nullptr if nothing is to be printed (A2M_DESTDUMMY) or if dest is not an
+ *              output format (A2M_DESTA2M)
  */
 std::unique_ptr<A2MOUTPUT> A2mNewOutput(int dest)
 {
     switch(dest) {
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
     case A2M_DESTGDIPRT: return A2mNewGdiPrinterOutput(0L);
-#ifndef NOEMF // Suppression des EMF/WMF pour iodew
-    case A2M_DESTGDIEMF: return A2mNewGdiEMFOutput(120, 90);
-    case A2M_DESTGDIWMF: return A2mNewGdiWMFOutput(120, 90);
-#endif
 #endif
     case A2M_DESTRTF:    return A2mNewRtfOutput();
     case A2M_DESTHTML:   return A2mNewHtmlOutput();

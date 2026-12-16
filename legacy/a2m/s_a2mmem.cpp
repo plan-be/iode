@@ -10,8 +10,6 @@ intermédiaire.
 Les destinations possibles sont :
 
 &EN A2M_DESTGDIPRT (1) : impression sur l'imprimante Windows
-&EN A2M_DESTGDIEMF (2) : impression dans un fichier Enhanced Metafile (emf)
-&EN A2M_DESTGDIWMF (3) : impression dans un fichier Metafile (wmf)
 &EN A2M_DESTRTF    (4) : impression dans un fichier RTF
 &EN A2M_DESTHTML   (5) : impression dans un fichier HTML
 &EN A2M_DESTFRM    (6) : impression dans un fichier FRM
@@ -23,13 +21,10 @@ Les destinations possibles sont :
 La signification des paramétres dépend de la destination :
 
 &EN dest = destination (voir ci-dessus)
-&EN outfile = nom du fichier output. L'extension est ajoutée pour les
-    fichiers emf et wmf.
+&EN outfile = nom du fichier output.
 &EN ask =
 &EN2 A2M_DESTGDIPRT : affichage du panneau pour sélection des paramétres
                      d'impression
-&EN2 A2M_DESTGDIEMF : non utilisé
-&EN2 A2M_DESTGDIWMF : non utilisé
 &EN2 A2M_DESTRTF    : génération pour une aide Windows (hcw)
 &EN2 A2M_DESTHTML   : génération pour une aide Html Help (hhw)
 &EN2 A2M_DESTFRM    : non utilisé

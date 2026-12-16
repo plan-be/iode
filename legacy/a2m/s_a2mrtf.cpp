@@ -664,26 +664,9 @@ void A2MRTF::write_cellxs(A2MTBL& at, int line, int hbf, int hline)
 }
 
 /*NH*/
-// prints the graph ao as a WMF picture (Windows only) and frees it
+// the graphs are not printed in the RTF files (their old WMF version is in archives/legacy/a2m): ao is freed
 void A2MRTF::write_graph(std::unique_ptr<A2MOBJ> ao)
 {
-#if defined(SCRW32) || defined (DOSW32)
-#ifndef NOEMF // Suppression des EMF/WMF pour iodew
-    A2MGRF  *ag = ao->get<A2MGRF>();
-    int     w = ag->ag_size[0] * 1000.0,
-            h = ag->ag_size[1] * 1000.0;
-    std::unique_ptr<A2MOUTPUT> wmf = A2mNewGdiWMFOutput(ag->ag_size[0] * 10, ag->ag_size[1] * 10);
-
-    if(wmf->begin("_scr4.wmf", 0, ou_pprs)) return;
-    wmf->add_obj(std::move(ao));
-    wmf->end();
-
-    fprintf(ar_fd, "\n{{\\pict\\wmetafile8\\picw%d\\pich%d\n", w, h);
-    SCR_dumphexfd("_scr4.wmf", ar_fd, 1);
-    fprintf(ar_fd, "}\n\\par}\n");
-    std::remove("_scr4.wmf");
-#endif
-#endif
 }
 
 /*NH*/
