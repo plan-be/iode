@@ -6,31 +6,33 @@ int ChrtEnd(int hdl);
 int ChrtParams(int hdl, char *txt, double ym, double yM, double xm, double xM);
 int ChrtAdd(int hdl, char *title, int axis, int type, int nobs, double *vals);
 
-/*NH*/
-int A2mChrtInit(const std::string& outfile)
+/**
+ *  @brief TeeChart output: only the graphs are displayed.
+ */
+struct A2MCHRT : A2MOUTPUT
 {
-    return(0);
+    int end() override { return(0); }
+
+protected:
+    int init(int ask) override { return(0); }
+    void print_obj(A2MOBJ& ao) override { print_content(ao); }     // no message
+    void print_grf(A2MGRF& ag) override;
+};
+
+/*NH*/
+std::unique_ptr<A2MOUTPUT> A2mNewChrtOutput()
+{
+    return std::make_unique<A2MCHRT>();
 }
 
 /*NH*/
-// prints the object ao and frees it
-int A2mChrtPrintObj(std::unique_ptr<A2MOBJ> ao)
+void A2MCHRT::print_grf(A2MGRF& ag)
 {
     int     hdl;
 
-    if(ao->ao_type == A2M_GRF) {
-	hdl = ChrtInit();
-	A2mChrtPrintGrf(hdl, *ao->get<A2MGRF>());
-	ChrtEnd(hdl);
-	}
-
-    return(0);
-}
-
-/*NH*/
-int A2mChrtEnd(int hdl)
-{
-    return(0);
+    hdl = ChrtInit();
+    A2mChrtPrintGrf(hdl, ag);
+    ChrtEnd(hdl);
 }
 
 /*NH*/
@@ -50,9 +52,3 @@ int A2mChrtPrintGrf(int hdl, A2MGRF& grf)
     }
     return(0);
 }
-
-
-
-
-
-

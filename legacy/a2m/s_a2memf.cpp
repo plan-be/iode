@@ -15,6 +15,45 @@ int A2mToGdiEMF(void)
 extern int  A2M_GDI_W, A2M_GDI_H;
 extern int  A2M_GDI_MARGX, A2M_GDI_MARGY;
 
+/**
+ *  @brief Enhanced metafile (EMF) or metafile (WMF) output.
+ */
+struct A2MGDIMF : A2MOUTPUT
+{
+    bool    gm_wmf;         /* true: WMF, false: EMF */
+    int     gm_w, gm_h;     /* Width and height of the picture (mm) */
+
+    A2MGDIMF(bool wmf, int w, int h) : gm_wmf(wmf), gm_w(w), gm_h(h) {}
+
+    void add_obj(std::unique_ptr<A2MOBJ> ao) override { A2mGdiPrintObj(std::move(ao)); }
+
+    int end() override
+    {
+        A2mGdiPrintObj(nullptr);
+        return gm_wmf ? A2mGdiWMFEnd() : A2mGdiEMFEnd();
+    }
+
+protected:
+    int init(int ask) override
+    {
+        if(gm_wmf ? A2mGdiWMFInit(ou_outfile, gm_w, gm_h) : A2mGdiEMFInit(ou_outfile, gm_w, gm_h)) return(-1);
+        A2mGdiSetCatalog(ou_pprs);
+        return(0);
+    }
+};
+
+/*NH*/
+std::unique_ptr<A2MOUTPUT> A2mNewGdiEMFOutput(int w, int h)
+{
+    return std::make_unique<A2MGDIMF>(false, w, h);
+}
+
+/*NH*/
+std::unique_ptr<A2MOUTPUT> A2mNewGdiWMFOutput(int w, int h)
+{
+    return std::make_unique<A2MGDIMF>(true, w, h);
+}
+
 /*NH*/
 int A2mGdiEMFInit(const std::string& filename, int w, int h)
 {
@@ -150,27 +189,9 @@ Ces variables sont définies dans la section [GDI] du fichier .ini.
 
 int A2mToGdiEMF(const std::string& a2mfile, const std::string& outfile, int w, int h)
 {
-    std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
+    A2MGDIMF    out(false, w, h);
 
-    af = std::make_unique<A2MFILE>(a2mfile, 0);
-    if(!af->is_open()) return(-1);
-
-    if(A2mGdiEMFInit(outfile, w, h)) {
-	af.reset();
-	return(-2);
-	}
-
-    while(1) {
-	ao = af->read_obj();
-	if(ao == 0) break;
-	A2mGdiPrintObj(std::move(ao));
-	}
-
-    A2mGdiPrintObj(nullptr);
-    A2mGdiEMFEnd();
-    af.reset();
-    return(0);
+    return A2mConvert(a2mfile, out, outfile, 0);
 }
 
 /* ========================================================
@@ -191,8 +212,6 @@ int A2mGdiEMFGrf(const std::string& a2mfile, const std::string& outfile)
 
     af = std::make_unique<A2MFILE>(a2mfile, 0);
     if(!af->is_open()) return(-1);
-    if(!outfile.empty()) af->af_outfile = outfile;
-    af->af_dest = A2M_DESTGDIEMF;
     ao = af->read_obj();
     if(ao) {
 	if(ao->ao_type != A2M_GRF) goto fin;

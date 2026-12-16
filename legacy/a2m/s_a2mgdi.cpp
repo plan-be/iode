@@ -33,6 +33,38 @@ void A2mGdiSetCatalog(const std::shared_ptr<A2MPPRCAT>& pprs)
 static std::vector<std::unique_ptr<A2MOBJ>> A2M_OBJS;
 extern int A2M_CUROBJ;
 
+/**
+ *  @brief Printer output (ou_outfile: title of the job, ask: displays the dialog box of the printer).
+ */
+struct A2MGDIPRT : A2MOUTPUT
+{
+    HWND    gp_owner;       /* Owner window of the dialog box */
+
+    A2MGDIPRT(HWND hWndOwner) : gp_owner(hWndOwner) {}
+
+    void add_obj(std::unique_ptr<A2MOBJ> ao) override { A2mGdiPrintObj(std::move(ao)); }
+
+    int end() override
+    {
+        A2mGdiPrintObj(nullptr);
+        return A2mGdiPrinterEnd();
+    }
+
+protected:
+    int init(int ask) override
+    {
+        if(A2mGdiPrinterInit(gp_owner, ask, ou_outfile)) return(-1);
+        A2mGdiSetCatalog(ou_pprs);
+        return(0);
+    }
+};
+
+/*NH*/
+std::unique_ptr<A2MOUTPUT> A2mNewGdiPrinterOutput(HWND hWndOwner)
+{
+    return std::make_unique<A2MGDIPRT>(hWndOwner);
+}
+
 /******** Paramètres *************/
 
 
@@ -179,28 +211,9 @@ Ces variables sont définies dans la section [GDI] du fichier .ini.
 // JobTitle: title of the print job (a2mfile if empty)
 int A2mToGdiPrinter(HWND hWndOwner, int Dlg, const std::string& JobTitle, const std::string& a2mfile)
 {
-    std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
+    A2MGDIPRT   out(hWndOwner);
 
-    af = std::make_unique<A2MFILE>(a2mfile, 0);
-    if(!af->is_open()) return(-1);
-
-    if(A2mGdiPrinterInit(hWndOwner, Dlg, JobTitle.empty() ? a2mfile : JobTitle)) {
-	af.reset();
-	return(-2);
-	}
-    A2mGdiSetCatalog(af->af_pprs);
-
-    while(1) {
-	ao = af->read_obj();
-	if(ao == 0) break;
-	A2mGdiPrintObj(std::move(ao));
-	}
-
-    A2mGdiPrintObj(nullptr);
-    A2mGdiPrinterEnd();
-    af.reset();
-    return(0);
+    return A2mConvert(a2mfile, out, JobTitle.empty() ? a2mfile : JobTitle, Dlg);
 }
 
 /*NH*/
