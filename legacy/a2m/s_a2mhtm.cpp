@@ -342,13 +342,15 @@ int A2mHtmlEnd()
 {
     int     i;
 
-    for(i = 0 ; i < A2M_LEVEL ; i++) fprintf(A2M_fdhtm, "</UL>\n");
+    if(A2M_fdhtm) {     // null in help mode if the file of the last topic could not be created
+        for(i = 0 ; i < A2M_LEVEL ; i++) fprintf(A2M_fdhtm, "</UL>\n");
+        A2mHtmlPrintFNotes();
+        if(A2M_HTML_STRIP == 0) A2mHtmlPost(A2M_fdhtm);
+        fclose(A2M_fdhtm);
+        A2M_fdhtm = 0;
+    }
     A2M_LEVEL = 0;
-    A2mHtmlPrintFNotes();
     A2mFreeFNotes();
-    if(A2M_HTML_STRIP == 0) A2mHtmlPost(A2M_fdhtm);
-    fclose(A2M_fdhtm);
-    A2M_fdhtm = 0;
 
     if(A2M_HTML_HELP) {
         A2mHtmlEndTopicCnt();
@@ -380,6 +382,8 @@ int A2mHtmlPrintObj(A2MOBJ& ao)
 
     sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
     A2mMessage(msg);
+    // no output file (help mode: the file of the current topic could not be created)
+    if(A2M_fdhtm == NULL && ao.ao_type != A2M_TOPIC && ao.ao_type != A2M_TOPICALIAS) return(-1);
     if(ao.ao_type == A2M_PAR)
         A2mHtmlPrintPar(*ao.get<A2MPAR>(), 0, 0);
 
@@ -427,6 +431,10 @@ int A2mHtmlPrintTopic(A2MTOP& atp, int alias)
 
     sprintf(buf, "T%04d.htm", atp.atp_nb);
     A2M_fdhtm = fopen(buf, "w+");
+    if(A2M_fdhtm == NULL) {     // the objects of this topic are skipped (see A2mHtmlPrintObj())
+        A2mMessage(std::string("Cannot create ") + buf);
+        return(-1);
+    }
     A2mHtmlPre(A2M_fdhtm, "");
 
 
