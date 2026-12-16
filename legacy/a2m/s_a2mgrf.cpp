@@ -449,7 +449,7 @@ int A2MGRF::grid_line(int type, double left, double right, double span, A2MPAR *
 	char    align[10];
 	double  w, x1, x2, y1, y2, xt, yt, lf, m;
 
-	if(U_is_in(ag_grid[dir], "Tt") && A2M_GALIGN == 'M') m = 0.5;
+	if(is_char_in(ag_grid[dir], "Tt") && A2M_GALIGN == 'M') m = 0.5;
 	else m = 0.0;
 
 	if(span == 0.0) type = 'M'; /* NULL Axis */
@@ -500,7 +500,7 @@ int A2MGRF::grid_line(int type, double left, double right, double span, A2MPAR *
     if(type != 'N')  A2mGrfLine(axis, x1, y1, x2, y2, -1);   /* JMP 26-04-02 */
 
     if(text != NULL) {
-	if(U_is_in(ag_grid[dir], "Tt") && A2M_GALIGN == 'M') {
+	if(is_char_in(ag_grid[dir], "Tt") && A2M_GALIGN == 'M') {
 	    if(xt + m <= maxi)
 	       A2mGrfPar(axis, xt + m, yt, *text, align, "Black");
 	}

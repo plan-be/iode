@@ -483,15 +483,15 @@ void A2MMIF::write_image(FILE * fd, const std::string& rfilename, int type)
         fprintf(fd," <String `Figure %d'>\n", mi_frameid); /* JMP 14-12-97 */
 
     /* ANCHORED FRAME */
-    if(A2M_FRM_GIFTOBMP && U_index((U_ch *)rfilename.c_str(), (U_ch *)".gif") > 0) /* JMP 01-04-03 */
+    if(A2M_FRM_GIFTOBMP && (int) rfilename.find(".gif") > 0) /* JMP 01-04-03 */
         filename = A2mChangeExt(rfilename, "bmp");
-    else if(A2M_FRM_GIFTOPNG && U_index((U_ch *)rfilename.c_str(), (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
+    else if(A2M_FRM_GIFTOPNG && (int) rfilename.find(".gif") > 0) /* JMP 23-08-2015 */
         filename = A2mChangeExt(rfilename, "png");
     else
         filename = rfilename;
 
-    if(U_index((U_ch *)filename.c_str(), (U_ch *)".gif") > 0 || U_index((U_ch *)filename.c_str(), (U_ch *)".GIF") > 0) isgif = 1;
-    if(U_index((U_ch *)filename.c_str(), (U_ch *)".pdf") > 0 || U_index((U_ch *)filename.c_str(), (U_ch *)".PDF") > 0) ispdf = 1;
+    if((int) filename.find(".gif") > 0 || (int) filename.find(".GIF") > 0) isgif = 1;
+    if((int) filename.find(".pdf") > 0 || (int) filename.find(".PDF") > 0) ispdf = 1;
     fprintf(mi_fd.get(), " <Frame\n  <ID %d>\n", mi_frameid);
     if(A2M_FRM_PENWIDTH > 0.0) fprintf(mi_fd.get(), "  <Pen 15>  <PenWidth %lf pt>\n", A2M_FRM_PENWIDTH); /* JMP 18-02-99 */
     fprintf(mi_fd.get(), "  <Fill 15>\n  <Separation 0>\n"); /* JMP 18-02-99 */

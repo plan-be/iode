@@ -1,8 +1,5 @@
 /* The A2M script language was created and developed by Jean-Marc Paul. */
 #include "s_a2m.h"
-#include "scr4/ini/s_ini.h"
-
-extern "C" int SCR_dumpf_file(FILE *fd, char *filename);
 
 /********************* Parameters *************************/
 
@@ -199,7 +196,8 @@ void A2MHTML::write_head(FILE * fd, const std::string& base)
     if(!A2M_HTML_STYLE.empty()) {
         // fprintf(fd, "<STYLE>\n<!--\n"); /* JMP 21-10-01 */
         fprintf(fd, "<!STARTSTYLE>\n");  /* JMP 14-03-11 */
-        SCR_dumpf_file(fd, (char *)A2M_HTML_STYLE.c_str());
+        std::ifstream style(A2M_HTML_STYLE);
+        for(char c; style.get(c); ) fputc(c, fd);
         fprintf(fd, "<!ENDSTYLE>\n");  /* JMP 14-03-11 */
         // fprintf(fd, "\n-->\n</STYLE>\n"); /* JMP 21-10-01 */
     }
@@ -254,7 +252,7 @@ int A2MHTML::init_error()
         *fd = nullptr;
     }
     A2mFreeFNotes();
-    if(A2M_HTML_OEMTOANSI) SCR_AnsiToOem((U_ch *)A2M_HTML_TITLE.data(), (U_ch *)A2M_HTML_TITLE.data());
+    if(A2M_HTML_OEMTOANSI) A2M_HTML_TITLE = ansi_to_oem(A2M_HTML_TITLE);
     return(-2);
 }
 
@@ -264,7 +262,7 @@ int A2MHTML::init(int ask)
 
     ah_fd = fopen(ou_outfile.c_str(), "w+");
     if(ah_fd == nullptr) return(-2);
-    if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi((U_ch *)A2M_HTML_TITLE.data(), (U_ch *)A2M_HTML_TITLE.data()); /* JMP 16-08-10 */
+    if(A2M_HTML_OEMTOANSI) A2M_HTML_TITLE = oem_to_ansi(A2M_HTML_TITLE); /* JMP 16-08-10 */
     if(A2M_HTML_STRIP == 0) write_head(ah_fd, A2M_HTML_TARGET);
     A2mFreeFNotes(); /* JMP 05-09-99 */
 
@@ -361,7 +359,7 @@ int A2MHTML::end()
         ah_fdtoc = nullptr;
     }
 
-    if(A2M_HTML_OEMTOANSI) SCR_AnsiToOem((U_ch *)A2M_HTML_TITLE.data(), (U_ch *)A2M_HTML_TITLE.data()); /* JMP 30-04-99 */
+    if(A2M_HTML_OEMTOANSI) A2M_HTML_TITLE = ansi_to_oem(A2M_HTML_TITLE); /* JMP 30-04-99 */
     return(0);
 }
 
@@ -902,7 +900,7 @@ void A2MHTML::write_char(FILE * fd, int ch)
         }
     }
     else {
-        /* if(A2M_HTML_OEMTOANSI) ch = SCR_OemToAnsiChar(ch); // JMP 16-08-10
+        /* if(A2M_HTML_OEMTOANSI) ch = oem_to_ansi_char(ch); // JMP 16-08-10
         switch(ch) {
           case 129    : txt = "&uuml;";   break; // u trema
           case 130    : txt = "&eacute;"; break; // e aigu
@@ -934,7 +932,7 @@ void A2MHTML::write_char(FILE * fd, int ch)
         break;
           }
           */
-        if(A2M_HTML_OEMTOANSI) ch = SCR_OemToAnsiChar(ch); // JMP 16-08-10
+        if(A2M_HTML_OEMTOANSI) ch = oem_to_ansi_char(ch); // JMP 16-08-10
         switch(ch) {
         case 0xE1 :
             txt = "&aacute;";
@@ -1239,9 +1237,9 @@ void A2MHTML::write_image(const std::string& filename)
 {
     std::string buf = filename;
 
-    if(A2M_HTML_GIFTOBMP && U_index((U_ch *)buf.c_str(), (U_ch *)".gif") > 0)
+    if(A2M_HTML_GIFTOBMP && (int) buf.find(".gif") > 0)
         buf = A2mChangeExt(filename, "bmp");
-    if(A2M_HTML_GIFTOPNG && U_index((U_ch *)buf.c_str(), (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
+    if(A2M_HTML_GIFTOPNG && (int) buf.find(".gif") > 0) /* JMP 23-08-2015 */
         buf = A2mChangeExt(filename, "png");         /* JMP 23-08-2015 */
 
     fprintf(ah_fd, "<IMG SRC=\"%s\" ALIGN=MIDDLE ", buf.c_str());
@@ -1300,10 +1298,10 @@ void A2MHTML::write_pending_topic_cnt(int clevel)
             fprintf(ah_fdhhc, "<LI><OBJECT type=\"text/sitemap\">\n");
             fprintf(ah_fdhhc, "    <param name=\"Name\" value=\"");
             fprintf(ah_fdtoc, "<LI><DIV NOWRAP><A HREF=\"T%04d.htm\">", ah_tocnb); /* JMP 25-01-2004 */
-            if(A2M_HTML_OEMTOANSI) SCR_AnsiToOem((U_ch *)ah_toctxt.data(), (U_ch *)ah_toctxt.data());
+            if(A2M_HTML_OEMTOANSI) ah_toctxt = ansi_to_oem(ah_toctxt);
             write_txt(ah_fdhhc, ah_toctxt);
             write_txt(ah_fdtoc, ah_toctxt);                              /* JMP 25-01-2004 */
-            if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi((U_ch *)ah_toctxt.data(), (U_ch *)ah_toctxt.data());
+            if(A2M_HTML_OEMTOANSI) ah_toctxt = oem_to_ansi(ah_toctxt);
             fprintf(ah_fdhhc, "\">\n    <param name=\"Local\" value=\"");
             fprintf(ah_fdhhc, "T%04d.htm", ah_tocnb);
             fprintf(ah_fdhhc, "\">\n    <param name=\"ImageNumber\" value=\"5");
@@ -1320,10 +1318,10 @@ void A2MHTML::write_pending_topic_cnt(int clevel)
             fprintf(ah_fdhhc, "<LI><OBJECT type=\"text/sitemap\">\n");
             fprintf(ah_fdhhc, "    <param name=\"Name\" value=\"");
             fprintf(ah_fdtoc, "<LI><DIV NOWRAP><A HREF=\"T%04d.htm\">", ah_tocnb); /* JMP 25-01-2004 */
-            if(A2M_HTML_OEMTOANSI) SCR_AnsiToOem((U_ch *)ah_toctxt.data(), (U_ch *)ah_toctxt.data());
+            if(A2M_HTML_OEMTOANSI) ah_toctxt = ansi_to_oem(ah_toctxt);
             write_txt(ah_fdhhc, ah_toctxt);
             write_txt(ah_fdtoc, ah_toctxt);
-            if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi((U_ch *)ah_toctxt.data(), (U_ch *)ah_toctxt.data());
+            if(A2M_HTML_OEMTOANSI) ah_toctxt = oem_to_ansi(ah_toctxt);
             fprintf(ah_fdhhc, "\">\n    <param name=\"Local\" value=\"");
             fprintf(ah_fdhhc, "T%04d.htm", ah_tocnb);
             fprintf(ah_fdhhc, "\">\n    <param name=\"ImageNumber\" value=\"5");
@@ -1345,7 +1343,7 @@ void A2MHTML::write_topic_cnt(A2MTOP& atp)
 
     write_pending_topic_cnt(clevel);
     ah_toctxt   = atp.atp_keyws;
-    if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi((U_ch *)ah_toctxt.data(), (U_ch *)ah_toctxt.data());
+    if(A2M_HTML_OEMTOANSI) ah_toctxt = oem_to_ansi(ah_toctxt);
     std::replace(ah_toctxt.begin(), ah_toctxt.end(), '"', '\'');
     ah_tocplevel = ah_toclevel;
     ah_toclevel = clevel;
@@ -1384,7 +1382,7 @@ int A2mOemToAnsi(FILE * fd, unsigned char * title)
             fprintf(fd, "&quot;");
             break;
         default:
-            fprintf(fd, "%c", SCR_OemToAnsiChar(title[j]));
+            fprintf(fd, "%c", oem_to_ansi_char(title[j]));
             break;
         }
     }

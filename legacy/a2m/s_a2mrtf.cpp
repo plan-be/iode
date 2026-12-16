@@ -358,7 +358,7 @@ void A2MRTF::write_topic_cnt(A2MTOP& atp)
 
     write_pending_topic_cnt(clevel);
     ar_toctxt   = atp.atp_keyws;
-    SCR_OemToAnsi((U_ch *)ar_toctxt.data(), (U_ch *)ar_toctxt.data());
+    ar_toctxt = oem_to_ansi(ar_toctxt);
     ar_tocplevel = ar_toclevel;
     ar_toclevel = clevel;
     ar_tocnb    = atp.atp_nb;
@@ -537,7 +537,7 @@ void A2MRTF::write_char(int ch)
 {
 
     if(A2M_RTF_OEMTOANSI) /* JMP 12-04-07 */
-	ch = SCR_OemToAnsiChar(ch);
+	ch = oem_to_ansi_char(ch);
 
     if(ch == '\\' || ch == '{' || ch == '}' || ch >= 128 || ch < ' ')
 	fprintf(ar_fd, "\\'%02x", ch);
@@ -674,12 +674,16 @@ void A2MRTF::write_image(const std::string& filename, int type)
 {
     std::string buf = filename;
 
-    if(A2M_RTF_GIFTOBMP && U_index((U_ch *)buf.c_str(), (U_ch *)".gif") > 0)
+    if(A2M_RTF_GIFTOBMP && (int) buf.find(".gif") > 0)
 	buf = A2mChangeExt(filename, "bmp");
-    if(A2M_RTF_GIFTOPNG && U_index((U_ch *)buf.c_str(), (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
+    if(A2M_RTF_GIFTOPNG && (int) buf.find(".gif") > 0) /* JMP 23-08-2015 */
 	buf = A2mChangeExt(filename, "png");        /* JMP 23-08-2015 */
 
-    SCR_std_filename((U_ch *)buf.data());              /* JMP 25-05-99 */
+#ifdef _WIN32
+    std::replace(buf.begin(), buf.end(), '/', '\\');   /* JMP 25-05-99 */
+#else
+    std::replace(buf.begin(), buf.end(), '\\', '/');
+#endif
     // each backslash is doubled twice (2 x SCR_replace("\\", "\\\\"), JMP 25-05-99)
     std::string esc;
     for(char c : buf) {
