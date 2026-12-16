@@ -994,6 +994,10 @@ private:
 std::unique_ptr<A2MOUTPUT> A2mNewGdiPrinterOutput(HWND hWndOwner);
 int A2mToGdiPrinter(HWND hWndOwner,int Dlg,const std::string& JobTitle,const std::string& a2mfile);
 
+/* s_wprtdf.cpp */
+std::string A2mGetDefaultPrinter();
+int A2mSetDefaultPrinter(const std::string& name);
+
 #endif /* DOSWIN ... */
 
 /* s_a2mswf.cpp */
