@@ -63,10 +63,10 @@ def write_destination(filename: Union[str, Path], file_type: Union[WriteFileExt,
     ...     write(".tb\n")
     ...     write(".tborder 1\n")
     ...     write(".theader\n")
-    ...     write("| Syntax | Description\n")
+    ...     write("&Syntax &Description\n")
     ...     write(".tbody\n")
-    ...     write("| estimate        | run an estimation of the coefficients of an equation\n")
-    ...     write("| model_simulate  | run a complete simulation of the model\n")
+    ...     write("&estimate        &run an estimation of the coefficients of an equation\n")
+    ...     write("&model_simulate  &run a complete simulation of the model\n")
     ...     write(".te\n")
     ...
     ...     # don't forget to close the file
@@ -104,6 +104,18 @@ def write_destination(filename: Union[str, Path], file_type: Union[WriteFileExt,
     <A NAME="REF2"></A><H3 class="tit_2">Estimation/Simulation (level 2)<BR> </H3>
     <P class="par_2">This is a paragraph with level 2<BR> <BR> </P>
     <TABLE  class="A2mTable" BORDER=1 cellspacing="0" cellpadding="0">
+     <TR class="A2mTR">
+      <TH class="A2mTH A2mTHCenter"><P class="HeaderCenter"><B>Syntax </B></p></TH>
+      <TH class="A2mTH A2mTHCenter"><P class="HeaderCenter"><B>Description</B></p></TH>
+     </TR>
+     <TR class="A2mTR">
+      <TD class="A2mTD A2mTDLeft"><P class="CellLeft">estimate </p></TD>
+      <TD class="A2mTD A2mTDLeft"><P class="CellLeft">run an estimation of the coefficients of an equation</p></TD>
+     </TR>
+     <TR class="A2mTR">
+      <TD class="A2mTD A2mTDLeft"><P class="CellLeft">model_simulate </p></TD>
+      <TD class="A2mTD A2mTDLeft"><P class="CellLeft">run a complete simulation of the model</p></TD>
+     </TR>
     </TABLE>
     <!STARTFOOTER>
     <!ENDFOOTER>
@@ -168,10 +180,10 @@ def write_destination(filename: Union[str, Path], file_type: Union[WriteFileExt,
     .tb
     .tborder 1
     .theader
-    | Syntax | Description
+    &Syntax &Description
     .tbody
-    | estimate        | run an estimation of the coefficients of an equation
-    | model_simulate  | run a complete simulation of the model
+    &estimate        &run an estimation of the coefficients of an equation
+    &model_simulate  &run a complete simulation of the model
     .te
     <BLANKLINE>
 
@@ -198,6 +210,9 @@ def write_destination(filename: Union[str, Path], file_type: Union[WriteFileExt,
     "This is a paragraph with level 2
     <BLANKLINE>
      "
+    "Syntax ","Description",
+    "estimate ","run an estimation of the coefficients of an equation",
+    "model_simulate ","run a complete simulation of the model",
     <BLANKLINE>
     '''
     if not isinstance(filename, (str, Path)):
