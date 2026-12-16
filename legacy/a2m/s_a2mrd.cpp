@@ -1746,8 +1746,10 @@ lecture du fichier a2m ouvert.
 std::string A2MFILE::error_msg() const
 {
     CPPFILE *cpp = af_cpp.get();
+    // filename is null when the a2m text is read from memory (A2MFILE::mem_*(), W_*() functions)
+    std::string filename = cpp->filename ? (char *)cpp->filename : "";
 
-    return std::string((char *)cpp->filename) + "[" + std::to_string(cpp->cline + 1) + ";"
+    return filename + "[" + std::to_string(cpp->cline + 1) + ";"
            + std::to_string(cpp->ccol + 1) + "]";  /* JMP 11-09-99 */
 }
 
