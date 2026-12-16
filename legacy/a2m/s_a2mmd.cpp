@@ -734,7 +734,7 @@ int A2mMDPrintTbl(A2MTBL& at)
         for(j = 0 ; j < at.at_nc ; j++) {
             tc = &at.at_tls[i].atl_tcs[j];
             fprintf(A2M_fdmd, "|");
-            A2mMDPrintPar(*tc->atc_par, 1, j);
+            if(tc->atc_par) A2mMDPrintPar(*tc->atc_par, 1, j);   // null for the cells covered by a span (&2C...)
         }
         fprintf(A2M_fdmd, "|\n");
         
