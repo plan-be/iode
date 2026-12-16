@@ -181,7 +181,6 @@ int A2mToRtf(const std::string& a2mfile, const std::string& outfile, int wh)
 /*NH*/
 int A2mRtfInit(const std::string& outfile, int wh)
 {
-    char        buf[256];
     extern int  A2M_CUROBJ;
 
     A2M_RTF_HELP = wh;
@@ -191,19 +190,16 @@ int A2mRtfInit(const std::string& outfile, int wh)
     A2M_RTF_CURFIG = 1;
     A2M_RTF_INTOPIC = 0;
 
-    SCR_change_ext(buf, (char *)outfile.c_str(), "tmp");
-    A2M_fdrtf = fopen(buf, "w+");
+    A2M_fdrtf = fopen(A2mChangeExt(outfile, "tmp").c_str(), "w+");
     if(A2M_fdrtf == 0) return(-2);
 
     if(A2M_RTF_HELP == 0) return(0);
-    SCR_change_ext(buf, (char *)outfile.c_str(), "cnt");
-    A2M_fdcnt = fopen(buf, "w+");
+    A2M_fdcnt = fopen(A2mChangeExt(outfile, "cnt").c_str(), "w+");
     if(A2M_fdcnt == 0) {
 	fclose(A2M_fdrtf);
 	return(-2);
 	}
-    SCR_change_ext(buf, (char *)outfile.c_str(), "hlp");
-    fprintf(A2M_fdcnt, ":Base %s\n", buf);
+    fprintf(A2M_fdcnt, ":Base %s\n", A2mChangeExt(outfile, "hlp").c_str());
     if(!A2M_RTF_TITLE.empty()) fprintf(A2M_fdcnt, ":Title %s\n", A2M_RTF_TITLE.c_str());
     return(0);
 }
@@ -211,8 +207,6 @@ int A2mRtfInit(const std::string& outfile, int wh)
 /*NH*/
 int A2mRtfEnd(const std::string& outfile, const A2MPPRCAT& pprs)
 {
-    char    buf[256];
-
     fclose(A2M_fdrtf);
     A2M_fdrtf = fopen(outfile.c_str(), "w+");
     if(A2M_fdrtf == 0) return(-2);
@@ -223,8 +217,7 @@ int A2mRtfEnd(const std::string& outfile, const A2MPPRCAT& pprs)
     fprintf(A2M_fdrtf, "\n}\n");
     fclose(A2M_fdrtf);
     A2M_fdrtf = 0;
-    SCR_change_ext(buf, (char *)outfile.c_str(), "tmp");
-    std::remove(buf);
+    std::remove(A2mChangeExt(outfile, "tmp").c_str());
 
     if(A2M_RTF_HELP) {
 	A2mRtfEndTopicCnt();
@@ -293,17 +286,13 @@ int A2mRtfPrintObj(std::unique_ptr<A2MOBJ> ao)
 /*NH*/
 int A2mRtfHpj(const std::string& outfile)
 {
-    char    buf[256];
-
-    SCR_change_ext(buf, (char *)outfile.c_str(), "hpj");
-    A2M_fdrtf = fopen(buf, "w+");
+    A2M_fdrtf = fopen(A2mChangeExt(outfile, "hpj").c_str(), "w+");
     if(A2M_fdrtf == 0) return(0);
 
     fprintf(A2M_fdrtf, "[OPTIONS]\n");
     if(!A2M_RTF_TITLE.empty()) fprintf(A2M_fdrtf, "TITLE=%s\n", A2M_RTF_TITLE.c_str());
     fprintf(A2M_fdrtf, "COMPRESS=%s\n", A2M_RTF_COMPRESS ? "True" : "False");
-    SCR_change_ext(buf, (char *)outfile.c_str(), "cnt");
-    fprintf(A2M_fdrtf, "CNT=%s\n", buf);
+    fprintf(A2M_fdrtf, "CNT=%s\n", A2mChangeExt(outfile, "cnt").c_str());
     if(!A2M_RTF_COPYRIGHT.empty())
 	fprintf(A2M_fdrtf, "COPYRIGHT=%s\n", A2M_RTF_COPYRIGHT.c_str());
     fprintf(A2M_fdrtf, "CONTENTS=T0000\n");
@@ -788,21 +777,24 @@ int A2mRtfPrintGrf(A2MOBJ * ao)
 /*NH*/
 int A2mRtfAFrame(const std::string& filename, int type)
 {
-    char    buf[128];
+    std::string buf = filename;
 
-    strcpy(buf, filename.c_str());
-    if(A2M_RTF_GIFTOBMP && U_index((U_ch *)buf, (U_ch *)".gif") > 0)
-	SCR_change_ext(buf, (char *)filename.c_str(), "bmp");
-    if(A2M_RTF_GIFTOPNG && U_index((U_ch *)buf, (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
-	SCR_change_ext(buf, (char *)filename.c_str(), "png");        /* JMP 23-08-2015 */
+    if(A2M_RTF_GIFTOBMP && U_index((U_ch *)buf.c_str(), (U_ch *)".gif") > 0)
+	buf = A2mChangeExt(filename, "bmp");
+    if(A2M_RTF_GIFTOPNG && U_index((U_ch *)buf.c_str(), (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
+	buf = A2mChangeExt(filename, "png");        /* JMP 23-08-2015 */
 
-    SCR_std_filename((U_ch *)buf);              /* JMP 25-05-99 */
-    SCR_replace((U_ch *)buf, (U_ch *)"\\", (U_ch *)"\\\\");     /* JMP 25-05-99 */
-    SCR_replace((U_ch *)buf, (U_ch *)"\\", (U_ch *)"\\\\");     /* JMP 25-05-99 */
+    SCR_std_filename((U_ch *)buf.data());              /* JMP 25-05-99 */
+    // each backslash is doubled twice (2 x SCR_replace("\\", "\\\\"), JMP 25-05-99)
+    std::string esc;
+    for(char c : buf) {
+        if(c == '\\') esc += "\\\\\\\\";
+        else          esc += c;
+    }
     if(A2M_RTF_HELP == 0)
-	fprintf(A2M_fdrtf, "{\\field{\\*\\fldinst {INCLUDEPICTURE \"%s\" \\\\* MERGEFORMAT \\\\d }}}\n", buf); /* JMP 23-10-97 */
+	fprintf(A2M_fdrtf, "{\\field{\\*\\fldinst {INCLUDEPICTURE \"%s\" \\\\* MERGEFORMAT \\\\d }}}\n", esc.c_str()); /* JMP 23-10-97 */
     else
-	fprintf(A2M_fdrtf, "{\\{bmc %s\\}}", buf); /* JMP 23-10-97 */
+	fprintf(A2M_fdrtf, "{\\{bmc %s\\}}", esc.c_str()); /* JMP 23-10-97 */
 
     return(0);
 }

@@ -245,7 +245,6 @@ int A2mHtmlPost(FILE* fd)
 /*NH*/
 int A2mHtmlInit(const std::string& outfile, int wh)
 {
-    char        buf[256];
     extern int  A2M_CUROBJ;
 
     A2M_HTML_HELP = wh;
@@ -266,8 +265,7 @@ int A2mHtmlInit(const std::string& outfile, int wh)
 
     if(A2M_HTML_HELP == 0) return(0);
 
-    SCR_change_ext(buf, (char *)outfile.c_str(), "hhc");
-    A2M_fdhhc = fopen(buf, "w+");
+    A2M_fdhhc = fopen(A2mChangeExt(outfile, "hhc").c_str(), "w+");
     if(A2M_fdhhc == 0) {
         fclose(A2M_fdhtm);
         return(-2);
@@ -275,8 +273,7 @@ int A2mHtmlInit(const std::string& outfile, int wh)
     A2mHtmlPre(A2M_fdhhc, "");
     fprintf(A2M_fdhhc, "<UL>\n");
 
-    SCR_change_ext(buf, (char *)outfile.c_str(), "hhk");
-    A2M_fdhhk = fopen(buf, "w+");
+    A2M_fdhhk = fopen(A2mChangeExt(outfile, "hhk").c_str(), "w+");
     if(A2M_fdhhk == 0) {
         fclose(A2M_fdhtm);
         fclose(A2M_fdhhc);
@@ -289,8 +286,7 @@ int A2mHtmlInit(const std::string& outfile, int wh)
 
 
     /* JMP 25-01-2004 : TOC */
-    SCR_change_ext(buf, (char *)outfile.c_str(), "toc.htm");
-    A2M_fdtoc = fopen(buf, "w+");
+    A2M_fdtoc = fopen(A2mChangeExt(outfile, "toc.htm").c_str(), "w+");
     if(A2M_fdtoc == 0) {
         fclose(A2M_fdhtm);
         fclose(A2M_fdhhc);
@@ -307,34 +303,30 @@ int A2mHtmlInit(const std::string& outfile, int wh)
 int A2mHtmlHhp(const std::string& outfile)
 {
     FILE    *fd;
-    char    buf[256], cnt[256], key[256];
+    std::string cnt = A2mChangeExt(outfile, "hhc");
+    std::string key = A2mChangeExt(outfile, "hhk");
 
-    SCR_change_ext(buf, (char *)outfile.c_str(), "hhp");
-    fd = fopen(buf, "w+");
+    fd = fopen(A2mChangeExt(outfile, "hhp").c_str(), "w+");
     if(fd == 0) return(0);
 
     fprintf(fd, "[OPTIONS]\n");
     fprintf(fd, "Compatibility=1.1 or later\n");
 
-    SCR_change_ext(buf, (char *)outfile.c_str(), "chm");
-    fprintf(fd, "Compiled file=%s\n", buf);
-
-    SCR_change_ext(cnt, (char *)outfile.c_str(), "hhc");
-    fprintf(fd, "Contents file=%s\n", cnt);
+    fprintf(fd, "Compiled file=%s\n", A2mChangeExt(outfile, "chm").c_str());
+    fprintf(fd, "Contents file=%s\n", cnt.c_str());
 
     fprintf(fd, "Default Window=xxx\n");
     fprintf(fd, "Default topic=t0000.htm\n");
     fprintf(fd, "Display compile progress=No\n");
     fprintf(fd, "Full-text search=Yes\n");
 
-    SCR_change_ext(key, (char *)outfile.c_str(), "hhk");
-    fprintf(fd, "Index file=%s\n", key);
+    fprintf(fd, "Index file=%s\n", key.c_str());
     fprintf(fd, "Language=0x80c French (Belgian)\n");
     if(!A2M_HTML_TITLE.empty()) fprintf(fd, "Title=%s\n", A2M_HTML_TITLE.c_str());
 
     fprintf(fd, "[WINDOWS]\n");
     fprintf(fd, "xxx=,\"%s\",\"%s\",\"t0000.htm\",,,,,,0x63521,,0x380e,,0x80000,,,,,,0\n",
-            cnt, key);
+            cnt.c_str(), key.c_str());
 
     fprintf(fd, "[INFOTYPES]\n");
     fprintf(fd, "[FILES]\n");
@@ -1340,16 +1332,14 @@ int A2mHtmlPrintGrf(A2MGRF& ag)
 /*NH*/
 int A2mHtmlAFrame(const std::string& filename)
 {
-    char    buf[128];
+    std::string buf = filename;
 
-    strcpy(buf, filename.c_str());
+    if(A2M_HTML_GIFTOBMP && U_index((U_ch *)buf.c_str(), (U_ch *)".gif") > 0)
+        buf = A2mChangeExt(filename, "bmp");
+    if(A2M_HTML_GIFTOPNG && U_index((U_ch *)buf.c_str(), (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
+        buf = A2mChangeExt(filename, "png");         /* JMP 23-08-2015 */
 
-    if(A2M_HTML_GIFTOBMP && U_index((U_ch *)buf, (U_ch *)".gif") > 0)
-        SCR_change_ext(buf, (char *)filename.c_str(), "bmp");
-    if(A2M_HTML_GIFTOPNG && U_index((U_ch *)buf, (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
-        SCR_change_ext(buf, (char *)filename.c_str(), "png");         /* JMP 23-08-2015 */
-
-    fprintf(A2M_fdhtm, "<IMG SRC=\"%s\" ALIGN=MIDDLE ", buf);
+    fprintf(A2M_fdhtm, "<IMG SRC=\"%s\" ALIGN=MIDDLE ", buf.c_str());
     if(A2M_HTML_IMGWIDTH) fprintf(A2M_fdhtm, " WIDTH=%d", A2M_HTML_IMGWIDTH);
     if(A2M_HTML_IMGBORDER >= 0) fprintf(A2M_fdhtm, " BORDER=%d", A2M_HTML_IMGBORDER);
     fprintf(A2M_fdhtm, ">");

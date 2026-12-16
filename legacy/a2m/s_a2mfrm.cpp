@@ -40,25 +40,15 @@ char    *A2M_FRCOLORS[] = {
 // opens outfile (with the extension ext if not empty) for writing; null on error
 std::unique_ptr<FILE, A2MFCLOSE> A2mFrOpenFile(const std::string& outfile, const std::string& ext)
 {
-    char    buf[256];
-
-    SCR_strlcpy((U_ch *)buf, (U_ch *)outfile.c_str(), 255);
-    if(!ext.empty()) SCR_change_ext(buf, (char *)outfile.c_str(), (char *)ext.c_str());
-    return std::unique_ptr<FILE, A2MFCLOSE>(fopen(buf, "w+"));
+    std::string filename = ext.empty() ? outfile : A2mChangeExt(outfile, ext);
+    return std::unique_ptr<FILE, A2MFCLOSE>(fopen(filename.c_str(), "w+"));
 }
 
 /*NH*/
 int A2mFrUnlinkFiles(const std::string& outfile)
 {
-    char    buf[256];
-
-    SCR_change_ext(buf, (char *)outfile.c_str(), "frt");
-    
-    std::remove(buf);
-
-    SCR_change_ext(buf, (char *)outfile.c_str(), "frw");
-
-    std::remove(buf);
+    std::remove(A2mChangeExt(outfile, "frt").c_str());
+    std::remove(A2mChangeExt(outfile, "frw").c_str());
     
     return(0);
 }
@@ -487,7 +477,7 @@ int A2mFrPrintChar(FILE * fd, int ch)
 int A2mFrAFrame(FILE * fd, const std::string& rfilename, int type)
 {
     int     isgif = 0, ispdf = 0; /* JMP 03-03-99 */
-    char    filename[256];
+    std::string filename;
 
     /* TEXTFLOW */
     fprintf(fd," <AFrame %d>\n", A2M_FRAMEID);
@@ -497,14 +487,14 @@ int A2mFrAFrame(FILE * fd, const std::string& rfilename, int type)
 
     /* ANCHORED FRAME */
     if(A2M_FRM_GIFTOBMP && U_index((U_ch *)rfilename.c_str(), (U_ch *)".gif") > 0) /* JMP 01-04-03 */
-        SCR_change_ext(filename, (char *)rfilename.c_str(), "bmp");
+        filename = A2mChangeExt(rfilename, "bmp");
     else if(A2M_FRM_GIFTOPNG && U_index((U_ch *)rfilename.c_str(), (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
-        SCR_change_ext(filename, (char *)rfilename.c_str(), "png");
+        filename = A2mChangeExt(rfilename, "png");
     else
-        strcpy(filename, rfilename.c_str());
+        filename = rfilename;
 
-    if(U_index((U_ch *)filename, (U_ch *)".gif") > 0 || U_index((U_ch *)filename, (U_ch *)".GIF") > 0) isgif = 1;
-    if(U_index((U_ch *)filename, (U_ch *)".pdf") > 0 || U_index((U_ch *)filename, (U_ch *)".PDF") > 0) ispdf = 1;
+    if(U_index((U_ch *)filename.c_str(), (U_ch *)".gif") > 0 || U_index((U_ch *)filename.c_str(), (U_ch *)".GIF") > 0) isgif = 1;
+    if(U_index((U_ch *)filename.c_str(), (U_ch *)".pdf") > 0 || U_index((U_ch *)filename.c_str(), (U_ch *)".PDF") > 0) ispdf = 1;
     fprintf(A2M_fdfrm.get(), " <Frame\n  <ID %d>\n", A2M_FRAMEID);
     if(A2M_FRM_PENWIDTH > 0.0) fprintf(A2M_fdfrm.get(), "  <Pen 15>  <PenWidth %lf pt>\n", A2M_FRM_PENWIDTH); /* JMP 18-02-99 */
     fprintf(A2M_fdfrm.get(), "  <Fill 15>\n  <Separation 0>\n"); /* JMP 18-02-99 */
@@ -528,10 +518,10 @@ int A2mFrAFrame(FILE * fd, const std::string& rfilename, int type)
     if(type == A2M_IMAGEF || type == A2M_IMAGEFR)
         fprintf(A2M_fdfrm.get(), "  <Float Yes >\n");
 
-    if(filename[0] != 0) {
+    if(!filename.empty()) {
         fprintf(A2M_fdfrm.get(), "  <ImportObject\n");
         if(A2M_FRM_PENWIDTH > 0.0) fprintf(A2M_fdfrm.get(), "   <Pen 0>\n"); /* JMP 18-02-99 */
-        fprintf(A2M_fdfrm.get(), "   <ImportObFile `%s'>\n", filename);
+        fprintf(A2M_fdfrm.get(), "   <ImportObFile `%s'>\n", filename.c_str());
         /* fprintf(A2M_fdfrm.get(), "   <BRect  0.29231\" 0.375\" 5.33333\" 2.5\">\n"); /* JMP 18-02-99 */
         /* fprintf(A2M_fdfrm.get(), "   <BRect  0.29231\" 0.375\" %lf\" %lf\">\n",
         			A2M_FRM_BRECT[0] - 0.6, A2M_FRM_BRECT[1] - 0.73);

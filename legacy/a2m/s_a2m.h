@@ -1149,6 +1149,21 @@ int A2mChrtEnd(int hdl);
 int A2mChrtPrintGrf(int hdl, A2MGRF& grf);
 
 
+/****** FILENAMES ************/
+
+/**
+ *  @brief Returns filename with the extension ext (as SCR_change_ext(), without length limit):
+ *         the current extension, if any, is replaced; no extension if ext is empty.
+ */
+inline std::string A2mChangeExt(const std::string& filename, const std::string& ext)
+{
+    std::string res = filename;
+    size_t  i = res.find_last_of(":!.\\/");
+    if(i != std::string::npos && res[i] == '.') res.resize(i);
+    if(!ext.empty()) res += "." + ext;
+    return res;
+}
+
 /****** GRAPH DEVICES (tables) ************/
 
 /* MIF (FrameMaker) graph device (functions in s_a2mfrm.cpp) */
