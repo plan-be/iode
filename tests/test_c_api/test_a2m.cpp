@@ -229,9 +229,51 @@ TEST(OemTextTest, Characters)
     EXPECT_FALSE(is_char_in(0, "abc"));
     EXPECT_FALSE(is_char_in(EOF, "abc\xff"));
 
-    // several OEM characters have the same ANSI character
-    for(int ch = 0; ch < 256; ch++)
-        EXPECT_EQ(oem_to_ansi_char(ansi_to_oem_char(oem_to_ansi_char(ch))), oem_to_ansi_char(ch)) << ch;
+    // the ASCII characters, EOF and the negative codes are not changed
+    for(int ch = -128; ch < 128; ch++)
+    {
+        EXPECT_EQ(oem_to_ansi_char(ch), ch);
+        EXPECT_EQ(ansi_to_oem_char(ch), ch);
+    }
+}
+
+// conversions between CP850, CP1252 and UTF-8
+TEST(OemTextTest, CodePages)
+{
+    // all the characters from 160 to 255 exist in both CP850 and CP1252
+    for(int ch = 160; ch < 256; ch++)
+    {
+        EXPECT_GE(ansi_to_oem_char(ch), 128) << ch;
+        EXPECT_EQ(oem_to_ansi_char(ansi_to_oem_char(ch)), ch) << ch;
+    }
+
+    // o with stroke, O with stroke, a, A, o and O with tilde, eth, thorn, copyright, registered, pilcrow
+    // (wrong in scr4)
+    const std::string oem = "\x9b\x9d\xc6\xc7\xe4\xe5\xd0\xe7\xb8\xa9\xf4";
+    const std::string ansi = "\xf8\xd8\xe3\xc3\xf5\xd5\xf0\xfe\xa9\xae\xb6";
+    const std::string utf8 = "\xC3\xB8\xC3\x98\xC3\xA3\xC3\x83\xC3\xB5\xC3\x95\xC3\xB0\xC3\xBE\xC2\xA9\xC2\xAE\xC2\xB6";
+    EXPECT_EQ(oem_to_ansi(oem), ansi);
+    EXPECT_EQ(ansi_to_oem(ansi), oem);
+    EXPECT_EQ(convert_codepage(oem, CODEPAGE_OEM, CODEPAGE_ANSI), ansi);
+    EXPECT_EQ(convert_codepage(oem, CODEPAGE_OEM, CODEPAGE_UTF8), utf8);
+    EXPECT_EQ(convert_codepage(utf8, CODEPAGE_UTF8, CODEPAGE_OEM), oem);
+    EXPECT_EQ(convert_codepage(utf8, CODEPAGE_UTF8, CODEPAGE_ANSI), ansi);
+    EXPECT_EQ(convert_codepage(oem, CODEPAGE_OEM, CODEPAGE_OEM), oem);
+
+    // characters that do not exist in the other code page: a similar one or '?'
+    EXPECT_EQ(oem_to_ansi("\xc4"), "-");                                                    // horizontal line
+    EXPECT_EQ(convert_codepage("\xE2\x80\x99", CODEPAGE_UTF8, CODEPAGE_OEM), "'");          // right quote
+    EXPECT_EQ(convert_codepage("a\xE4\xB8\xAD" "b", CODEPAGE_UTF8, CODEPAGE_OEM), "a?b");   // Chinese
+    EXPECT_EQ(oem_to_ansi(std::string(1, '\xdb')).size(), 1u);
+
+    // null characters and long texts
+    std::string text("\x82\0\x82", 3);
+    EXPECT_EQ(convert_codepage(text, CODEPAGE_OEM, CODEPAGE_UTF8), std::string("\xC3\xA9\0\xC3\xA9", 5));
+    EXPECT_EQ(convert_codepage("", CODEPAGE_OEM, CODEPAGE_UTF8), "");
+    std::string expected;
+    for(int i = 0; i < 5000; i++) expected += "\xC3\xA9";
+    EXPECT_EQ(convert_codepage(std::string(5000, '\x82'), CODEPAGE_OEM, CODEPAGE_UTF8), expected);
+    EXPECT_EQ(convert_codepage(expected, CODEPAGE_UTF8, CODEPAGE_OEM), std::string(5000, '\x82'));
 }
 
 // expected values: SCR_is_alpha(), SCR_is_lower(), SCR_lower_char()
@@ -256,17 +298,16 @@ TEST(OemTextTest, Letters)
     EXPECT_EQ(ascii_lower_char(0x90), 0x90);
 }
 
-// expected values: SCR_OemToUTF8Char(), SCR_AnsiToUTF8Char()
 TEST(OemTextTest, Utf8)
 {
     EXPECT_EQ(oem_ansi_to_utf8("", false), "");
     EXPECT_EQ(oem_ansi_to_utf8("abc\r\n", false), "abc\r\n");
     EXPECT_EQ(oem_ansi_to_utf8("\x82t\x82 \x80\x97", false), "\xC3\xA9t\xC3\xA9 \xC3\x87\xC3\xB9");
     EXPECT_EQ(oem_ansi_to_utf8("\xe9t\xe9 \xc7\xf9", true), "\xC3\xA9t\xC3\xA9 \xC3\x87\xC3\xB9");
-    EXPECT_EQ(oem_ansi_to_utf8("\xF2\xF3", false), "\xE2\x89\xA5\xE2\x89\xA4");     // 3 bytes
-    EXPECT_EQ(oem_ansi_to_utf8("a\xAA\xFF" "b", false), "ab");                      // no UTF-8 character
-    EXPECT_EQ(oem_ansi_to_utf8("a\xAA" "b\x80", true), "ab\xE2\x88\x8E");
-    EXPECT_EQ(oem_ansi_to_utf8("\xA3", true), "\xC3\xBA");                          // wrong, as in scr4
+    // sharp s, micro sign, not sign, box drawing (wrong or removed in scr4)
+    EXPECT_EQ(oem_ansi_to_utf8("\xe1\xe6\xaa\xc4", false), "\xC3\x9F\xC2\xB5\xC2\xAC\xE2\x94\x80");
+    // pound sign, euro sign, right quote, bullet (wrong in scr4)
+    EXPECT_EQ(oem_ansi_to_utf8("\xa3\x80\x92\x95", true), "\xC2\xA3\xE2\x82\xAC\xE2\x80\x99\xE2\x80\xA2");
 }
 
 TEST(A2mReaderTest, Values)

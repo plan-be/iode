@@ -5,7 +5,7 @@
 #include <windows.h>
 #endif
 
-#include "api/utils/oem_text.h"     // standard library only
+#include "api/utils/oem_text.h"     // only uses the standard library, the Windows API or iconv
 
 #include <string>
 #include <vector>

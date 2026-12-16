@@ -33,6 +33,11 @@ Fixed Bugs
 - C++ API: printing a table or a graph on a Windows printer could crash (write to a constant string).
 - C++ API: in an A2M file, the last line of a skipped ``.ifdef`` block was executed when the file did not end
   with an end of line and the block was not closed.
+- C++ API: fixed the conversion of some special characters (``ø``, ``Ø``, ``ã``, ``Ã``, ``õ``, ``Õ``, ``ð``, ``Ð``, ``þ``, ``Þ``, ``©``, ``®``,
+  ``¶``...) when an A2M file is printed or converted to RTF, HTML, CSV or Markdown. The box drawing characters, which
+  do not exist in these formats, are replaced by a similar character or by ``?``.
+- C++ API: the conversion between the internal texts of IODE and UTF-8 always uses the code page 850 on Windows
+  (it used the OEM code page of the computer, e.g. 437 in the United States).
 
 
 Miscellaneous

@@ -58,7 +58,7 @@ Other escape **bold** and \\bno more\\B
 
 .text starting with the old command char
 
-After the page with a — § ° ± ² µ ½ char
+After the page with a ¶ § ° ± ² µ ½ char
 
 Last paragraph ![](img.png) without end of line
 
