@@ -27,6 +27,31 @@ int     A2M_HTML_TOCLEVEL, A2M_HTML_TOCPLEVEL, A2M_HTML_TOCNB;
 std::string A2M_HTML_TOCTXT;     // text of the pending entry of the table of contents
 int     A2M_HTML_INTOPIC = 0, A2M_HTML_GREEK = 0;
 
+/**
+ *  @brief HTML output (ask: HTML Help files).
+ */
+struct A2MHTML : A2MOUTPUT
+{
+    int end() override { return A2mHtmlEnd(); }
+    bool uses_topics() const override { return true; }
+    void print_anchor(const std::string& ref);
+
+protected:
+    int init(int ask) override { return A2mHtmlInit(ou_outfile, ask); }
+    void print_content(A2MOBJ& ao) override;
+    void print_par(A2MPAR& ap) override { A2mHtmlPrintPar(ap, 0, 0); }
+    void print_tbl(A2MTBL& at) override { A2mHtmlPrintTbl(at); }
+    void print_grf(A2MGRF& ag) override { A2mHtmlPrintGrf(ag); }
+    void print_topic(A2MTOP& atp) override { A2mHtmlPrintTopic(atp, 0); }
+    void print_topic_alias(A2MTOP& atp) override { A2mHtmlPrintTopic(atp, 1); }  /* JMP 09-09-99 */
+};
+
+/*NH*/
+std::unique_ptr<A2MOUTPUT> A2mNewHtmlOutput()
+{
+    return std::make_unique<A2MHTML>();
+}
+
 
 
 /* ================================================================
@@ -138,36 +163,13 @@ int A2mToHtml(const std::string& a2mfile, const std::string& outfile, int wh)
 
 int A2mToHtmlStrip(const std::string& a2mfile, const std::string& outfile, int strp, int wh)
 {
-    std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
-    int     ostrp = A2M_HTML_STRIP;
-
-    A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
-    af = std::make_unique<A2MFILE>(a2mfile, 0);
-    if(!af->is_open()) {
-        A2mFreeTopics();  /* JMP 24-05-99 */
-        return(-1);
-    }
+    A2MHTML out;
+    int     rc, ostrp = A2M_HTML_STRIP;
 
     A2M_HTML_STRIP = strp;
-    if(A2mHtmlInit(outfile, wh)) {
-        af.reset();
-        A2M_HTML_STRIP = ostrp;
-        A2mFreeTopics();  /* JMP 24-05-99 */
-        return(-2);
-    }
-
-    while(1) {
-        ao = af->read_obj();
-        if(ao == 0) break;
-        A2mHtmlPrintObj(std::move(ao));
-    }
-
-    A2mHtmlEnd();
-    af.reset();
-    A2mFreeTopics();  /* JMP 24-05-99 */
+    rc = A2mConvert(a2mfile, out, outfile, wh);
     A2M_HTML_STRIP = ostrp;
-    return(0);
+    return(rc);
 }
 /*NH*/
 // base: target of the links (<base target=...>), none if empty
@@ -261,10 +263,7 @@ static int A2mHtmlInitError()
 
 int A2mHtmlInit(const std::string& outfile, int wh)
 {
-    extern int  A2M_CUROBJ;
-
     A2M_HTML_HELP = wh;
-    A2M_CUROBJ = 1;
     A2M_GIF_CNT = 0;
     A2M_LEVEL = A2M_HTMLREF = 0;
 
@@ -378,38 +377,11 @@ int A2mHtmlEnd()
 }
 
 /*NH*/
-// prints the object ao (not freed)
-int A2mHtmlPrintObj(A2MOBJ& ao)
+void A2MHTML::print_content(A2MOBJ& ao)
 {
-    char        msg[80];
-    extern int  A2M_CUROBJ;
-
-    sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
-    A2mMessage(msg);
     // no output file (help mode: the file of the current topic could not be created)
-    if(A2M_fdhtm == NULL && ao.ao_type != A2M_TOPIC && ao.ao_type != A2M_TOPICALIAS) return(-1);
-    if(ao.ao_type == A2M_PAR)
-        A2mHtmlPrintPar(*ao.get<A2MPAR>(), 0, 0);
-
-    if(ao.ao_type == A2M_TOPIC)
-        A2mHtmlPrintTopic(*ao.get<A2MTOP>(), 0);
-
-    if(ao.ao_type == A2M_TOPICALIAS) /* JMP 09-09-99 */
-        A2mHtmlPrintTopic(*ao.get<A2MTOP>(), 1);
-
-    if(ao.ao_type == A2M_TBL)
-        A2mHtmlPrintTbl(*ao.get<A2MTBL>());
-
-    if(ao.ao_type == A2M_GRF)
-        A2mHtmlPrintGrf(*ao.get<A2MGRF>());
-
-    return(0);
-}
-
-// prints the object ao and frees it
-int A2mHtmlPrintObj(std::unique_ptr<A2MOBJ> ao)
-{
-    return A2mHtmlPrintObj(*ao);
+    if(A2M_fdhtm == NULL && ao.ao_type != A2M_TOPIC && ao.ao_type != A2M_TOPICALIAS) return;
+    A2MOUTPUT::print_content(ao);
 }
 
 /*NH*/
@@ -435,7 +407,7 @@ int A2mHtmlPrintTopic(A2MTOP& atp, int alias)
 
     sprintf(buf, "T%04d.htm", atp.atp_nb);
     A2M_fdhtm = fopen(buf, "w+");
-    if(A2M_fdhtm == NULL) {     // the objects of this topic are skipped (see A2mHtmlPrintObj())
+    if(A2M_fdhtm == NULL) {     // the objects of this topic are skipped (see A2MHTML::print_content())
         A2mMessage(std::string("Cannot create ") + buf);
         return(-1);
     }
@@ -1361,15 +1333,20 @@ int A2mHtmlAFrame(const std::string& filename)
 }
 
 /*NH*/
-int A2mHtmlAnchor(const std::string& ref)
+void A2MHTML::print_anchor(const std::string& ref)
 {
     int     aa_nb;
 
     aa_nb = A2mFindAnchor(ref);
-    if(aa_nb < 0) return(-1);
+    if(aa_nb < 0) return;
     for(A2MOBJ& ao : A2M_ANCHORS[aa_nb].aa_aos)
-        A2mHtmlPrintObj(ao);
+        print_obj(ao);
+}
 
+/*NH*/
+int A2mHtmlAnchor(const std::string& ref)
+{
+    A2MHTML().print_anchor(ref);
     return(0);
 }
 

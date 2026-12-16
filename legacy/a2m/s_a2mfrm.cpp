@@ -4,6 +4,29 @@
 #include <io.h>
 #endif
 
+int A2mFrPrintNewPage(A2MPAGE& apg);
+
+/**
+ *  @brief MIF (FrameMaker) output.
+ */
+struct A2MMIF : A2MOUTPUT
+{
+    int end() override { return A2mFrEnd(ou_outfile, *ou_pprs); }
+
+protected:
+    int init(int ask) override { return A2mFrInit(ou_outfile); }
+    void print_par(A2MPAR& ap) override { A2mFrPrintPar(ap, 0, 0, 0, 0, -1, ""); }
+    void print_tbl(A2MTBL& at) override { A2mFrPrintTbl(at); }
+    void print_grf(A2MGRF& ag) override { A2mFrPrintGrf(ag); }
+    void print_page(A2MPAGE& apg) override { A2mFrPrintNewPage(apg); }
+};
+
+/*NH*/
+std::unique_ptr<A2MOUTPUT> A2mNewMifOutput()
+{
+    return std::make_unique<A2MMIF>();
+}
+
 /* Paramétre général */
 
 /********** PARAMETRES ************/
@@ -150,35 +173,15 @@ Ces variables sont définies dans la section [MAKER] du fichier .ini.
 
 int A2mToMif(const std::string& a2mfile, const std::string& outfile)
 {
-    std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
+    A2MMIF  out;
 
-    af = std::make_unique<A2MFILE>(a2mfile, 0);
-    if(!af->is_open()) return(-1);
-
-    if(A2mFrInit(outfile)) {
-        af.reset();
-        return(-2);
-    }
-
-    while(1) {
-        ao = af->read_obj();
-        if(ao == 0) break;
-        A2mFrPrintObj(std::move(ao));
-    }
-
-    A2mFrEnd(outfile, *af->af_pprs);
-    af.reset();
-    return(0);
+    return A2mConvert(a2mfile, out, outfile, 0);
 }
 
 /*NH*/
 int A2mFrInit(const std::string& outfile)
 {
-    extern int A2M_CUROBJ;
-
     A2M_TBLID = A2M_FRAMEID = 1;
-    A2M_CUROBJ = 1;
     A2MGRFOBJID = 1; // JMP 06/07/2022
 
     A2M_fdfrm = A2mFrOpenFile(outfile, "");
@@ -197,31 +200,6 @@ int A2mFrInit(const std::string& outfile)
     A2mFrFontCatalog();
     A2mFrColorCatalog();
     fprintf(A2M_fdfrm.get(), "<AFrames\n");
-    return(0);
-}
-
-/*NH*/
-// prints the object ao and frees it
-int A2mFrPrintObj(std::unique_ptr<A2MOBJ> ao)
-{
-    char        msg[80];
-    extern int  A2M_CUROBJ;
-
-    sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
-    A2mMessage(msg);
-
-    if(ao->ao_type == A2M_PAR)
-        A2mFrPrintPar(*ao->get<A2MPAR>(), 0, 0, 0, 0, -1, "");
-
-    if(ao->ao_type == A2M_TBL)
-        A2mFrPrintTbl(*ao->get<A2MTBL>());
-
-    if(ao->ao_type == A2M_GRF)
-        A2mFrPrintGrf(*ao->get<A2MGRF>());
-
-    if(ao->ao_type == A2M_PAGE)
-        A2mFrPrintNewPage(*ao->get<A2MPAGE>());
-
     return(0);
 }
 

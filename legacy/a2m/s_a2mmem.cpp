@@ -62,55 +62,19 @@ La signification des paramétres dépend de la destination :
 int A2MFILE::mem_begin(int dest, const std::string& outfile, int ask)
 {
     if(!is_open()) return(-1);
-    af_outfile = outfile;
     af_dest = dest;
 
-    switch(dest) {
-#if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
-        case A2M_DESTGDIPRT :
-            if(A2mGdiPrinterInit(0L, ask, af_outfile)) goto err;
-            A2mGdiSetCatalog(af_pprs);
-            break;
-#ifndef NOEMF // Suppression des EMF/WMF pour iodew
-        case A2M_DESTGDIEMF :
-            if(A2mGdiEMFInit(af_outfile, 120, 90)) goto err;
-            A2mGdiSetCatalog(af_pprs);
-            break;
-        case A2M_DESTGDIWMF :
-            if(A2mGdiWMFInit(af_outfile, 120, 90)) goto err;
-            A2mGdiSetCatalog(af_pprs);
-            break;
-#endif
-#endif            
-        case A2M_DESTRTF :
-            if(A2mRtfInit(af_outfile, ask)) goto err;
-            break;
-        case A2M_DESTHTML :
-            if(A2mHtmlInit(af_outfile, ask)) goto err; /* JMP 29-04-99 */
-            break;
-        case A2M_DESTFRM :
-            if(A2mFrInit(af_outfile)) goto err;
-            break;
-        case A2M_DESTA2M :
-            if(ask)
-                af_fda2m.reset(fopen(af_outfile.c_str(), "a+"));
-            else
-                af_fda2m.reset(fopen(af_outfile.c_str(), "w+"));
-            if(!af_fda2m) goto err;
-            break;
-        case A2M_DESTCSV :
-            if(A2mCsvInit(af_outfile)) goto err;
-            break;
-        case A2M_DESTTCHRT :
-            if(A2mChrtInit(af_outfile)) goto err;
-            break;
-        case A2M_DESTDUMMY : break;
-        default : return(0);
-        }
+    if(dest == A2M_DESTA2M) {
+        af_fda2m.reset(fopen(outfile.c_str(), ask ? "a+" : "w+"));
+        return(af_fda2m ? 0 : -1);
+    }
 
+    af_output = A2mNewOutput(dest);     // null: nothing is printed
+    if(af_output && af_output->begin(outfile, ask, af_pprs)) {
+        af_output.reset();
+        return(-1);
+    }
     return(0);
-err:
-    return(-1);
 }
 
 /* ======================================================================
@@ -142,7 +106,7 @@ int A2MFILE::mem_record(const std::string& str)
 {
     if(af_dest == A2M_DESTDUMMY) return(0);
 
-    if(af_dest == A2M_DESTA2M)
+    if(af_fda2m)
         fprintf(af_fda2m.get(), "%s", str.c_str());
     else
         CppRecordLILO(af_cpp.get(), (U_ch *)str.c_str());   // copies str
@@ -191,7 +155,7 @@ int A2MFILE::mem_record_file(const std::string& filename)
         while((ch = getc(fd)) != EOF && ch != '\n') line += (char) ch;
         if(ch == EOF && line.empty()) break;
         line += '\n';
-        if(af_dest == A2M_DESTA2M)
+        if(af_fda2m)
             fprintf(af_fda2m.get(), "%s", line.c_str());
         else
             CppRecordLILO(af_cpp.get(), (U_ch *)line.c_str());
@@ -232,27 +196,10 @@ partie d'un objet est en enregistrée, soit l'objet n'est pas imprimé
 
 int A2MFILE::mem_flush()
 {
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
-
     if(af_dest == A2M_DESTDUMMY) return(0);
 
-    while(1) {
-        ao = read_obj();
-        if(ao == 0) break;
-        switch(af_dest) {
-#if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
-            case A2M_DESTGDIPRT :
-            case A2M_DESTGDIWMF :
-            case A2M_DESTGDIEMF : A2mGdiPrintObj(std::move(ao)); break;
-#endif
-            case A2M_DESTRTF    : A2mRtfPrintObj(std::move(ao)); break;
-            case A2M_DESTHTML   : A2mHtmlPrintObj(std::move(ao)); break; /* JMP 19-10-99 */
-            case A2M_DESTFRM    : A2mFrPrintObj(std::move(ao)); break;
-            case A2M_DESTCSV    : A2mCsvPrintObj(std::move(ao)); break;
-            case A2M_DESTTCHRT  : A2mChrtPrintObj(std::move(ao)); break;
-            default : break;
-            }
-        }
+    while(std::unique_ptr<A2MOBJ> ao = read_obj())
+        if(af_output) af_output->add_obj(std::move(ao));
     return(0);
 }
 
@@ -285,58 +232,8 @@ déterminée lors de la création du descripteur af.
 int A2MFILE::mem_end()
 {
     mem_flush();
-    switch(af_dest) {
-#if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
-        case A2M_DESTGDIPRT :
-            A2mGdiPrintObj(nullptr);
-            A2mGdiPrinterEnd();
-            break;
-#ifndef NOEMF // Suppression des EMF/WMF pour iodew
-        case A2M_DESTGDIEMF :
-            A2mGdiPrintObj(nullptr);
-            A2mGdiEMFEnd();
-            break;
-        case A2M_DESTGDIWMF :
-            A2mGdiPrintObj(nullptr);
-            A2mGdiWMFEnd();
-            break;
-#endif
-#endif
-        case A2M_DESTRTF :
-            A2mRtfEnd(af_outfile, *af_pprs);
-            break;
-        case A2M_DESTHTML :
-            A2mHtmlEnd();
-            break;
-        case A2M_DESTFRM :
-            A2mFrEnd(af_outfile, *af_pprs);
-            break;
-        case A2M_DESTA2M :
-            af_fda2m.reset();
-            break;
-        case A2M_DESTCSV :
-            A2mCsvEnd();
-            break;
-        case A2M_DESTTCHRT :
-            A2mChrtEnd(-1);
-            break;
-        case A2M_DESTDUMMY :
-        default :
-            break;
-        }
-
+    if(af_output) af_output->end();
+    af_output.reset();
+    af_fda2m.reset();
     return(0);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

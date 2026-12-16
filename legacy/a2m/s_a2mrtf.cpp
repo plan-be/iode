@@ -17,6 +17,29 @@ int     A2M_RTF_TOPIC = -1, A2M_RTF_HELP = 0, A2M_RTF_LEVEL = 0;
 int     A2M_RTF_TOCLEVEL, A2M_RTF_TOCPLEVEL, A2M_RTF_TOCNB;
 std::string A2M_RTF_TOCTXT;      // text of the pending entry of the table of contents
 
+/**
+ *  @brief RTF output (ask: Windows Help files).
+ */
+struct A2MRTF : A2MOUTPUT
+{
+    int end() override { return A2mRtfEnd(ou_outfile, *ou_pprs); }
+    bool uses_topics() const override { return true; }
+
+protected:
+    int init(int ask) override { return A2mRtfInit(ou_outfile, ask); }
+    void print_content(A2MOBJ& ao) override;
+    void print_par(A2MPAR& ap) override { A2mRtfPrintPar(ap, 0); }
+    void print_tbl(A2MTBL& at) override { A2mRtfPrintTbl(at); }
+    void print_topic(A2MTOP& atp) override { A2mRtfPrintTopic(atp); }
+    void print_page(A2MPAGE& apg) override { A2mRtfPrintPage(apg, 0); }
+};
+
+/*NH*/
+std::unique_ptr<A2MOUTPUT> A2mNewRtfOutput()
+{
+    return std::make_unique<A2MRTF>();
+}
+
 /* ================================================================
 Interpréte le contenu d'un fichier a2m et génére un fichier .rtf et
 éventuellement d'autres pour obtenir un input pour la création d'un
@@ -149,44 +172,17 @@ d'aide de Microsot : hcw.exe. Le processus se déroule comme suit :
 
 int A2mToRtf(const std::string& a2mfile, const std::string& outfile, int wh)
 {
-    std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
-    int     rc;
+    A2MRTF  out;
 
-    A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
-    af = std::make_unique<A2MFILE>(a2mfile, 0);
-    if(!af->is_open()) {
-	A2mFreeTopics();  /* JMP 24-05-99 */
-	return(-1);
-	}
-
-    if(A2mRtfInit(outfile, wh)) {
-	af.reset();
-	A2mFreeTopics();  /* JMP 24-05-99 */
-	return(-2);
-	}
-
-    while(1) {
-	ao = af->read_obj();
-	if(ao == 0) break;
-	A2mRtfPrintObj(std::move(ao));
-	}
-
-    A2mFreeTopics();  /* JMP 24-05-99 */
-    rc = A2mRtfEnd(outfile, *af->af_pprs);
-    af.reset(); /* JMP 12-04-07 : déplacé pour avoir le catalogue sinon free avant dump */
-    return(rc);
+    return A2mConvert(a2mfile, out, outfile, wh);
 }
 
 /*NH*/
 int A2mRtfInit(const std::string& outfile, int wh)
 {
-    extern int  A2M_CUROBJ;
-
     A2M_RTF_HELP = wh;
     A2M_RTF_TOCPLEVEL = A2M_RTF_TOCLEVEL = A2M_RTF_TOCNB = -1;
     A2M_RTF_TOCTXT.clear();
-    A2M_CUROBJ = 1;
     A2M_RTF_CURFIG = 1;
     A2M_RTF_INTOPIC = 0;
 
@@ -252,44 +248,16 @@ void A2mRtfPrintPgHeadFoot(const std::string& txt, int type)
 
 
 /*NH*/
-// prints the object ao and frees it
-int A2mRtfPrintObj(std::unique_ptr<A2MOBJ> ao)
+void A2MRTF::print_content(A2MOBJ& ao)
 {
-    char        msg[80];
-    extern int  A2M_CUROBJ;
-
-    sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
-    A2mMessage(msg);
     if(A2M_PGHEAD) A2mRtfPrintPgHeadFoot(*A2M_PGHEAD, 0);
     if(A2M_PGFOOT) A2mRtfPrintPgHeadFoot(*A2M_PGFOOT, 1);
     A2M_PGHEAD.reset();
     A2M_PGFOOT.reset();
-    
-    if(ao->ao_type == A2M_PAR) {
-        A2mRtfPrintPar(*ao->get<A2MPAR>(), 0);
-        return(0);
-	}
 
-    if(ao->ao_type == A2M_TOPIC) {
-        A2mRtfPrintTopic(*ao->get<A2MTOP>());
-        return(0);
-	}
-
-    if(ao->ao_type == A2M_TBL) {
-        A2mRtfPrintTbl(*ao->get<A2MTBL>());
-        return(0);
-	}
-
-    if(ao->ao_type == A2M_GRF) {
-        A2mRtfPrintGrf(std::move(ao));
-        return(0);
-	}
-
-    if(ao->ao_type == A2M_PAGE) {
-        A2mRtfPrintPage(*ao->get<A2MPAGE>(), 0);
-        return(0);
-	}
-    return(0);
+    // graph: printed as a WMF picture by the GDI output, which takes the object
+    if(ao.ao_type == A2M_GRF) A2mRtfPrintGrf(std::make_unique<A2MOBJ>(std::move(ao)));
+    else A2MOUTPUT::print_content(ao);
 }
 
 

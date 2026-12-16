@@ -10,6 +10,7 @@ add_library(legacy_a2m STATIC)
 
 target_sources(legacy_a2m PRIVATE
     s_a2mrd.cpp
+    s_a2mout.cpp
     s_a2mseg.cpp
     s_a2mhtm.cpp
     s_a2mfrm.cpp

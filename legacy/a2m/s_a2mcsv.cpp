@@ -9,6 +9,26 @@
 /* Private */
 FILE    *A2M_fdcsv;
 
+/**
+ *  @brief CSV output.
+ */
+struct A2MCSV : A2MOUTPUT
+{
+    int end() override { return A2mCsvEnd(); }
+
+protected:
+    int init(int ask) override { return A2mCsvInit(ou_outfile); }
+    void print_par(A2MPAR& ap) override { A2mCsvPrintPar(ap, 0, 0); }
+    void print_tbl(A2MTBL& at) override { A2mCsvPrintTbl(at); }
+    void print_grf(A2MGRF& ag) override { A2mCsvPrintGrf(ag); }
+};
+
+/*NH*/
+std::unique_ptr<A2MOUTPUT> A2mNewCsvOutput()
+{
+    return std::make_unique<A2MCSV>();
+}
+
 /* ================================================================
 Interprète le contenu d'un fichier a2m et génère un fichier .csv.
 
@@ -72,36 +92,16 @@ Ces variables sont définies dans la section [CSV] du fichier .ini.
 
 int A2mToCsv(const std::string& a2mfile, const std::string& outfile)
 {
-    std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
+    A2MCSV  out;
 
-    af = std::make_unique<A2MFILE>(a2mfile, 0);
-    if(!af->is_open()) return(-1);
-
-    if(A2mCsvInit(outfile)) {
-	af.reset();
-	return(-2);
-	}
-
-    while(1) {
-	ao = af->read_obj();
-	if(ao == 0) break;
-	A2mCsvPrintObj(std::move(ao));
-	}
-
-    A2mCsvEnd();
-    af.reset();
-    return(0);
+    return A2mConvert(a2mfile, out, outfile, 0);
 }
 
 /*NH*/
 int A2mCsvInit(const std::string& outfile)
 {
-    extern int  A2M_CUROBJ;
-
     A2M_fdcsv = fopen(outfile.c_str(), "w+");
     if(A2M_fdcsv == 0) return(-2);
-    A2M_CUROBJ = 1;
     return(0);
 }
 
@@ -110,27 +110,6 @@ int A2mCsvEnd(void)
 {
     fclose(A2M_fdcsv);
     A2M_fdcsv = 0;
-    return(0);
-}
-
-/*NH*/
-// prints the object ao and frees it
-int A2mCsvPrintObj(std::unique_ptr<A2MOBJ> ao)
-{
-    char        msg[80];
-    extern int  A2M_CUROBJ;
-
-    sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
-    A2mMessage(msg);
-    if(ao->ao_type == A2M_PAR)
-	    A2mCsvPrintPar(*ao->get<A2MPAR>(), 0, 0);
-
-    if(ao->ao_type == A2M_TBL)
-	    A2mCsvPrintTbl(*ao->get<A2MTBL>());
-
-    if(ao->ao_type == A2M_GRF)
-	    A2mCsvPrintGrf(*ao->get<A2MGRF>());
-
     return(0);
 }
 

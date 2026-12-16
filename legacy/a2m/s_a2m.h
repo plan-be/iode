@@ -593,6 +593,53 @@ struct A2MFCLOSE
     void operator()(FILE *fd) const { fclose(fd); }
 };
 
+/****** OUTPUTS ************/
+
+/**
+ *  @brief Output of the A2M objects in a given format (RTF, HTML, MIF, CSV, Markdown, GDI...).
+ *         begin() creates the output file, add_obj() prints an object and end() closes the output.
+ *         The outputs are created by A2mNewOutput() or by the A2mNew*Output() functions.
+ */
+struct A2MOUTPUT
+{
+    std::string ou_outfile;                 /* Output file (title of the job for the printer) */
+    std::shared_ptr<A2MPPRCAT> ou_pprs;     /* Catalog of the paragraph tags of the A2M file */
+
+    A2MOUTPUT() = default;
+
+    A2MOUTPUT(const A2MOUTPUT&) = delete;
+
+    A2MOUTPUT& operator=(const A2MOUTPUT&) = delete;
+
+    virtual ~A2MOUTPUT() = default;
+
+    int begin(const std::string& outfile, int ask, const std::shared_ptr<A2MPPRCAT>& pprs);
+
+    virtual void add_obj(std::unique_ptr<A2MOBJ> ao);
+
+    /// ends the output and closes the file(s). Returns 0 on success, another value on error
+    virtual int end() = 0;
+
+    /// true if the topics of the A2M file must be read before the file is printed (see A2mReadTopics())
+    virtual bool uses_topics() const { return false; }
+
+protected:
+    /// creates the output file(s) (see begin()). Returns 0 on success, another value on error
+    virtual int init(int ask) = 0;
+
+    virtual void print_obj(A2MOBJ& ao);
+
+    virtual void print_content(A2MOBJ& ao);
+
+    // objects not printed by the format: nothing to do
+    virtual void print_par(A2MPAR& ap) {}
+    virtual void print_tbl(A2MTBL& at) {}
+    virtual void print_grf(A2MGRF& ag) {}
+    virtual void print_topic(A2MTOP& atp) {}
+    virtual void print_topic_alias(A2MTOP& atp) {}
+    virtual void print_page(A2MPAGE& apg) {}
+};
+
 /**
  *  @brief A2M file (type 0) or memory stream (type 2) being read.
  *         A memory stream sends the A2M text recorded by mem_record() to the destination started
@@ -602,9 +649,9 @@ struct A2MFILE
 {
     std::unique_ptr<CPPFILE, A2MCPPCLOSE> af_cpp;   /* CPPFILE (closed by CppClose()) */
     std::shared_ptr<A2MPPRCAT> af_pprs = std::make_shared<A2MPPRCAT>(); /* Catalog of the paragraph tags */
-    std::string af_outfile;         /* Output File */
-    std::unique_ptr<FILE, A2MFCLOSE> af_fda2m;      /* File descriptor A2M (closed by fclose()) */
-    short   af_dest = 0;            /* Destination */
+    short   af_dest = 0;            /* Destination (see mem_begin()) */
+    std::unique_ptr<A2MOUTPUT> af_output;           /* Output, null for A2M_DESTA2M and A2M_DESTDUMMY */
+    std::unique_ptr<FILE, A2MFCLOSE> af_fda2m;      /* File descriptor A2M (A2M_DESTA2M, closed by fclose()) */
 
     A2MFILE(const std::string& filename, int type);
     
@@ -860,13 +907,16 @@ int A2mAddFNote(const std::string& ref);
 int A2mCalcNumbering(int numb,std::string& txt);
 int A2mFrCatFile(FILE *fdout,const std::string& outfile,const std::string& ext);
 
+/* s_a2mout.cpp */
+std::unique_ptr<A2MOUTPUT> A2mNewOutput(int dest);
+int A2mConvert(const std::string& a2mfile, A2MOUTPUT& out, const std::string& outfile, int ask);
+
 /* s_a2mhtm.cpp */
+std::unique_ptr<A2MOUTPUT> A2mNewHtmlOutput();
 int A2mToHtml(const std::string& a2mfile,const std::string& outfile, int wh);
 int A2mToHtmlStrip(const std::string& a2mfile, const std::string& outfile, int strp, int wh);
 int A2mHtmlInit(const std::string& outfile,int wh);
 int A2mHtmlEnd(void);
-int A2mHtmlPrintObj(A2MOBJ& ao);
-int A2mHtmlPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mHtmlCalcBlc(A2MPAR& ap);
 int A2mHtmlOpenTab(int blc);
 int A2mHtmlPrintPar(A2MPAR& ap,int tbl,int tcol);
@@ -898,10 +948,10 @@ inline void (*A2mMessage_super)(const std::string& msg) = nullptr;
 void A2mMessage_toggle(int IsOn);
 
 /* s_a2mcsv.cpp */
+std::unique_ptr<A2MOUTPUT> A2mNewCsvOutput();
 int A2mToCsv(const std::string& a2mfile,const std::string& outfile);
 int A2mCsvInit(const std::string& outfile);
 int A2mCsvEnd(void);
-int A2mCsvPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mCsvPrintPar(A2MPAR& ap,int tbl,int tcol);
 int A2mCsvPrintStr(A2MPAR& ap,int n);
 int A2mCsvPrintChar(int ch);
@@ -911,10 +961,10 @@ int A2mCsvAFrame(const std::string& filename);
 int A2mCsvReadIni(const std::string& filename);
 
 /* s_a2mrtf.cpp */
+std::unique_ptr<A2MOUTPUT> A2mNewRtfOutput();
 int A2mToRtf(const std::string& a2mfile,const std::string& outfile,int wh);
 int A2mRtfInit(const std::string& outfile,int wh);
 int A2mRtfEnd(const std::string& outfile, const A2MPPRCAT& pprs);
-int A2mRtfPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mRtfHpj(const std::string& outfile);
 int A2mRtfPrintTopic(A2MTOP& atp);
 int A2mRtfPrintCntTxt(const std::string& txt);
@@ -941,11 +991,11 @@ void A2mRtfPrintPgHeadFoot(const std::string& txt, int type);
 int A2mRtfPrintPage(A2MPAGE& ap, int tbl);
 
 /* s_a2mfrm.cpp */
+std::unique_ptr<A2MOUTPUT> A2mNewMifOutput();
 std::unique_ptr<FILE, A2MFCLOSE> A2mFrOpenFile(const std::string& outfile,const std::string& ext);
 int A2mFrUnlinkFiles(const std::string& outfile);
 int A2mToMif(const std::string& a2mfile,const std::string& outfile);
 int A2mFrInit(const std::string& outfile);
-int A2mFrPrintObj(std::unique_ptr<A2MOBJ> ao);
 int A2mFrEnd(const std::string& outfile, const A2MPPRCAT& pprs);
 int A2mFrPrintPar(A2MPAR& ap,int dest,int shift,int tbl,int grf,int just, const std::string& var);
 int A2mFrPrintStr(FILE *fd,A2MPAR& ap,int n);
@@ -984,6 +1034,7 @@ int A2mGrfPolyLine(int axis,std::span<const double> vals,int props);
 
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
 /* s_a2mgdi.cpp */
+std::unique_ptr<A2MOUTPUT> A2mNewGdiPrinterOutput(HWND hWndOwner);
 int A2mGdiPrinterInit(HWND hWndOwner,int Dlg,const std::string& JobTitle);
 void A2mGdiSetCatalog(const std::shared_ptr<A2MPPRCAT>& pprs);
 int A2mGdiAllInit(void);
@@ -1027,6 +1078,8 @@ int A2mGdiTsf(double x1,double y1,int& gx1,int& gy1);
 int A2mGdiSetPen(int pen);
 
 /* s_a2memf.cpp */
+std::unique_ptr<A2MOUTPUT> A2mNewGdiEMFOutput(int w,int h);
+std::unique_ptr<A2MOUTPUT> A2mNewGdiWMFOutput(int w,int h);
 int A2mGdiEMFInit(const std::string& filename,int w,int h);
 int A2mGdiEMFEnd(void);
 int A2mGdiWMFEnd(void);
@@ -1044,13 +1097,11 @@ int A2mSWFIni(void);
 int A2mGIF_HTML(A2MGRF& go, const std::string& filename);
 
 /* s_a2mmd.cpp */
+std::unique_ptr<A2MOUTPUT> A2mNewMDOutput();
 int A2mToMD(const std::string& a2mfile, const std::string& outfile);
 int A2mMDInit(const std::string& outfile);
 std::string A2mReadFile(const std::string& filename);
 int A2mMDEnd(const std::string& outfile);
-int A2mMDPrintObj(A2MOBJ& ao);
-int A2mMDPrintObj(std::unique_ptr<A2MOBJ> ao);
-int A2mMDPrintTopic(A2MTOP& atp, int alias);
 int A2mMDCalcBlc(A2MPAR& ap);
 std::string A2mMDCalcResetAttr(void);
 std::string A2mMDCalcAttr(A2MPAR& ap, int n, const A2MFNT& fntt);
@@ -1071,9 +1122,7 @@ int A2mMDPrintGrf(A2MGRF& ag);
 int A2mMDAnchor(const std::string& ref);
 
 /* s_a2mtch.cpp */
-int A2mChrtInit(const std::string& outfile);
-int A2mChrtPrintObj(std::unique_ptr<A2MOBJ> ao);
-int A2mChrtEnd(int hdl);
+std::unique_ptr<A2MOUTPUT> A2mNewChrtOutput();
 int A2mChrtPrintGrf(int hdl, A2MGRF& grf);
 
 

@@ -21,6 +21,28 @@ int     A2M_MD_TTITLE = 1;
 std::vector<std::string> A2M_MD_TOPICS;    // lines of the table of contents
 int     A2M_MD_PREV = 0;
 
+/**
+ *  @brief Markdown output.
+ */
+struct A2MMD : A2MOUTPUT
+{
+    int end() override { return A2mMDEnd(ou_outfile); }
+    bool uses_topics() const override { return true; }
+    void print_anchor(const std::string& ref);
+
+protected:
+    int init(int ask) override { return A2mMDInit(ou_outfile); }
+    void print_par(A2MPAR& ap) override { A2mMDPrintPar(ap, 0, 0); }
+    void print_tbl(A2MTBL& at) override { A2mMDPrintTbl(at); }
+    void print_grf(A2MGRF& ag) override { A2mMDPrintGrf(ag); }
+};
+
+/*NH*/
+std::unique_ptr<A2MOUTPUT> A2mNewMDOutput()
+{
+    return std::make_unique<A2MMD>();
+}
+
 /* ================================================================
 Interprète le contenu d'un fichier a2m et génère un fichier .md.
 
@@ -104,41 +126,15 @@ Ces variables sont définies dans la section [HTML] du fichier .ini.
 
 int A2mToMD(const std::string& a2mfile, const std::string& outfile)
 {
-    std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
+    A2MMD   out;
 
-    A2mReadTopics(a2mfile);  /* JMP 17-05-99 */
-    af = std::make_unique<A2MFILE>(a2mfile, 0);
-    if(!af->is_open()) {
-        A2mFreeTopics();  /* JMP 24-05-99 */
-        return(-1);
-    }
-
-    if(A2mMDInit(outfile)) {
-        af.reset();
-        A2mFreeTopics();
-        return(-2);
-    }
-
-    while(1) {
-        ao = af->read_obj();
-        if(ao == 0) break;
-        A2mMDPrintObj(std::move(ao));
-    }
-
-    A2mMDEnd(outfile);
-    af.reset();
-    A2mFreeTopics();  /* JMP 24-05-99 */
-    return(0);
+    return A2mConvert(a2mfile, out, outfile, 0);
 }
 
 
 /*NH*/
 int A2mMDInit(const std::string& outfile)
 {
-    extern int  A2M_CUROBJ;
-
-    A2M_CUROBJ = 1;
     A2M_MD_LEVEL = A2M_MDREF = 0;
 
     A2M_MD_TOCPLEVEL = A2M_MD_TOCLEVEL = A2M_MD_TOCNB = -1;
@@ -207,58 +203,6 @@ int A2mMDEnd(const std::string& outfile)
     A2M_MD_LEVEL = 0;
     A2M_fdmd = 0;
     return(0);
-}
-
-/*NH*/
-// prints the object ao (not freed)
-int A2mMDPrintObj(A2MOBJ& ao)
-{
-    char        msg[80];
-    extern int  A2M_CUROBJ;
-
-    sprintf(msg, "Printing Object %d", A2M_CUROBJ++);
-    A2mMessage(msg);
-    if(ao.ao_type == A2M_PAR)
-        A2mMDPrintPar(*ao.get<A2MPAR>(), 0, 0);
-
-    if(ao.ao_type == A2M_TOPIC)
-        A2mMDPrintTopic(*ao.get<A2MTOP>(), 0);
-
-    if(ao.ao_type == A2M_TOPICALIAS) /* JMP 09-09-99 */
-        A2mMDPrintTopic(*ao.get<A2MTOP>(), 1);
-
-    if(ao.ao_type == A2M_TBL)
-        A2mMDPrintTbl(*ao.get<A2MTBL>());
-
-    if(ao.ao_type == A2M_GRF)
-        A2mMDPrintGrf(*ao.get<A2MGRF>());
-
-    return(0);
-}
-
-// prints the object ao and frees it
-int A2mMDPrintObj(std::unique_ptr<A2MOBJ> ao)
-{
-    return A2mMDPrintObj(*ao);
-}
-
-/*NH*/
-int A2mMDPrintTopic(A2MTOP& atp, int alias)
-{
-//    char    buf[256];
-//    int     i;
-//    
-    return(0);
-//    if(atp == 0) return(0);
-//    if(A2M_fdmd != NULL) {
-//        A2M_MD_LEVEL = 0;
-//        fclose(A2M_fdmd);
-//        A2M_fdmd = NULL;
-//    }
-//
-//    sprintf(buf, "T%04d.htm", atp->atp_nb);
-//    A2M_fdmd = fopen(buf, "w+");
-//    return(0);
 }
 
 /*NH*/
@@ -772,15 +716,20 @@ int A2mMDPrintGrf(A2MGRF& ag)
 
 
 /*NH*/
-int A2mMDAnchor(const std::string& ref)
+void A2MMD::print_anchor(const std::string& ref)
 {
     int     aa_nb;
 
     aa_nb = A2mFindAnchor(ref);
-    if(aa_nb < 0) return(-1);
+    if(aa_nb < 0) return;
     for(A2MOBJ& ao : A2M_ANCHORS[aa_nb].aa_aos)
-        A2mMDPrintObj(ao);
+        print_obj(ao);
+}
 
+/*NH*/
+int A2mMDAnchor(const std::string& ref)
+{
+    A2MMD().print_anchor(ref);
     return(0);
 }
 
