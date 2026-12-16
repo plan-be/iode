@@ -1461,6 +1461,7 @@ static bool a2m_is_in(int ch, const char *set)
 /// Position of ch in txt or -1 if not found
 static int a2m_pos(int ch, const U_ch *txt)
 {
+    if(ch == 0) return(-1);     // as U_pos(): strchr() would find the terminating NUL
     const char *p = strchr((const char *)txt, ch);
     return p ? (int)(p - (const char *)txt) : -1;
 }
@@ -1578,6 +1579,7 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
             break;
 
         case 'k' :
+            if(txt[pos + 2] == 0) break;    // no color letter at the end of the line
             pos++;
             i = a2m_pos(txt[pos + 1], (U_ch *)"Bwrgbcmy");
             if(i < 0) break;
