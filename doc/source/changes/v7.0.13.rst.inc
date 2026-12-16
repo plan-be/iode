@@ -31,6 +31,8 @@ Fixed Bugs
 - IODE REPORT: ``$WsSeasonAdj``, ``$WsTrend`` and ``$WsTrendStd`` could crash when they stopped on an error
   before the output workspace was created (e.g. the input file could not be loaded).
 - C++ API: printing a table or a graph on a Windows printer could crash (write to a constant string).
+- C++ API: in an A2M file, the last line of a skipped ``.ifdef`` block was executed when the file did not end
+  with an end of line and the block was not closed.
 
 
 Miscellaneous

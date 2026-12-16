@@ -48,9 +48,8 @@ preserve the behaviour, CP850 encoding, CRLF line endings).
    git grep -nw "NAME" -- api tests pyiode ':!archives'
    ```
    Ignore `archives/`, the build directories (`out/`, `build/`, `_deps/`) and the generated
-   files (`*.pyi`, `gui/**/ui_*.py`). Count apart the calls in `legacy/a2m/`: this legacy C
-   engine of the A2M language (formerly `scr4/a2m/`) is not migrated and is allowed to call scr4
-   (see the general rule 8 of `scr4-to-cpp`); list them in the final report, not in the table. Ignore the matches in comments and in strings, and the
+   files (`*.pyi`, `gui/**/ui_*.py`). `legacy/` does not use scr4 (its targets are not linked to
+   `iode_scr4`). Ignore the matches in comments and in strings, and the
    names that only appear in a comment such as `// same as SCR_xxx()`.
    `legacy/zlib/` is a copy of the zlib files of `scr4/gzip` compiled as the target
    `legacy_zlib`: its functions (`compress2`, `uncompress`, `deflate`...) are defined there too,
@@ -146,8 +145,9 @@ repeated in many callers, or the behaviour is specific: CP850, fixed widths, scr
 
 ## Step 4: mark the folder `scr4_only`
 
-When **no function of the sub-folder is used outside `scr4/` any more** (calls from the legacy
-A2M engine `legacy/a2m/` excepted), mark the folder.
+When **no function of the sub-folder is used outside `scr4/` any more**, mark the folder. (If
+the other sub-folders of `scr4/` do not use it either, propose to the user to move it to
+`archives/scr4/` instead, as was done for `cpp`, `dde`, `ini`, `odbc`, `wsys` and `yy`.)
 This can be true from step 1 on, or only once the user has removed the last calls.
 
 1. **Check it**: no function defined in `scr4/<sub>/*.c` appears in `api/`, `legacy/zlib/`,
@@ -181,8 +181,7 @@ This can be true from step 1 on, or only once the user has removed the last call
 2. **Create the file `scr4/<sub>/scr4_only`** (CRLF line endings, like the other files of
    `scr4/`), with this text (date of the check):
    ```
-   scr4_only: the functions of this folder (scr4/<sub>) are only used inside the scr4/ folder
-   (and by the legacy A2M engine legacy/a2m/, formerly scr4/a2m/).
+   scr4_only: the functions of this folder (scr4/<sub>) are only used inside the scr4/ folder.
 
    Checked on <YYYY-MM-DD>: no function defined in scr4/<sub>/*.c is used in api/, tests/,
    pyiode/ or gui/.
@@ -195,7 +194,7 @@ This can be true from step 1 on, or only once the user has removed the last call
    were copied to `legacy/<name>/`, add a sentence after the "Checked on" paragraph saying
    that they are compiled from that copy (see `scr4/gzip/scr4_only`).
 3. **Update [scr4-to-cpp](../scr4-to-cpp/SKILL.md)**: in the section of the sub-folder, say
-   that no function of it is used outside `scr4/` (and `legacy/a2m/`) and that the folder is marked by
+   that no function of it is used outside `scr4/` and that the folder is marked by
    `scr4/<sub>/scr4_only`; add the sub-folder to the list *Marked folders* of the general
    rule 8. If a library was copied to `legacy/<name>/`, list the copied files, the change
    made to them and the files not copied, and update the `legacy/` table of the main `CLAUDE.md`.
