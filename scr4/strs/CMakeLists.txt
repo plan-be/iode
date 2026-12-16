@@ -18,6 +18,7 @@ target_sources(iode_scr4 PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/s_stljus.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/s_stchch.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/s_sleep.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/s_wgetms.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/s_stlow.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/s_stpad.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/s_stpstr.c"
