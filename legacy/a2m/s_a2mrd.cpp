@@ -470,7 +470,7 @@ std::unique_ptr<A2MOBJ> A2MFILE::read_par()
             }
         }
 
-        if(!ap->ap_strs.empty()) {
+        if(!ap->ap_strs.no_line()) {
             if(A2M_LFON) ap->add_newline();
             else         ap->add_line(" ");
         }
@@ -481,7 +481,7 @@ std::unique_ptr<A2MOBJ> A2MFILE::read_par()
         ap->add_line(txt);
     }
 
-    if(ap->ap_strs.empty()) ao.reset();
+    if(ap->ap_strs.no_line()) ao.reset();
 
     return(ao);
 }
@@ -1515,6 +1515,8 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
 {
     A2MSTR  as_proto = last_proto();
     const U_ch *txt = (const U_ch *)line.c_str();
+
+    has_lines = true;
     int     i, pos, len, chattr = 0, ch;
     char    filename[256], tmp[512];
 

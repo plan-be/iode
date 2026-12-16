@@ -496,7 +496,7 @@ int A2mHtmlPrintPar(A2MPAR& ap, int tbl, int tcol)
     char    *just;
     A2MFNT  fntd;
 
-    if(ap.ap_strs.empty()) {
+    if(ap.ap_strs.no_line()) {
         if(tbl) fprintf(A2M_fdhtm, "&nbsp;"); /* JMP 31-12-98 */
         return(0);
     }
@@ -1177,7 +1177,7 @@ int A2mHtmlPrintTbl(A2MTBL& at)
         fprintf(A2M_fdhtm, "<TABLE%s>\n", A2mHtmlClass(A2M_HTML_TABLECLASS, "A2mTable")); // JMP 3/10/2013
 
     // TITLE
-    if(A2M_HTML_TTITLE && at.at_title && !at.at_title->ap_strs.empty()) {
+    if(A2M_HTML_TTITLE && at.at_title && !at.at_title->ap_strs.no_line()) {
         // <TR>
         fprintf(A2M_fdhtm, " <THEAD><TR%s>\n", A2mHtmlClass(A2M_HTML_TRCLASS, "A2mTR"));
 

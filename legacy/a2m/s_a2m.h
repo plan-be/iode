@@ -180,20 +180,31 @@ struct A2MSTR
 struct A2MSTRLIST
 {
     std::vector<A2MSTR> strs;
+    /// true once a line (even an empty one) or a substring has been added: in the C version,
+    /// ap_strs was then non-null (A2mAddParLine() always allocated the NULL-terminated array)
+    bool    has_lines = false;
 
     int size() const
     {
         return (int)strs.size();
     }
 
+    /// true if the list has no substring (the line(s) added, if any, were empty)
     bool empty() const
     {
         return strs.empty();
     }
 
+    /// true if no line has ever been added (ap_strs == NULL in the C version)
+    bool no_line() const
+    {
+        return !has_lines;
+    }
+
     void clear()
     {
         strs.clear();
+        has_lines = false;
     }
 
     A2MSTR& operator[](int i)
@@ -210,6 +221,7 @@ struct A2MSTRLIST
     A2MSTR& add(int type = 0, const A2MSTR& proto = {})
     {
         A2MSTR& as = strs.emplace_back(proto);
+        has_lines = true;
         as.as_type = type;
         as.as_txt.clear();
         return as;

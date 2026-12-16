@@ -139,7 +139,7 @@ int A2mCsvPrintPar(A2MPAR& ap, int tbl, int tcol)
 {
     int     i;
 
-    if(ap.ap_strs.empty()) return(0);
+    if(ap.ap_strs.no_line()) return(0);
     ap.set_ppr();
 
     fprintf(A2M_fdcsv, "\"");
