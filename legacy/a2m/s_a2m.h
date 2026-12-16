@@ -950,14 +950,6 @@ void A2mMessage_toggle(int IsOn);
 /* s_a2mcsv.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewCsvOutput();
 int A2mToCsv(const std::string& a2mfile,const std::string& outfile);
-int A2mCsvInit(const std::string& outfile);
-int A2mCsvEnd(void);
-int A2mCsvPrintPar(A2MPAR& ap,int tbl,int tcol);
-int A2mCsvPrintStr(A2MPAR& ap,int n);
-int A2mCsvPrintChar(int ch);
-int A2mCsvPrintTbl(A2MTBL& at);
-int A2mCsvPrintGrf(A2MGRF& ag);
-int A2mCsvAFrame(const std::string& filename);
 int A2mCsvReadIni(const std::string& filename);
 
 /* s_a2mrtf.cpp */
