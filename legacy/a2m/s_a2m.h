@@ -1011,13 +1011,75 @@ int A2mGrfPolyBar(int axis,std::span<const double> vals,double width,int props);
 int A2mGrfLabel(int nbr,int type,A2MPAR& title,int props);
 int A2mGrfPolyLine(int axis,std::span<const double> vals,int props);
 
-#if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
+#ifdef _WIN32
+/**
+ *  @brief Draws texts, lines and rectangles with the Windows GDI (s_a2mprt.cpp), in pixels, on the pages of
+ *         a print job (see open()) or on any device context (see attach()).
+ */
+class A2MPRINTER
+{
+    struct FONT
+    {
+        int     family, size, bold, italic, underline;
+        HFONT   handle;
+    };
+
+    struct PEN
+    {
+        int     type, width, color;
+        HPEN    handle;
+    };
+
+    HDC     hdc = nullptr;
+    bool    in_job = false;         // print job started by open()
+    std::vector<FONT> fonts;        // fonts, pens and brushes are kept until close() or detach()
+    std::vector<PEN> pens;
+    std::vector<HBRUSH> brushes;
+    int     cur_font = -1;          // current objects (index in the vectors, index + 1 for the brush)
+    int     cur_pen = -1;
+    int     cur_brush = -1;
+    int     cur_color = 0;
+
+    void select_brush();
+
+public:
+    int     horzres = 0, vertres = 0;       // size of the page (pixels)
+    int     logx = 0, logy = 0;             // pixels per inch
+    int     offsetx = 0, offsety = 0;       // margins that cannot be printed (pixels)
+
+    A2MPRINTER() = default;
+
+    A2MPRINTER(const A2MPRINTER&) = delete;
+
+    A2MPRINTER& operator=(const A2MPRINTER&) = delete;
+
+    ~A2MPRINTER();
+
+    int open(HWND owner, bool dialog);
+    void close();
+    void attach(HDC dc);
+    void detach();
+    void form_feed();
+
+    void set_font(int family, int size, int bold, int italic, int underline);
+    void set_color(int color);
+    void set_brush(int brush);
+    void set_pen(int type, int width, int color);
+
+    void print_string(int x, int y, const std::string& txt);
+    SIZE string_size(const std::string& txt) const;
+    void rectangle(int x, int y, int w, int h);
+    void line(int x0, int y0, int x1, int y1);
+    void polyline(const std::vector<POINT>& points);
+};
+
 /**
  *  @brief Output printed page by page by the Windows GDI: printer (A2MGDIPRT, s_a2mgdi.cpp). init()
  *         sets the margins and the size of the page. All the sizes are in pixels.
  */
 struct A2MGDI : A2MOUTPUT
 {
+    A2MPRINTER gd_prt;
     int     gd_margx = 0;           /* Left, top and right margins */
     int     gd_margy = 0;
     int     gd_margx2 = 0;
@@ -1042,6 +1104,17 @@ struct A2MGDI : A2MOUTPUT
 private:
     friend struct A2MGDIDEV;        // graph device
 
+    int pts_to_pix(int pts) const;
+    void set_font(A2MFNT& fnt);
+    void set_brush(int props);
+    void set_pen(int props);
+    void calc_sizes(A2MPAR& ap);
+    void prep_par1(A2MPAR& ap);
+    void prep_tbl1(A2MTBL& at);
+    void prep_tbl_ws(A2MTBL& at, int w);
+    void calc_tbl_h(A2MTBL& at);
+    int sub_tbl_h(A2MTBL& at, int from, int nc, int hbf);
+    void prep_grf(A2MGRF& ag);
     void set_margins(A2MMARGINS& am);
     void write_par(A2MPAR& ap, int x, int y, int w, int just);
     int write_str_line(A2MSTRLIST& as, int from, int x, int y);
@@ -1067,7 +1140,7 @@ int A2mToGdiPrinter(HWND hWndOwner,int Dlg,const std::string& JobTitle,const std
 std::string A2mGetDefaultPrinter();
 int A2mSetDefaultPrinter(const std::string& name);
 
-#endif /* DOSWIN ... */
+#endif /* _WIN32 */
 
 /* s_a2mswf.cpp */
 int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt);

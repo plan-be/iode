@@ -25,6 +25,7 @@ target_sources(legacy_a2m PRIVATE
     s_a2mcsv.cpp
     s_a2mrtf.cpp
     s_a2mgdi.cpp
+    s_a2mprt.cpp
     s_a2merr.cpp
     s_a2mgrf.cpp
     s_a2mmsg.cpp
