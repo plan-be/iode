@@ -461,6 +461,7 @@ int A2mGdiWriteLine(A2MLINE* al)
     WprSetPen(type, A2mPtsToPix(1), 0);
 //    WprLine(A2M_GDI_MARGX, A2M_GDI_CURY, A2M_GDI_MARGX + A2M_GDI_W, A2M_GDI_CURY);
     WprLine(0, A2M_GDI_CURY, WprHORZRES, A2M_GDI_CURY);
+    return(0);
 }
 
 /*NH*/

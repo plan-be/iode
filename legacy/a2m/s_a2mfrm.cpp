@@ -694,7 +694,7 @@ int A2mFrPrintTblFmt(FILE * fd, A2MTBL& at)
 
     fprintf(fd, "  <TblFormat\n");
     if(A2M_FRM_TTITLE == 0) fprintf(fd, "   <TblTitlePlacement None>\n");
-    fprintf(fd, "   <TblWidth %ld mm>\n", A2M_FRM_TWIDTH);  /* JMP 02-04-98 */
+    fprintf(fd, "   <TblWidth %d mm>\n", A2M_FRM_TWIDTH);  /* JMP 02-04-98 */
     fprintf(fd, "   <TblCellMargins 2pt 2pt 2pt 2pt>\n");           /* JMP 02-04-98 */
     fprintf(fd, "   <TblBlockSize 10>\n");                  /* JMP 02-04-98 */
     fprintf(fd, "   <TblAlignment TblLRuling>\n");             /* JMP 02-04-98 */
