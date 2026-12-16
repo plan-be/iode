@@ -24,7 +24,7 @@ int     A2M_TABS[10], A2M_NB_TABS;
 /* Private */
 int     A2M_HTML_TOPIC = -1, A2M_HTML_HELP = 0, A2M_HTML_LEVEL = 0;
 int     A2M_HTML_TOCLEVEL, A2M_HTML_TOCPLEVEL, A2M_HTML_TOCNB;
-U_ch    *A2M_HTML_TOCTXT;
+std::string A2M_HTML_TOCTXT;     // text of the pending entry of the table of contents
 int     A2M_HTML_INTOPIC = 0, A2M_HTML_GREEK = 0;
 
 
@@ -182,7 +182,7 @@ int A2mHtmlPre(FILE * fd, const std::string& base)
 
     fprintf(fd, "<HTML>\n<HEAD>\n");
     fprintf(fd, "<TITLE>");
-    if(A2M_HTML_TOCTXT) fprintf(fd, "%s", A2M_HTML_TOCTXT);
+    fprintf(fd, "%s", A2M_HTML_TOCTXT.c_str());
 //   else if(A2M_HTML_TITLE) fprintf(fd, "%s", A2M_HTML_TITLE);
 //       for(i = 0 ; A2M_HTML_TITLE[i] ; i++)
 //       A2mHtmlPrintChar(fd, A2M_HTML_TITLE[i]);
@@ -243,6 +243,22 @@ int A2mHtmlPost(FILE* fd)
 }
 
 /*NH*/
+/*NH*/
+// closes the files opened by A2mHtmlInit() when one of them cannot be created, resets their
+// pointers and restores the title converted by A2mHtmlInit(). Returns -2.
+static int A2mHtmlInitError()
+{
+    FILE**  fds[] = {&A2M_fdhtm, &A2M_fdhhc, &A2M_fdhhk, &A2M_fdtoc};
+
+    for(FILE** fd : fds) {
+        if(*fd) fclose(*fd);
+        *fd = 0;
+    }
+    A2mFreeFNotes();
+    if(A2M_HTML_OEMTOANSI) SCR_AnsiToOem((U_ch *)A2M_HTML_TITLE.data(), (U_ch *)A2M_HTML_TITLE.data());
+    return(-2);
+}
+
 int A2mHtmlInit(const std::string& outfile, int wh)
 {
     extern int  A2M_CUROBJ;
@@ -253,7 +269,7 @@ int A2mHtmlInit(const std::string& outfile, int wh)
     A2M_LEVEL = A2M_HTMLREF = 0;
 
     A2M_HTML_TOCPLEVEL = A2M_HTML_TOCLEVEL = A2M_HTML_TOCNB = -1;
-    A2M_HTML_TOCTXT = 0;
+    A2M_HTML_TOCTXT.clear();
 //    A2M_HTML_CURFIG = 1;
     A2M_HTML_INTOPIC = 0;
 
@@ -266,19 +282,12 @@ int A2mHtmlInit(const std::string& outfile, int wh)
     if(A2M_HTML_HELP == 0) return(0);
 
     A2M_fdhhc = fopen(A2mChangeExt(outfile, "hhc").c_str(), "w+");
-    if(A2M_fdhhc == 0) {
-        fclose(A2M_fdhtm);
-        return(-2);
-    }
+    if(A2M_fdhhc == 0) return(A2mHtmlInitError());
     A2mHtmlPre(A2M_fdhhc, "");
     fprintf(A2M_fdhhc, "<UL>\n");
 
     A2M_fdhhk = fopen(A2mChangeExt(outfile, "hhk").c_str(), "w+");
-    if(A2M_fdhhk == 0) {
-        fclose(A2M_fdhtm);
-        fclose(A2M_fdhhc);
-        return(-2);
-    }
+    if(A2M_fdhhk == 0) return(A2mHtmlInitError());
     A2mHtmlPre(A2M_fdhhk, "");
     fprintf(A2M_fdhhk, "<UL>\n");
 
@@ -287,12 +296,7 @@ int A2mHtmlInit(const std::string& outfile, int wh)
 
     /* JMP 25-01-2004 : TOC */
     A2M_fdtoc = fopen(A2mChangeExt(outfile, "toc.htm").c_str(), "w+");
-    if(A2M_fdtoc == 0) {
-        fclose(A2M_fdhtm);
-        fclose(A2M_fdhhc);
-        fclose(A2M_fdhhk);
-        return(-2);
-    }
+    if(A2M_fdtoc == 0) return(A2mHtmlInitError());
     A2mHtmlPre(A2M_fdtoc, "contents");
     fprintf(A2M_fdtoc, "<UL>\n");
 
@@ -1488,10 +1492,10 @@ static void A2mHtmlPrintPendingTopicCnt(int clevel)
             fprintf(A2M_fdhhc, "<LI><OBJECT type=\"text/sitemap\">\n");
             fprintf(A2M_fdhhc, "    <param name=\"Name\" value=\"");
             fprintf(A2M_fdtoc, "<LI><DIV NOWRAP><A HREF=\"T%04d.htm\">", A2M_HTML_TOCNB); /* JMP 25-01-2004 */
-            if(A2M_HTML_OEMTOANSI) SCR_AnsiToOem(A2M_HTML_TOCTXT, A2M_HTML_TOCTXT);
-            A2mHtmlPrintCntTxt(A2M_HTML_TOCTXT);
-            A2mHtmlPrintTocTxt(A2M_HTML_TOCTXT);                              /* JMP 25-01-2004 */
-            if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi(A2M_HTML_TOCTXT, A2M_HTML_TOCTXT);
+            if(A2M_HTML_OEMTOANSI) SCR_AnsiToOem((U_ch *)A2M_HTML_TOCTXT.data(), (U_ch *)A2M_HTML_TOCTXT.data());
+            A2mHtmlPrintCntTxt((U_ch *)A2M_HTML_TOCTXT.c_str());
+            A2mHtmlPrintTocTxt((U_ch *)A2M_HTML_TOCTXT.c_str());                              /* JMP 25-01-2004 */
+            if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi((U_ch *)A2M_HTML_TOCTXT.data(), (U_ch *)A2M_HTML_TOCTXT.data());
             fprintf(A2M_fdhhc, "\">\n    <param name=\"Local\" value=\"");
             fprintf(A2M_fdhhc, "T%04d.htm", A2M_HTML_TOCNB);
             fprintf(A2M_fdhhc, "\">\n    <param name=\"ImageNumber\" value=\"5");
@@ -1508,10 +1512,10 @@ static void A2mHtmlPrintPendingTopicCnt(int clevel)
             fprintf(A2M_fdhhc, "<LI><OBJECT type=\"text/sitemap\">\n");
             fprintf(A2M_fdhhc, "    <param name=\"Name\" value=\"");
             fprintf(A2M_fdtoc, "<LI><DIV NOWRAP><A HREF=\"T%04d.htm\">", A2M_HTML_TOCNB); /* JMP 25-01-2004 */
-            if(A2M_HTML_OEMTOANSI) SCR_AnsiToOem(A2M_HTML_TOCTXT, A2M_HTML_TOCTXT);
-            A2mHtmlPrintCntTxt(A2M_HTML_TOCTXT);
-            A2mHtmlPrintTocTxt(A2M_HTML_TOCTXT);
-            if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi(A2M_HTML_TOCTXT, A2M_HTML_TOCTXT);
+            if(A2M_HTML_OEMTOANSI) SCR_AnsiToOem((U_ch *)A2M_HTML_TOCTXT.data(), (U_ch *)A2M_HTML_TOCTXT.data());
+            A2mHtmlPrintCntTxt((U_ch *)A2M_HTML_TOCTXT.c_str());
+            A2mHtmlPrintTocTxt((U_ch *)A2M_HTML_TOCTXT.c_str());
+            if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi((U_ch *)A2M_HTML_TOCTXT.data(), (U_ch *)A2M_HTML_TOCTXT.data());
             fprintf(A2M_fdhhc, "\">\n    <param name=\"Local\" value=\"");
             fprintf(A2M_fdhhc, "T%04d.htm", A2M_HTML_TOCNB);
             fprintf(A2M_fdhhc, "\">\n    <param name=\"ImageNumber\" value=\"5");
@@ -1523,8 +1527,7 @@ static void A2mHtmlPrintPendingTopicCnt(int clevel)
         }
     }
 
-    SCR_free(A2M_HTML_TOCTXT);
-    A2M_HTML_TOCTXT = 0;
+    A2M_HTML_TOCTXT.clear();
 }
 
 // prints the pending entry of the table of contents and keeps the topic atp as the next entry
@@ -1533,9 +1536,9 @@ int A2mHtmlPrintTopicCnt(A2MTOP& atp)
     int     clevel = atp.atp_level;
 
     A2mHtmlPrintPendingTopicCnt(clevel);
-    A2M_HTML_TOCTXT   = SCR_stracpy((U_ch *)atp.atp_keyws.c_str());
-    if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi(A2M_HTML_TOCTXT, A2M_HTML_TOCTXT);
-    SCR_replace(A2M_HTML_TOCTXT, (U_ch *)"\"", (U_ch *)"'");
+    A2M_HTML_TOCTXT   = atp.atp_keyws;
+    if(A2M_HTML_OEMTOANSI) SCR_OemToAnsi((U_ch *)A2M_HTML_TOCTXT.data(), (U_ch *)A2M_HTML_TOCTXT.data());
+    std::replace(A2M_HTML_TOCTXT.begin(), A2M_HTML_TOCTXT.end(), '"', '\'');
     A2M_HTML_TOCPLEVEL = A2M_HTML_TOCLEVEL;
     A2M_HTML_TOCLEVEL = clevel;
     A2M_HTML_TOCNB    = atp.atp_nb;
