@@ -52,8 +52,8 @@ int A2MGRF::draw()
     draw_xy();
     draw_legend();
 
-	/* add box last */
-	A2mGrfBox(0, GR_Box[0], GR_Box[1], GR_Box[2], GR_Box[3], 0);
+	/* add box last (GR_Box is set by draw_grid(), which does nothing for a graph without series) */
+	if(!ag_gxy.empty()) A2mGrfBox(0, GR_Box[0], GR_Box[1], GR_Box[2], GR_Box[3], 0);
     return(0);
 }
 

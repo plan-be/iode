@@ -179,18 +179,23 @@ destination prévue.
 int A2MFILE::mem_record_file(const std::string& filename)
 {
     FILE    *fd;
-    U_ch    buf[512];
+    int     ch;
+    std::string line;
 
     if(af_dest == A2M_DESTDUMMY) return(0);
     fd = fopen(filename.c_str(), "r");
     if(fd == 0) return(-1);
     while(1) {
-        if(SCR_read_line(fd, buf, 511) < 0) break;
-        strcat((char *)buf, "\n");
+        // reads a whole line (they were truncated to 510 chars)
+        line.clear();
+        while((ch = getc(fd)) != EOF && ch != '\n') line += (char) ch;
+        if(ch == EOF && line.empty()) break;
+        line += '\n';
         if(af_dest == A2M_DESTA2M)
-            fprintf(af_fda2m.get(), "%s", buf);
+            fprintf(af_fda2m.get(), "%s", line.c_str());
         else
-            CppRecordLILO(af_cpp.get(), buf);
+            CppRecordLILO(af_cpp.get(), (U_ch *)line.c_str());
+        if(ch == EOF) break;
         }
     fclose(fd);
     return(0);

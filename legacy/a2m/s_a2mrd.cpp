@@ -700,7 +700,7 @@ std::unique_ptr<A2MOBJ> A2MFILE::read_tbl()
 
     /* .tb 12 */
     at->at_nc = (short)CppReadLong(af_cpp.get());
-    if(at->at_nc == 0) at->at_nc = 1;
+    if(at->at_nc <= 0) at->at_nc = 1;
     CppSkipSpaces(af_cpp.get());
     U_ch    *tag = CppReadToChars(af_cpp.get(), (U_ch *)"\n");
     if(tag) at->at_tag = (char *)tag;
@@ -952,6 +952,7 @@ int A2MFILE::read_gr_xy(std::vector<A2MGXY>& gxys, int axis)
         skip_brackets();
         CppReadString(af_cpp.get(), str, 255);
         if(str[0] == 0) break;
+        xy[nxy] = SCR_NAN;  // not a number: missing value (the value was not set)
         if(U_is_in(str[0], "0123456789.-+")) {
             if(strncmp((char *)str, "-.-", 3) == 0) xy[nxy] = SCR_NAN;
             else xy[nxy] = atof((char *)str);
@@ -979,8 +980,8 @@ int A2MFILE::read_align()
     CppSkipSpaces(af_cpp.get());
     ch = CppGetc(af_cpp.get());
     if(!U_is_in(ch,  "LMR")) {
+        CppUngetc(af_cpp.get(), ch);    // the char read is kept (it was replaced by 'L')
         ch = 'L';
-        CppUngetc(af_cpp.get(), ch);
     }
     else CppGetc(af_cpp.get()); /* \n */
     return((int) ch);
@@ -1038,7 +1039,7 @@ int A2MFILE::read_gr_ty(std::vector<A2MGXY>& gxys, int axis)
 
     default  :
         align = 0.0;
-        CppUngetc(af_cpp.get(), ch);
+        break;
     }
 
     while(1) {
@@ -1047,6 +1048,7 @@ int A2MFILE::read_gr_ty(std::vector<A2MGXY>& gxys, int axis)
         if(str[0] == 0) break;
 
         xy[0] = period + align;
+        xy[1] = SCR_NAN;    // not a number: missing value (the previous value was kept)
         if(U_is_in(str[0], "0123456789.-+")) {
             if(strncmp((char *)str, "-.-", 3) == 0) xy[1] = SCR_NAN;
             else xy[1] = atof((char *)str);
