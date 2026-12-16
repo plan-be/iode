@@ -34,6 +34,9 @@ if(Python_FOUND)
     set(SUPPORTED_EXTENSIONS ac ae ai al as at av cmt eqs idt lst scl tbl var rep txt a2m ref)
     message(STATUS "Supported extensions: ${SUPPORTED_EXTENSIONS}")
     
+    # The files copied below are included in the wheel and in the sdist of the Python package (see
+    # wheel.packages and sdist.include in pyproject.toml.in). Only list the sub-directories used by the
+    # Python tests: e.g. data/a2m is only used by the C++ tests (tests/test_c_api/test_a2m.cpp).
     set(TESTS_DATA_SUBDIRS "data" "data/reports")
     foreach(subdir ${TESTS_DATA_SUBDIRS})
       # Get all files in the source directory
