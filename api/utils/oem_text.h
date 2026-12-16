@@ -57,6 +57,65 @@ inline std::string ansi_to_oem(std::string text)
     return text;
 }
 
+/// Unicode code point of each OEM character from 128 to 255 (same table as SCR_OemToUTF8Char()), 0 = none
+/// WARNING: this is NOT the conversion CP850 -> Unicode: the accented letters are right, but most of the
+///          box drawing characters (176 to 223) give the Latin 1 character of the same code, and some
+///          symbols are those of the code page 437. See oem_to_utf8() (utils.h) for the real conversion.
+inline constexpr unsigned short OEM_TO_UNICODE_TABLE[128] =
+{
+    0x00c7, 0x00fc, 0x00e9, 0x00e2, 0x00e4, 0x00e0, 0x00e5, 0x00e7, 0x00ea, 0x00eb, 0x00e8, 0x00ef,
+    0x00ee, 0x00ec, 0x00c4, 0x00c5, 0x00c9, 0x00e6, 0x00c6, 0x00f4, 0x00f6, 0x00f2, 0x00fb, 0x00f9,
+    0x00ff, 0x00d6, 0x00dc, 0x00a2, 0x00a3, 0x00a5, 0x00a0, 0x00a4, 0x00e1, 0x00ed, 0x00f3, 0x00fa,
+    0x00f1, 0x00d1, 0x00a7, 0x00b0, 0x00bf, 0x00ac, 0x0000, 0x00bd, 0x00bc, 0x00a1, 0x00ab, 0x00bb,
+    0x00b0, 0x00b1, 0x00b2, 0x00b3, 0x00b4, 0x00c1, 0x00c2, 0x00c0, 0x00b8, 0x00b9, 0x00ba, 0x00bb,
+    0x00bc, 0x00bd, 0x00be, 0x00bf, 0x00c0, 0x00c1, 0x00c2, 0x00c3, 0x00c4, 0x00c5, 0x00c6, 0x00c7,
+    0x00c8, 0x00c9, 0x00ca, 0x00cb, 0x00cc, 0x00cd, 0x00ce, 0x00cf, 0x00d0, 0x00d1, 0x00ca, 0x00cb,
+    0x00c8, 0x00d5, 0x00cd, 0x00ce, 0x00cf, 0x00d9, 0x00da, 0x00db, 0x00dc, 0x00dd, 0x00cc, 0x00df,
+    0x00d3, 0x03b2, 0x00d4, 0x00d2, 0x03a3, 0x03c3, 0x03bc, 0x03b3, 0x03a6, 0x00da, 0x00db, 0x00d9,
+    0x221e, 0x221e, 0x2208, 0x00b4, 0x2261, 0x2229, 0x2265, 0x2264, 0x00a7, 0x00a7, 0x00f7, 0x2248,
+    0x00b0, 0x00a8, 0x2229, 0x221a, 0x2229, 0x00b2, 0x220e, 0x0000
+};
+
+/// Converts an OEM or ANSI text to UTF-8. Same tables as SCR_OemToUTF8Char() (from_ansi = false) and
+/// SCR_AnsiToUTF8Char() (from_ansi = true). The OEM characters 170 and 255, and the ANSI character 170,
+/// have no UTF-8 character: they are removed.
+/// WARNING: SCR_AnsiToUTF8Char() is only right for the ANSI characters from 176 to 255 (accented letters):
+///          from 130 to 175, it converts them as OEM characters (e.g. 0xa3, the pound sign, gives U+00FA).
+/// Difference with scr4: the ANSI character 149 gives U+00F2 (scr4 wrote the invalid bytes C3 F2).
+inline std::string oem_ansi_to_utf8(const std::string& text, const bool from_ansi)
+{
+    std::string res;
+    res.reserve(text.size());
+    for(const char c : text)
+    {
+        const unsigned int ch = (unsigned char) c;
+        if(ch < 128)
+        {
+            res += c;
+            continue;
+        }
+
+        unsigned int code = OEM_TO_UNICODE_TABLE[ch - 128];
+        if(from_ansi)
+        {
+            if(ch < 130)       code = 0x220e;
+            else if(ch >= 176) code = ch;
+        }
+
+        if(code == 0)
+            continue;
+        if(code < 0x800)
+            res += (char) (0xc0 | (code >> 6));
+        else
+        {
+            res += (char) (0xe0 | (code >> 12));
+            res += (char) (0x80 | ((code >> 6) & 0x3f));
+        }
+        res += (char) (0x80 | (code & 0x3f));
+    }
+    return res;
+}
+
 /// Uppercase letter, without accent, of an OEM character. Replaces SCR_upper_char()
 /// (!= to_upper(), which does not change the accented letters)
 inline constexpr int oem_upper_char(const int ch)
@@ -96,10 +155,30 @@ inline std::string ascii_lower(std::string text)
     return text;
 }
 
+/// Converts a letter A-Z to lowercase (the accented letters are not changed). Replaces SCR_lower_char()
+inline constexpr int ascii_lower_char(const int ch)
+{
+    return (ch >= 'A' && ch <= 'Z') ? ch - 'A' + 'a' : ch;
+}
+
 /// Digit from 0 to 9 ? Replaces SCR_is_num()
 inline constexpr bool is_digit_char(const int ch)
 {
     return ch >= '0' && ch <= '9';
+}
+
+/// Letter (accented or not) ? Replaces SCR_is_alpha()
+inline constexpr bool is_oem_alpha(const int ch)
+{
+    const int up = oem_upper_char(ch);
+    return up >= 'A' && up <= 'Z';
+}
+
+/// Letter changed by oem_upper_char() ? Replaces SCR_is_lower(): true for a-z and for ALL the
+/// accented letters, even the accented capitals
+inline constexpr bool is_oem_lower(const int ch)
+{
+    return oem_upper_char(ch) != ch;
 }
 
 /// Letter (accented or not) or digit ? Replaces SCR_is_anum()

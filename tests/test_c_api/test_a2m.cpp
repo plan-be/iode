@@ -234,6 +234,41 @@ TEST(OemTextTest, Characters)
         EXPECT_EQ(oem_to_ansi_char(ansi_to_oem_char(oem_to_ansi_char(ch))), oem_to_ansi_char(ch)) << ch;
 }
 
+// expected values: SCR_is_alpha(), SCR_is_lower(), SCR_lower_char()
+TEST(OemTextTest, Letters)
+{
+    EXPECT_TRUE(is_oem_alpha('a'));
+    EXPECT_TRUE(is_oem_alpha('Z'));
+    EXPECT_TRUE(is_oem_alpha(0x82));            // e acute
+    EXPECT_FALSE(is_oem_alpha('1'));
+    EXPECT_FALSE(is_oem_alpha('_'));
+    EXPECT_FALSE(is_oem_alpha(0x82 - 256));     // negative code (signed char): not a letter
+    EXPECT_FALSE(is_oem_alpha(0));
+
+    EXPECT_TRUE(is_oem_lower('a'));
+    EXPECT_FALSE(is_oem_lower('A'));
+    EXPECT_FALSE(is_oem_lower('1'));
+    EXPECT_TRUE(is_oem_lower(0x82));            // e acute
+    EXPECT_TRUE(is_oem_lower(0x90));            // E acute: changed by oem_upper_char() too
+
+    EXPECT_EQ(ascii_lower_char('A'), 'a');
+    EXPECT_EQ(ascii_lower_char('z'), 'z');
+    EXPECT_EQ(ascii_lower_char(0x90), 0x90);
+}
+
+// expected values: SCR_OemToUTF8Char(), SCR_AnsiToUTF8Char()
+TEST(OemTextTest, Utf8)
+{
+    EXPECT_EQ(oem_ansi_to_utf8("", false), "");
+    EXPECT_EQ(oem_ansi_to_utf8("abc\r\n", false), "abc\r\n");
+    EXPECT_EQ(oem_ansi_to_utf8("\x82t\x82 \x80\x97", false), "\xC3\xA9t\xC3\xA9 \xC3\x87\xC3\xB9");
+    EXPECT_EQ(oem_ansi_to_utf8("\xe9t\xe9 \xc7\xf9", true), "\xC3\xA9t\xC3\xA9 \xC3\x87\xC3\xB9");
+    EXPECT_EQ(oem_ansi_to_utf8("\xF2\xF3", false), "\xE2\x89\xA5\xE2\x89\xA4");     // 3 bytes
+    EXPECT_EQ(oem_ansi_to_utf8("a\xAA\xFF" "b", false), "ab");                      // no UTF-8 character
+    EXPECT_EQ(oem_ansi_to_utf8("a\xAA" "b\x80", true), "ab\xE2\x88\x8E");
+    EXPECT_EQ(oem_ansi_to_utf8("\xA3", true), "\xC3\xBA");                          // wrong, as in scr4
+}
+
 TEST(A2mReaderTest, Values)
 {
     A2MREADER reader("", true);
