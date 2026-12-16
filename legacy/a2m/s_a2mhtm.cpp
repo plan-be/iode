@@ -93,29 +93,12 @@ Interpréte le contenu d'un fichier a2m et génére un fichier .htm.
 
 La syntaxe des fichiers a2m est décrite dans un chapitre spécifique.
 
-&TI Fichier a2m.ini
----------------
-Le fichier a2m.ini (ou un autre) contient des paramétres pour
-l'impression et la lecture du fichier a2m. Pour que ces paramétres
-soient pris en compte par le programme A2mToHtml(), il faut appeler la
-fonction A2mHtmlReadIni(filename) avant de lancer la fonction
-d'interprétation et d'impression.
-
-&CO
-    #include <s_a2m.h>
-
-    A2mHtmlReadIni("myfile.ini");
-    A2mToHtml("myfile", "test.htm", 0);
-&TX
-
 &TI Variables globales
 ------------------
-Les variables globales décrites dans le fichier .ini peuvent également
-étre modifiées dans le programme.
+Les variables globales suivantes peuvent être modifiées dans le programme.
 
 &IT Variables influenéant la lecture du fichier
 ------------------------------------------
-Ces variables sont définies dans la secion [A2M] du fichier ini.
 
 &EN int A2M_ESCCH = caractére d'escape (enrichissements et caractéres
     spéciaux) : '\'par défaut
@@ -129,7 +112,6 @@ Ces variables sont définies dans la secion [A2M] du fichier ini.
 
 &IT Variables influenéant le fichier généré
 ---------------------------------------
-Ces variables sont définies dans la section [HTML] du fichier .ini.
 
 &EN int A2M_FONTSIZE = taille par défaut des caractéres dans les
     paragraphes (10 pts par défaut)
@@ -175,7 +157,7 @@ Ces variables sont définies dans la section [HTML] du fichier .ini.
 &EN -2 si les fichiers output n'ont pu étre créés
 
 
-&SA A2mHtmlReadIni(), A2mToRtf(), A2mToMif(), A2mToMif(), A2mPrintError()
+&SA A2mToRtf(), A2mToMif(), A2mToMif(), A2mPrintError()
 ==================================================================== */
 
 int A2mToHtml(const std::string& a2mfile, const std::string& outfile, int wh)
@@ -1307,56 +1289,6 @@ void A2MHTML::write_fnotes()
         print_anchor(A2M_FNOTES[i]);
         fprintf(ah_fd, "\n  </TD>\n </TR>\n</TABLE>\n");
     }
-}
-
-/* ================================================================
-Fixe la valeur des variables globales avant l'interpétation d'un fichier
-a2m et la génération d'un fichier html en se basant sur les définitions du
-fichier .ini associé.
-
-Les sections [A2M] et [HTML] du fichier .ini sont interprétées.
-
-&EN filename = nom du fichier .ini
-
-La syntaxe des fichiers a2m est décrite dans un chapitre spécifique.
-
-&TI Fichier a2m.ini
----------------
-Le fichier a2m.ini (ou un autre) contient des paramétres pour
-la lecture du fichier a2m etla génration du fichier html. Pour que ces
-paramétres soient pris en compte par le programme A2mToHtml(), il faut
-appeler la fonction A2mHtmlReadIni(filename) avant de lancer la fonction
-d'interprétation et d'impression.
-
-&CO
-    #include <s_a2m.h>
-
-    A2mHtmlReadIni("myfile.ini");
-    A2mToHtml("myfile.a2m", "myfile.htm");
-&TX
-
-&SA A2mToGdi(), A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
-==================================================================== */
-int A2mHtmlReadIni(const std::string& filename)
-{
-    U_ch    buf[256];
-
-    A2mReadA2mIni(filename);
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"BODY", buf, 255) == 0)
-        A2M_HTML_BODY = std::string((char *)buf);
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"TITLE", buf, 255) == 0)
-        A2M_HTML_TITLE = (char *)buf;
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"FONTFAMILY", buf, 255) == 0)
-        A2M_FONTFAMILY = buf[0];
-
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"TABLEBORDER",    &A2M_HTML_TBORDER);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"TABLECOLOR",     &A2M_HTML_TCOLOR);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"HTML", (U_ch *)"TOC",            &A2M_HTML_TOC);
-    return(0);
 }
 
 /*NH*/

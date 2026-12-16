@@ -80,29 +80,12 @@ fichier d'aide Win32.
 
 La syntaxe des fichiers a2m est décrite dans un chapitre spécifique.
 
-&TI Fichier a2m.ini
----------------
-Le fichier a2m.ini (ou un autre) contient des paramétres pour
-l'impression et la lecture du fichier a2m. Pour que ces paramétres
-soient pris en compte par le programme A2mToRtf(), il faut appeler la
-fonction A2mRtfReadIni(filename) avant de lancer la fonction
-d'interprétation et d'impression.
-
-&CO
-    #include <s_a2m.h>
-
-    A2mRtfReadIni("myfile.ini");
-    A2mToRtf("myfile", "test.rtf", 1);
-&TX
-
 &TI Variables globales
 ------------------
-Les variables globales décrites dans le fichier .ini peuvent également
-étre modifiées dans le programme.
+Les variables globales suivantes peuvent être modifiées dans le programme.
 
 &IT Variables influenéant la lecture du fichier
 ------------------------------------------
-Ces variables sont définies dans la secion [A2M] du fichier ini.
 
 &EN int A2M_ESCCH = caractére d'escape (enrichissements et caractéres
     spéciaux) : '\'par défaut
@@ -116,7 +99,6 @@ Ces variables sont définies dans la secion [A2M] du fichier ini.
 
 &IT Variables influenéant le fichier généré
 ---------------------------------------
-Ces variables sont définies dans la section [RTF] du fichier .ini.
 
 &EN int A2M_FONTSIZE = taille par défaut des caractéres dans les
     paragraphes (10 pts par défaut)
@@ -193,7 +175,7 @@ d'aide de Microsot : hcw.exe. Le processus se déroule comme suit :
 &EN -1 si le fichier ne peut étre ouvert
 &EN -2 si les fichiers output n'ont pé étre créés
 
-&SA A2mRtfReadIni(), A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
+&SA A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
 ==================================================================== */
 
 int A2mToRtf(const std::string& a2mfile, const std::string& outfile, int wh)
@@ -792,65 +774,3 @@ void A2MRTF::write_styles(const A2MPPRCAT& pprs)
     fprintf(ar_fd, "}\n");
 }
 
-/* ================================================================
-Fixe la valeur des variables globales avant l'interpétation d'un fichier
-a2m et la génération d'un fichier rtf en se basant sur les définitions du
-fichier .ini associé.
-
-Les sections [A2M] et [RTF] du fichier .ini sont interprétées.
-
-&EN filename = nom du fichier .ini
-
-La syntaxe des fichiers a2m est décrite dans un chapitre spécifique.
-
-&TI Fichier a2m.ini
----------------
-Le fichier a2m.ini (ou un autre) contient des paramétres pour
-la lecture du fichier a2m etla génration du fichier rtf. Pour que ces
-paramétres soient pris en compte par le programme A2mToRtf(), il faut
-appeler la fonction A2mRtfReadIni(filename) avant de lancer la fonction
-d'interprétation et d'impression.
-
-&CO
-    #include <s_a2m.h>
-
-    A2mRtfReadIni("myfile.ini");
-    A2mToRtf("myfile.a2m", "myfile.rtf", 0);
-&TX
-
-&SA A2mToGdi(), A2mToRtf(), A2mToMif(), A2mToHtml(), A2mPrintError()
-==================================================================== */
-
-int A2mRtfReadIni(const std::string& filename)
-{
-    U_ch    buf[256];
-
-    A2mReadA2mIni(filename);
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TITLE", buf, 255) == 0) {
-	SCR_OemToAnsi(buf, buf);
-	A2M_RTF_TITLE = (char *)buf;
-	}
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"COPYRIGHT", buf, 255) == 0) {
-	SCR_OemToAnsi(buf, buf);
-	A2M_RTF_COPYRIGHT = (char *)buf;
-	}
-
-    if(IniReadTxtParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"FONTFAMILY", buf, 255) == 0)
-	A2M_FONTFAMILY = buf[0];
-
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"FONTSIZE",       &A2M_FONTSIZE);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"FONTINCR",       &A2M_FONTINCR);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLEFONTSIZE",  &A2M_TFONTSIZE);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"NUMBERING",      &A2M_NUMBERS);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLECOLOR",     &A2M_RTF_TCOLOR);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLECOL1",      &A2M_RTF_TCOL1);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLECOLN",      &A2M_RTF_TCOLN);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLESPLIT",     &A2M_RTF_TSPLIT);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLEWIDTH",     &A2M_RTF_TWIDTH);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLEBORDER",    &A2M_RTF_TBORDER);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLEHLINES",    &A2M_RTF_HLINES);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TABLEVLINES",    &A2M_RTF_VLINES);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"TOC",            &A2M_RTF_TOC);
-    IniReadNumParm((U_ch *)filename.c_str(), (U_ch *)"RTF", (U_ch *)"COMPRESS",       &A2M_RTF_COMPRESS);
-    return(0);
-}
