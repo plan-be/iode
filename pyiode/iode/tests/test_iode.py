@@ -1684,10 +1684,10 @@ def test_iode_wrt(tmp_path):
         write(".tb\n")
         write(".tborder 1\n")
         write(".theader\n")
-        write("| Syntax | Description\n")
+        write("&Syntax &Description\n")
         write(".tbody\n")
-        write("| estimate        | run an estimation of the coefficients of an equation\n")
-        write("| model_simulate  | run a complete simulation of the model\n")
+        write("&estimate        &run an estimation of the coefficients of an equation\n")
+        write("&model_simulate  &run a complete simulation of the model\n")
         write(".te\n")
 
         # don't forget to close the file
