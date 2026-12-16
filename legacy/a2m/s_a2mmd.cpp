@@ -367,9 +367,9 @@ static std::string A2mMDCalcChar(int ch, int code)
 {
     std::string buf;
 
-    if(A2M_MD_OEMTOANSI) ch = SCR_OemToAnsiChar(ch);
-    //if(U_is_in(ch, "\\`*_{}[]<>()#+-.!|"))
-    if(code == 0 && U_is_in(ch, "\\`*_{}[]#+-!|"))
+    if(A2M_MD_OEMTOANSI) ch = oem_to_ansi_char(ch);
+    //if(is_char_in(ch, "\\`*_{}[]<>()#+-.!|"))
+    if(code == 0 && is_char_in(ch, "\\`*_{}[]#+-!|"))
         buf += '\\';
     buf += (char)ch;
 
@@ -381,9 +381,9 @@ static std::string A2mMDAFrame(const std::string& filename)
 {
     std::string buf = filename;
 
-    if(A2M_MD_GIFTOBMP && U_index((U_ch *)buf.c_str(), (U_ch *)".gif") > 0)
+    if(A2M_MD_GIFTOBMP && (int) buf.find(".gif") > 0)
         buf = A2mChangeExt(filename, "bmp");
-    if(A2M_MD_GIFTOPNG && U_index((U_ch *)buf.c_str(), (U_ch *)".gif") > 0) /* JMP 23-08-2015 */
+    if(A2M_MD_GIFTOPNG && (int) buf.find(".gif") > 0) /* JMP 23-08-2015 */
         buf = A2mChangeExt(filename, "png");         /* JMP 23-08-2015 */
 
     // ![Tux, the Linux mascot](/assets/images/tux.png)

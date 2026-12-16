@@ -10,6 +10,8 @@
 #include <cpp/s_cpp.h>
 #include <math.h>
 
+#include "api/utils/oem_text.h"
+
 #include <string>
 #include <vector>
 #include <array>
@@ -19,6 +21,7 @@
 #include <optional>
 #include <algorithm>
 #include <cstdio>
+#include <fstream>
 
 /******** DEFINES **************/
 

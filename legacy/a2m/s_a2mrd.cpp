@@ -13,6 +13,19 @@ std::string A2M_IMGPATH;  /* JMP 24-09-10 */
 std::string A2M_IGNORECHARS;
 std::vector<double> A2M_TWIDTHS;
 
+/// Position of ch in txt or -1 if not found
+static int a2m_pos(int ch, const char *txt)
+{
+    if(ch == 0) return(-1);     // strchr() would find the terminating NUL
+    const char *p = strchr(txt, ch);
+    return p ? (int)(p - txt) : -1;
+}
+
+static int a2m_pos(int ch, const U_ch *txt)
+{
+    return a2m_pos(ch, (const char *)txt);
+}
+
 /*NH*/
 /**
  *  @brief Opens the A2M file `filename` (type 0) or a memory stream (type 2). Check is_open() after
@@ -463,7 +476,7 @@ std::unique_ptr<A2MOBJ> A2MFILE::read_par()
                 SCR_strlcpy(ignorechars + strlen((char *)ignorechars), (U_ch *)A2M_IGNORECHARS.c_str(), 200);   /* JMP 24-07-2014 */
 
             for(i = 0 ; line[i] ; i++)
-                if(!U_is_in(line[i], (char *)ignorechars)) break; /* JMP 24-07-2014 */
+                if(!is_char_in(line[i], (char *)ignorechars)) break; /* JMP 24-07-2014 */
             if(line[i] == 0) {
                 SCR_free(line);
                 break;
@@ -562,7 +575,7 @@ int A2MFILE::read_tbl_line(A2MTBL& at, int pos)
         }
         else {
             ch = CppGetc(af_cpp.get());
-            tc->atc_center = U_pos(ch, (U_ch *)"LCRDJN");     /* JMP 17-03-00 */
+            tc->atc_center = a2m_pos(ch, "LCRDJN");     /* JMP 17-03-00 */
             if(tc->atc_center < 0) {
                 tc->atc_center = 0;
                 CppUngetc(af_cpp.get(), ch);
@@ -848,7 +861,7 @@ int A2MFILE::read_gr_grids(std::vector<A2MGRID>& grds)
         CppSkipSpaces(af_cpp.get());
         CppReadString(af_cpp.get(), str, 255);
         if(str[0] == 0) break;
-        if(!U_is_in(str[0], "0123456789.-+")) {
+        if(!is_char_in(str[0], "0123456789.-+")) {
             grd.ag_type = str[0];
             continue;
         }
@@ -871,7 +884,7 @@ int A2MFILE::read_gr_labs(std::vector<A2MLAB>& labs)
     while(1) {
         skip_brackets();
         ch = CppGetc(af_cpp.get());
-        if(U_is_in(ch, "0123456789.-+")) {
+        if(is_char_in(ch, "0123456789.-+")) {
             CppUngetc(af_cpp.get(), ch);
             val = CppReadDbl(af_cpp.get());
             continue;
@@ -912,7 +925,7 @@ int A2MFILE::read_gr_grid(std::array<short, 3>& grid)
     }
 
     for(i = 0; i < (int)strlen((char *)str); i++)
-        if(U_is_in(str[i], "MmNnTt") != 0) grid[i] = str[i];
+        if(is_char_in(str[i], "MmNnTt") != 0) grid[i] = str[i];
 
     return(0);
 }
@@ -953,7 +966,7 @@ int A2MFILE::read_gr_xy(std::vector<A2MGXY>& gxys, int axis)
         CppReadString(af_cpp.get(), str, 255);
         if(str[0] == 0) break;
         xy[nxy] = SCR_NAN;  // not a number: missing value (the value was not set)
-        if(U_is_in(str[0], "0123456789.-+")) {
+        if(is_char_in(str[0], "0123456789.-+")) {
             if(strncmp((char *)str, "-.-", 3) == 0) xy[nxy] = SCR_NAN;
             else xy[nxy] = atof((char *)str);
         }
@@ -979,7 +992,7 @@ int A2MFILE::read_align()
 
     CppSkipSpaces(af_cpp.get());
     ch = CppGetc(af_cpp.get());
-    if(!U_is_in(ch,  "LMR")) {
+    if(!is_char_in(ch,  "LMR")) {
         CppUngetc(af_cpp.get(), ch);    // the char read is kept (it was replaced by 'L')
         ch = 'L';
     }
@@ -1049,7 +1062,7 @@ int A2MFILE::read_gr_ty(std::vector<A2MGXY>& gxys, int axis)
 
         xy[0] = period + align;
         xy[1] = SCR_NAN;    // not a number: missing value (the previous value was kept)
-        if(U_is_in(str[0], "0123456789.-+")) {
+        if(is_char_in(str[0], "0123456789.-+")) {
             if(strncmp((char *)str, "-.-", 3) == 0) xy[1] = SCR_NAN;
             else xy[1] = atof((char *)str);
         }
@@ -1071,7 +1084,7 @@ int A2MFILE::read_gr_box(A2MGRF& ag)
     ag.ag_box = (short)CppReadLong(af_cpp.get());
     CppSkipSpaces(af_cpp.get());
     CppReadWord(af_cpp.get(), (U_ch *)str, 255);
-    ag.ag_fillcolor = U_pos(str[0], (U_ch *)"Bwrgbcmy");
+    ag.ag_fillcolor = a2m_pos(str[0], "Bwrgbcmy");
     if(ag.ag_fillcolor < 0) {
         print_error("Undefined Color");
         ag.ag_fillcolor = 0;
@@ -1100,7 +1113,7 @@ int A2MFILE::skip_brackets()
     while(1) {
         CppSkipSpaces(af_cpp.get());
         ch = CppGetc(af_cpp.get());
-        if(U_is_in(ch, ",;()[]{}")) continue;
+        if(is_char_in(ch, ",;()[]{}")) continue;
         CppUngetc(af_cpp.get(), ch);
         return(0);
     }
@@ -1422,7 +1435,7 @@ int A2MFILE::read_tshading()
     for(i = 0 ; i < 2 ; i++) {
         CppSkipSpaces(af_cpp.get());
         CppReadWord(af_cpp.get(), (U_ch *)str, 255);
-        col = U_pos(str[0], (U_ch *)"Bwrgbcmy");
+        col = a2m_pos(str[0], "Bwrgbcmy");
         if(col < 0) {
             print_error("Undefined Color");
             col = 0;
@@ -1464,20 +1477,6 @@ std::unique_ptr<A2MOBJ> A2MFILE::read_obj()
             if(ao) return(ao);
         }
     }
-}
-
-/// Is ch (not 0) in the string set ?
-static bool a2m_is_in(int ch, const char *set)
-{
-    return ch != 0 && strchr(set, ch) != nullptr;
-}
-
-/// Position of ch in txt or -1 if not found
-static int a2m_pos(int ch, const U_ch *txt)
-{
-    if(ch == 0) return(-1);     // as U_pos(): strchr() would find the terminating NUL
-    const char *p = strchr((const char *)txt, ch);
-    return p ? (int)(p - (const char *)txt) : -1;
 }
 
 /**
@@ -1595,7 +1594,7 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
         case 'k' :
             if(txt[pos + 2] == 0) break;    // no color letter at the end of the line
             pos++;
-            i = a2m_pos(txt[pos + 1], (U_ch *)"Bwrgbcmy");
+            i = a2m_pos(txt[pos + 1], "Bwrgbcmy");
             if(i < 0) break;
             as_proto.as_fnt.af_color = i;
             break;
@@ -1630,8 +1629,8 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
         case 'a' :
         case 'A' :
             ch = txt[pos + 2];                   /* JMP 03-09-99 */
-            //if(!a2m_is_in(ch, "<'\"")) break;    /* JMP 03-09-99 *
-            if(!a2m_is_in(ch, "<'\"|")) break;     /* JMP 18-05-11 */
+            //if(!is_char_in(ch, "<'\"")) break;    /* JMP 03-09-99 *
+            if(!is_char_in(ch, "<'\"|")) break;     /* JMP 18-05-11 */
             if(ch == '<') ch = '>';
             len = a2m_pos(ch, txt + pos + 3);
             if(len < 0) break;
@@ -1678,7 +1677,7 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
         case 'f' :
         case 'F' :
             ch = txt[pos + 2];                  /* JMP 03-09-99 */
-            if(!a2m_is_in(ch, "<'\"")) break;     /* JMP 03-09-99 */
+            if(!is_char_in(ch, "<'\"")) break;     /* JMP 03-09-99 */
             if(ch == '<') ch = '>';
             len = a2m_pos(ch, txt + pos + 3);
             if(len < 0) break;
@@ -1699,7 +1698,7 @@ void A2MSTRLIST::add_line(const std::string& line, int escch, const std::string&
             break;
 
         case 'l' :                                     /* JMP 29-04-99 */
-            if(!a2m_is_in(txt[pos + 2], "'\"")) break;
+            if(!is_char_in(txt[pos + 2], "'\"")) break;
             len = a2m_pos(txt[pos + 2], txt + pos + 3);
             if(len < 0) break;
             add(A2M_BHREF, as_proto).as_txt.assign((const char *)txt + pos + 3, len);
@@ -1845,7 +1844,7 @@ int A2MFILE::read_par_char()
     std::string str;
 
     if(read_par_string(str) < 0) return(0);
-    return(SCR_upper_char(str[0]));
+    return(oem_upper_char(str[0]));
 }
 
 
@@ -1918,16 +1917,16 @@ int A2mAnalysePeriod(const std::string& str, double& period, double& skip)
 
     period = skip = 0.0;
     for(i = 0; i < 4; i++)
-        if(!SCR_is_num(str[i])) break;      // str[str.size()] == 0
+        if(!is_digit_char(str[i])) break;      // str[str.size()] == 0
     if(i == 0) return(0);
 
-    nb_per = U_pos(toupper((unsigned char)str[i]), (U_ch *)A2M_PER_CH);
+    nb_per = a2m_pos(toupper((unsigned char)str[i]), A2M_PER_CH);
     if(nb_per < 0) return(0);
     year = atoi(str.substr(0, i).c_str());
 
     i++;
     j = i;
-    while(SCR_is_num(str[i])) i++;
+    while(is_digit_char(str[i])) i++;
     sub = atoi(str.substr(j, i - j).c_str());
     if(A2M_PER_NB[nb_per] < sub) return(0);
 
@@ -2091,12 +2090,12 @@ int A2mHHKeepKw(const U_ch * keyw)
 
     if(keyw[0] == 0) return(0);
     for(i = 0 ; keyw[i] ; i++)
-        if(keyw[i] != '_' && !SCR_is_anum(keyw[i])) return(0);
+        if(keyw[i] != '_' && !is_oem_alnum(keyw[i])) return(0);
     return(1);
 }
 
 // x is a char of a std::string: unsigned for the accented letters (CP850 > 127), as U_ch in the C version
-#define lettre(x)   (SCR_is_anum((unsigned char)(x)) || (x) == '_')
+#define lettre(x)   (is_oem_alnum((unsigned char)(x)) || (x) == '_')
 /*NH*/
 int A2mHHCalcPosH(const std::string& txt, int pos, int * posH)
 {
@@ -2105,10 +2104,10 @@ int A2mHHCalcPosH(const std::string& txt, int pos, int * posH)
     if(pos == 0) return(-1);
     for(i = pos - 1 ; i >= 0 ; i--) {
         if((unsigned char)txt[i] != A2M_ESCCH) continue;
-        if(U_is_in(txt[i + 1], "LH")) return(-1);
-        if(!U_is_in(txt[i + 1], "hl")) continue;
+        if(is_char_in(txt[i + 1], "LH")) return(-1);
+        if(!is_char_in(txt[i + 1], "hl")) continue;
         for(i = i + 2 ; i < (int)txt.size() ; i++) {
-            if((unsigned char)txt[i] != A2M_ESCCH || !U_is_in(txt[i + 1], "LH")) continue;
+            if((unsigned char)txt[i] != A2M_ESCCH || !is_char_in(txt[i + 1], "LH")) continue;
             *posH = i + 2;
             return(0);
         }
@@ -2124,9 +2123,9 @@ int A2mHHCalcPosA(const std::string& txt, int shift, int pos, int * posH)
     if(shift + pos == 0) return(-1);
     for(i = shift + pos - 1 ; i >= shift ; i--) {
         if((unsigned char)txt[i] != A2M_ESCCH) continue;
-        if(!U_is_in(txt[i + 1], "aA")) continue;
+        if(!is_char_in(txt[i + 1], "aA")) continue;
         for(i = i + 3 ; i < (int)txt.size() ; i++) {
-            if(!U_is_in(txt[i], "'\"")) continue;
+            if(!is_char_in(txt[i], "'\"")) continue;
             *posH = i + 1;
             return(0);
         }
@@ -2223,7 +2222,7 @@ int A2MFILE::read_anchor(int save)
 
         while(1) {
             ch = CppGetc(af_cpp.get());
-            if(!SCR_is_space(ch)) break; /* JMP 29-03-00 */
+            if(!is_space_char(ch)) break; /* JMP 29-03-00 */
         }
         if(ch == EOF) break;
         if(ch == A2M_CMDCH) {

@@ -157,7 +157,7 @@ void A2MCSV::write_char(int ch)
     else if(ch == '\t')
 	fprintf(ac_fd, " ");
     else
-	fprintf(ac_fd, "%c", SCR_OemToAnsiChar(ch));
+	fprintf(ac_fd, "%c", oem_to_ansi_char(ch));
 }
 
 /*NH*/
