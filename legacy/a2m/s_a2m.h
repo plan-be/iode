@@ -955,32 +955,7 @@ int A2mCsvReadIni(const std::string& filename);
 /* s_a2mrtf.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewRtfOutput();
 int A2mToRtf(const std::string& a2mfile,const std::string& outfile,int wh);
-int A2mRtfInit(const std::string& outfile,int wh);
-int A2mRtfEnd(const std::string& outfile, const A2MPPRCAT& pprs);
-int A2mRtfHpj(const std::string& outfile);
-int A2mRtfPrintTopic(A2MTOP& atp);
-int A2mRtfPrintCntTxt(const std::string& txt);
-int A2mRtfPrintTopicCnt(A2MTOP& atp);
-int A2mRtfEndTopicCnt(void);
-int A2mRtfPrintPar(A2MPAR& ap,int tbl);
-int A2mRtfSetParProps(A2MPAR& ap,int tbl);
-int A2mRtfPrintTxt(FILE *fd,const std::string& txt);
-int A2mRtfPrintStr(A2MPAR& ap,int n);
-int A2mRtfPrintStrImage(A2MPAR& ap,int n);
-int A2mRtfPrintAttr(A2MPAR& ap,int n);
-int A2mRtfPrintChar(FILE *fd,int ch);
-int A2mRtfPrintTbl(A2MTBL& at);
-int A2mRtfPrintTblLines(A2MTBL& at,int hbf);
-int A2mRtfCellxs(A2MTBL& at,int line,int hbf,int hline);
-int A2mRtfCalcFirstLine(A2MTBL& at,int hbf);
-int A2mRtfCalcLastLine(A2MTBL& at,int hbf);
-int A2mRtfPrintGrf(std::unique_ptr<A2MOBJ> ao);
-int A2mRtfAFrame(const std::string& filename,int type);
-int A2mRtfHeader(void);
-int A2mRtfStyles(const A2MPPRCAT& pprs);
 int A2mRtfReadIni(const std::string& filename);
-void A2mRtfPrintPgHeadFoot(const std::string& txt, int type);
-int A2mRtfPrintPage(A2MPAGE& ap, int tbl);
 
 /* s_a2mfrm.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewMifOutput();
