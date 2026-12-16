@@ -796,7 +796,10 @@ int A2MTBL::end()
         if(at_tls[i].atl_type) continue;
         for(j = 0 ; j < at_nc ; j++) {
             tc = &at_tls[i].atl_tcs[j];
-            if(tc->atc_ncells == 0) tc->atc_ncells = 1;
+            if(tc->atc_ncells <= 0) tc->atc_ncells = 1;
+            // the last cell of a line may span past the last column (its span is read before
+            // the next columns are added): the outputs read at_widths[] / at_ws[] up to j + span
+            if(j + tc->atc_ncells > at_nc) tc->atc_ncells = at_nc - j;
             j += tc->atc_ncells - 1;
         }
     }
