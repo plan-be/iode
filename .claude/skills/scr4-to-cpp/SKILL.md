@@ -39,8 +39,9 @@ migrated.
    When it expects an allocated `char*` it will free, pass `SCR_stracpy(str.c_str())`.
 7. **Text encoding**: strings in reports and IODE objects are CP850 (OEM) encoded. scr4
    functions such as `SCR_upper`, `SCR_is_alpha` or `SCR_is_anum` know the CP850 accented
-   letters; `std::toupper`/`std::isalpha` (and utils.h `to_upper()`) do **not**. See the
-   *Case and character classes* table.
+   letters; `std::toupper`/`std::isalpha` (and utils.h `to_upper()`) do **not**. Use the helpers
+   of [api/utils/oem_text.h](../../../api/utils/oem_text.h) (included by utils.h): `oem_upper()`,
+   `is_oem_alpha()`, `is_oem_alnum()`... See the *Case and character classes* table.
 8. **Folders marked `scr4_only`**: a file `scr4/<sub>/scr4_only` means that no function of
    that sub-folder is used outside `scr4/` any more (in `api/`, `legacy/`, `tests/`, `pyiode/`
    or `gui/`). The targets of `legacy/` (`legacy_a2m`, `legacy_zlib`) do not use scr4 at all: they
@@ -50,6 +51,17 @@ migrated.
    user first, then remove the marker and update the section of that sub-folder.
 
 ## `scr4/strs/`: memory, strings, tables of strings, files, number formatting
+
+Goal of the migration: replace `char*`, `unsigned char*` and `U_ch*` by `std::string` everywhere
+it is possible. The helpers are in [api/utils/utils.h](../../../api/utils/utils.h), which includes
+[api/utils/oem_text.h](../../../api/utils/oem_text.h) (CP850 characters and texts; std library only,
+shared with `legacy/a2m`). Each helper was compared with its scr4 function on many random inputs
+(inventory and comparison of 2026-12-16): the differences are in the *Notes*.
+
+The folder is **not** marked `scr4_only`: it is still used by `api/`, `pyiode/` and `tests/`.
+`(unused)` in the *Notes* = no call left outside `scr4/`. When the last call of a file is removed,
+also remove its `#include` of `scr4/scr4.h`, `scr4/strs/s_strs.h`, `scr4/strs/s_prost.h` or
+`api/iode_scr4.h`. The macro `U_ch` (`unsigned char`) disappears with the `U_ch*`.
 
 ### Memory and string copies
 
@@ -61,11 +73,11 @@ migrated.
 | `SCR_malloc(n)` | `std::string`, `std::vector<T>`, `std::make_shared<T>()`, `new T()` | Zero-fills the memory. Returns `NULL` if `n == 0`. |
 | `SCR_free(p)` | destructor / `delete` / nothing | Accepts `NULL`. |
 | `SCR_realloc(p, elsize, oldn, newn)` | `vec.resize(newn)`, `str.append(...)`, `str.push_back(...)` | New elements are zero-filled. |
-| `SCR_stracpy(in)` | `std::string out(in);` | Returns `NULL` if `in == NULL`: guard with `in ? std::string(in) : std::string()`. |
+| `SCR_stracpy(in)` | `std::string out(in);` | Returns `NULL` if `in == NULL`: guard with `in ? std::string(in) : std::string()`. Some callers use the `NULL` as "not set" (`RP_VSEPS`, `CSV_*`): see [Ownership groups](#ownership-groups-of-strings-and-buffers). |
 | `SCR_strfacpy(&old, in)` | `old = in;` | Frees `old` then copies `in`. |
-| `SCR_stracat(in, add)` | `std::string res = in + add;` | Returns `NULL` if both are empty or `NULL`. |
+| `SCR_stracat(in, add)` | `std::string res = in + add;` | (unused) Returns `NULL` if both are empty or `NULL`. |
 | `SCR_strafcat(in, add)` | `in += add;` | Frees `in`. Returns `in` unchanged if `add == NULL`. |
-| `SCR_strlcpy(out, in, n)` | `out = std::string(in).substr(0, n);` | Copies at most `n` chars, always 0-terminated. `in == NULL` gives `""`. |
+| `SCR_strlcpy(out, in, n)` | `out = std::string(in).substr(0, n);`, or `snprintf(out, n + 1, "%s", in);` if `out` must stay a `char[]` | Copies at most `n` chars and **then** writes the final 0: `out` needs `n + 1` bytes (it is not the `strlcpy` of BSD). `in == NULL` gives `""`. |
 | `AllocDocLoop()`, globals `SCR_ALLOC_DOC`, `SCR_ALLOC_DOC_LOGFILE`, `SCR_TOTAL_ALLOC` | none (memory debugging of scr4) | Used by `pyiode/cli.cpp` (Cython functions `get_total_allocated_memory()`, `alloc_doc_loop()`). When `SCR_ALLOC_DOC == 1`, `SCR_malloc` records every block (file, line, size); `AllocDocLoop()` writes the blocks not freed (at most 1000) and their total to `SCR_ALLOC_DOC_LOGFILE` (overwritten) or to `stdout` if it is `NULL`. Returns -1 if the log file cannot be created, 0 otherwise (also when `SCR_ALLOC_DOC == 0`: nothing written). `SCR_TOTAL_ALLOC` is the number of bytes allocated by `SCR_malloc` and not freed. Only covers the `SCR_malloc` allocations: it disappears with them. |
 
 ### Tables of strings (`char**` terminated by a `NULL` pointer)
@@ -73,18 +85,18 @@ migrated.
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
 | `char** tbl` | `std::vector<std::string>` | |
-| `SCR_tbl_size(tbl)` | `vec.size()` | 0 if `tbl == NULL`. |
-| `SCR_free_tbl(tbl)` | nothing (destructor) | Accepts `NULL`. |
-| `SCR_add_ptr(&tbl, &n, txt)` | `vec.push_back(txt);` | `SCR_add_ptr(&tbl, &n, NULL)` only adds the final `NULL` terminator: drop it. The global `SCR_ADD_PTR_CHUNCK` only tunes reallocations: drop it too. |
-| `SCR_copy_tbl(tbl)` | `std::vector<std::string> copy = vec;` | |
-| `SCR_vtom(str, sep)` | `split_skip_empty(str, std::string(1, sep))` (utils.h) | Empty tokens are skipped: `"A,,B,"` -> `{"A", "B"}`. `NULL` -> `NULL`; `""` -> empty table. |
-| `SCR_vtoms(str, seps)` | `split_skip_empty(str, seps)` (utils.h) | Same as `SCR_vtom` with several separators. |
-| `SCR_vtoms2(str, seps, 0)` | `split_multi(str, seps)` (utils.h) | Keeps empty tokens. With `supdbl = 1`, same as `SCR_vtoms`. |
-| `SCR_vtoms3(str, seps, supdbl)` | `split_multi_quoted(str, seps, '"')` (utils.h) | Text between `"` is not split. Check the edge cases: `SCR_vtoms3` has a known bug with `"abc","def"`. |
-| `SCR_mtov(tbl, sep)` | `join(vec, std::string(1, sep))` (utils.h) | `NULL` table -> `NULL`. |
-| `SCR_mtovs(tbl, seps)` | `join(vec, seps)` (utils.h) | |
+| `SCR_tbl_size(tbl)` | `vec.size()` | 0 if `tbl == NULL`. Last use: `U_cmp_tbls()` of `test_c_api.cpp` (the `cimport` in pyiode is dead code). |
+| `SCR_free_tbl(tbl)` | nothing (destructor) | Accepts `NULL`. Last use: `free_tbl()` of `pyiode/cli.cpp`, dead code to remove with its declaration in the `.pxd` and the `cimport`s. |
+| `SCR_add_ptr(&tbl, &n, txt)` | `vec.push_back(txt);` | (unused) `SCR_add_ptr(&tbl, &n, NULL)` only adds the final `NULL` terminator: drop it. The global `SCR_ADD_PTR_CHUNCK` only tunes reallocations: drop it too. |
+| `SCR_copy_tbl(tbl)` | `std::vector<std::string> copy = vec;` | (unused) |
+| `SCR_vtom(str, sep)` | `split_skip_empty(str, std::string(1, sep))` (utils.h) | (unused) Empty tokens are skipped: `"A,,B,"` -> `{"A", "B"}`. `NULL` -> `NULL`; `""` -> empty table. |
+| `SCR_vtoms(str, seps)` | `split_skip_empty(str, seps)` (utils.h) | (unused) Same as `SCR_vtom` with several separators. |
+| `SCR_vtoms2(str, seps, 0)` | `split_multi(str, seps)` (utils.h) | (unused) Keeps empty tokens. With `supdbl = 1`, same as `SCR_vtoms`. |
+| `SCR_vtoms3(str, seps, supdbl)` | `split_multi_quoted(str, seps, '"')` (utils.h) | (unused) Text between `"` is not split. Check the edge cases: `SCR_vtoms3` has a known bug with `"abc","def"`. |
+| `SCR_mtov(tbl, sep)` | `join(vec, std::string(1, sep))` (utils.h) | (unused) `NULL` table -> `NULL`. |
+| `SCR_mtovs(tbl, seps)` | `join(vec, seps)` (utils.h) | (unused) |
 | `ScrStrIsIn(tbl, f)` | `std::find(vec.begin(), vec.end(), f) != vec.end()` | |
-| `SCR_text(str, seps, lg)` | `text_to_lines(str, seps, lg)` (utils.h) | Wraps a text into lines of at most `lg` chars, cut after the last char of `seps`. See the details below. |
+| `SCR_text(str, seps, lg)` | `text_to_lines(str, seps, lg)` (utils.h) | (unused) Wraps a text into lines of at most `lg` chars, cut after the last char of `seps`. See the details below. |
 
 Do **not** use `split(str, sep)` or `split_multi(str, seps)` (utils.h) to replace `SCR_vtom` /
 `SCR_vtoms`: they **keep** the empty tokens and return `{""}` for an empty string.
@@ -125,81 +137,93 @@ To pass a `std::vector<std::string>` to a function still expecting a `char**`:
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `U_pos(ch, str)` | `str.find(ch)` (`std::string::npos` instead of `-1`) | Crashes if `str == NULL`. `U_pos('\0', str)` is `-1`. |
-| `U_is_in(ch, str)` | `string_contains(str, ch)` (utils.h) or `std::string_view(str).find(ch) != npos` | `U_is_in('\0', str)` is `0`. With a `std::string`, `find('\0')` can match an embedded `'\0'`. |
-| `U_index(str, sstr)` | `str.find(sstr)` | Returns `-1` if not found. |
+| `U_pos(ch, str)` | `str.find(ch)` (`std::string::npos` instead of `-1`) | Crashes if `str == NULL`. `U_pos('\0', str)` is `-1`. With a `size_t`, `npos` is the largest value: `pos >= 0` becomes `pos != npos`, and `pos > 0` becomes `pos != npos && pos > 0`. |
+| `U_is_in(ch, str)` | `string_contains(str, ch)` (utils.h), or `is_char_in(ch, "...")` (oem_text.h) for a literal set | `U_is_in('\0', str)` is `0`, as `is_char_in(0, ...)`. With a `std::string`, `find('\0')` can match an embedded `'\0'`. |
+| `U_index(str, sstr)` | `str.find(sstr)` | Returns `-1` if not found **or if `sstr` is empty** (`find("")` gives 0). |
 | `get_pos_in_char_array(str, ch)` (utils.h) | `str.find(ch)` | Already a C-style helper. |
-| `SCR_cstrcmp(s1, s2)` | compare `SCR_upper`-equivalent copies (see *Case*) | Case-insensitive, **including accented CP850 letters** (é == E). `NULL` handling: both `NULL` -> 0, one `NULL` -> -1. `to_upper(a) == to_upper(b)` is only correct for ASCII strings. |
-| `SCR_cstrncmp(s1, s2, lg)` | same as above with `.compare(0, lg, ...)` | |
-| `SCR_grep_gnl(pattern, str, ecase, all)` | none (`wrap_grep_gnl()` in `api/objs/kdb.h`) | Wildcard match: returns **0 if `str` matches**, -1 otherwise. See the rules below. Used through `wrap_grep_gnl()` by the search of objects (`k_grep.cpp`, `k_cmt.cpp`, `k_eqs.cpp`, `k_idt.cpp`...). |
+| `SCR_cstrcmp(s1, s2) == 0` | `oem_upper(s1) == oem_upper(s2)` (oem_text.h) | Case-insensitive, **including accented CP850 letters** (é == E). `NULL` handling: both `NULL` -> 0, one `NULL` -> -1. `to_upper(a) == to_upper(b)` is only correct for ASCII strings. |
+| `SCR_cstrncmp(s1, s2, lg)` | same as above with `.compare(0, lg, ...)` | (unused) |
+| `SCR_grep_gnl(pattern, str, ecase, all) == 0` | `wildcard_match(pattern, str, ecase, all)` (utils.h) | Wildcard match: scr4 returns **0 if `str` matches**, -1 otherwise; `wildcard_match()` returns **`true`** if it matches. See the rules below. Only called by `wrap_grep_gnl()` (`api/objs/kdb.h`), used by the search of objects (`k_grep.cpp`, `k_cmt.cpp`, `k_eqs.cpp`, `k_idt.cpp`...). |
+| `SCR_grep(pattern, str, ecase) == 0` | `wildcard_match(pattern, str, ecase)` | `SCR_grep_gnl` with `all = '*'`. Only called by `IMP_grep()` (`k_rules.cpp`). |
 
-Rules of `SCR_grep_gnl(pattern, str, ecase, all)` (`scr4/strs/s_stgrep.c`):
+Rules of `SCR_grep_gnl(pattern, str, ecase, all)` (`scr4/strs/s_stgrep.c`) and `wildcard_match()`
+(same results on 2.5 million random patterns without `&`; tested in `UtilsTest.wildcardMatch`):
 - `all` is **the wildcard char** (usually `'*'`), not a boolean: it matches any sequence of
   chars, even empty. A pattern made of this char alone matches everything;
-- `?` = exactly one char; `@` = one letter (CP850 included), digit or `'_'`; `&` = one char
+- `?` = exactly one char; `@` = one unaccented letter, digit or `'_'`; `&` = one char
   that is not one of them; `|` = like `@`, or nothing at the start / end of `str`; `!` = like
   `&`, or nothing at the start / end of `str` (`"*!A1!*"` matches `"2*A1+B"` and `"A1"`, not
   `"2*CA1+B"`); `\` before a special char removes its meaning;
-- `ecase == 0`: chars compared with `SCR_upper_char()`, so CP850 accented letters match their
-  unaccented capital (`é` == `E`);
+- the CP850 **accented letters are not case-folded** (`é` does not match `E`), do not match `@` and
+  match `&`: the chars are read as signed `char`, so they are negative for `SCR_upper_char()`;
 - the whole `str` must match (`"c"` does not match `"test.c"`);
-- with `|` or `!`, **`pattern` is modified in place** while matching (restored before
-  returning): `wrap_grep_gnl()` passes `(char*) pattern.c_str()` of a `const std::string`, so
-  a C++ rewrite must work on a copy.
+- if `*` is not the last char of the pattern, the rest needs at least one char: `"A**"` and `"A*|"`
+  do not match `"A"`.
 
-`std::regex` is not a drop-in replacement (no CP850 case folding, no `|` / `!` boundary
-classes): a rewrite needs its own matcher and comparison tests against scr4.
+Differences of `wildcard_match()` (the only ones found): `&` does not match the end of the text
+(`SCR_grep_gnl` then read after the final `'\0'`), and the pattern is not modified (scr4 modified it
+in place with `|` or `!`, although `wrap_grep_gnl()` passes the `c_str()` of a `const std::string`).
 
 ### Trimming, squeezing, justification (all in place in scr4)
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `SCR_strip(str)` | `str.erase(str.find_last_not_of(...) + 1)`: remove the trailing chars `<= ' '` | Removes **all** trailing chars `<= ' '` (spaces, tabs, `\n`, control chars), only at the **end**. Not the same as `trim()` (both ends, whitespace only). |
-| `SCR_pstrip(str, punct)` | `str.erase(str.find_last_not_of(punct) + 1)` | Removes the trailing chars in `punct`. Guard `npos` (all chars in `punct` -> `""`). |
-| `U_ljust_text(str)` | `str = str.substr(n) + std::string(n, ' ')` where `n` = number of leading `SCR_is_space` chars | Keeps the **length** (spaces moved to the end). Does nothing if the string is only spaces. Usually followed by `SCR_strip`: then `trim()` (utils.h) is equivalent. |
+| `SCR_strip(str)` | `str = strip_end(str)` (oem_text.h) | Removes **all** trailing chars `<= ' '` (spaces, tabs, `\n`, control chars), only at the **end**. Not the same as `trim()` (both ends, whitespace only). The accented letters are kept. |
+| `SCR_pstrip(str, punct)` | `str.erase(str.find_last_not_of(punct) + 1)` | (unused) Removes the trailing chars in `punct`. Guard `npos` (all chars in `punct` -> `""`). |
+| `U_ljust_text(str)` | `str = str.substr(n) + std::string(n, ' ')` where `n` = number of leading `is_space_char()` | Keeps the **length** (spaces moved to the end). Does nothing if the string is only spaces. Usually followed by `SCR_strip`: then `trim()` (utils.h) is equivalent. Last use: `read_line()` of `b_rep_engine.cpp`. |
 | `U_rjust_text(str)` | symmetric of `U_ljust_text` | Keeps the length. |
-| `U_shift_text(str, n)` | `n > 0`: `str.substr(n) + std::string(n, ' ')`; `n < 0`: `std::string(-n, ' ') + str.substr(0, size + n)` | Keeps the length. |
+| `U_shift_text(str, n)` | `n > 0`: `str.substr(n) + std::string(n, ' ')`; `n < 0`: `std::string(-n, ' ') + str.substr(0, size + n)` | (unused) Keeps the length. |
 | `U_ljust_text(str); SCR_strip(str);` | `trim(str)` (utils.h) | `trim` uses `" \t\n\r\f\v"`; `SCR_strip` also removes trailing control chars. |
-| `SCR_sqz(str)` | `str.erase(std::remove(str.begin(), str.end(), ' '), str.end());` | Removes only `' '` (not tabs). |
+| `SCR_sqz(str)` | `std::erase(str, ' ');` | Removes only `' '` (not tabs). |
 | `U_sqz_text(str)` | `SCR_sqz` equivalent + pad with `' '` to the original length | |
-| `SCR_asqz(str, chars)` | `std::erase_if(str, [&](unsigned char c){ return !(SCR_is_anum(c) \|\| chars.find(c) != std::string::npos); });` | Keeps letters (**including CP850 accented letters**), digits and the chars of `chars`. Keep calling `SCR_is_anum` until a CP850-aware C++ helper exists. |
+| `SCR_asqz(str, chars)` | `std::erase_if(str, [&](unsigned char c) { return !is_oem_alnum(c) && chars.find(c) == std::string::npos; });` | Keeps letters (**including CP850 accented letters**), digits and the chars of `chars`. The lambda must take an `unsigned char`. Last use: `k_iprn.cpp`. |
 
 ### Replacement
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
 | `SCR_replace(txt, repl, by)` | `replace_all(str, repl, by)` (utils.h) | In place. Replaces all occurrences left to right, without overlap and without rescanning the inserted text: `"AAAA","AA","A"` -> `"AA"`. Returns the number of replacements. scr4 requires `txt` to be large enough; `std::string` grows by itself. |
-| `SCR_areplace(txt, repl, by)` | `std::string res = txt; replace_all(res, repl, by);` | Result allocated, `txt` unchanged. |
-| `SCR_replace_word(txt, repl, by)`, `SCR_areplace_word` | same, but only when `repl` is not preceded or followed by a letter (CP850 included), a digit or `'_'` | `"AB+ABC+AB_C+AB/2"`, `"AB"` -> `"XXXX"` gives `"XXXX+ABC+AB_C+XXXX/2"`. |
-| `SCR_replace_gnl(txt, repl, by, chars)` | loop like `replace_all()` (utils.h), skipping the matches next to a word char | **In place: `txt` must be large enough** (its caller, `CLEC` printing in `api/lec/k_lec.cpp`, allocates `max(512, 4 * length)`, which is not a guarantee). `chars == NULL`: same as `SCR_replace()`. Otherwise a match is replaced only if the char before and the char after are not a letter (CP850 included), a digit or a char of `chars` (`SCR_replace_word()` is `SCR_replace_gnl(..., "_")`; `k_lec.cpp` uses `"_\\"` so that a name already inside an A2M escape `\iNAME\I` is not replaced again). The inserted text is not rescanned. Returns `txt`. |
+| `SCR_areplace(txt, repl, by)` | `std::string res = txt; replace_all(res, repl, by);` | (unused) Result allocated, `txt` unchanged. |
+| `SCR_replace_word(txt, repl, by)`, `SCR_areplace_word` | `replace_word(str, repl, by)` (utils.h) | (unused) `"AB+ABC+AB_C+AB/2"`, `"AB"` -> `"XXXX"` gives `"XXXX+ABC+AB_C+XXXX/2"`. |
+| `SCR_replace_gnl(txt, repl, by, chars)` | `replace_word(str, repl, by, chars)` (utils.h) | Same behaviour (tested in `UtilsTest.replaceWord`), but returns the number of replacements instead of `txt`. A match is replaced only if the char before and the char after are not a letter (CP850 included), a digit or a char of `chars`; the inserted text is not rescanned. `chars == NULL`: use `replace_all()`. **scr4 works in place: `txt` must be large enough**, which its only caller `CLEC::print_definition()` (`k_lec.cpp`, `max(512, 4 * length)`) does not guarantee. It uses `"_\\"` so that a name already inside an A2M escape `\iNAME\I` is not replaced again. |
+
+#### Text written between quotes
+
+| scr4 | C++ replacement | Notes |
+|------|-----------------|-------|
+| `SCR_fprintf_esc(fd, txt, syn)` | `fputs(escape_text(txt, syn).c_str(), fd)` or `out << escape_text(txt, syn)` (utils.h) | Same text (tested in `UtilsTest.escapeText`): `\` before each `"` and `\`, between `'"'` if `syn != 0`. Used to save the ASCII files of comments, equations, lists and tables. |
 
 ### Case and character classes (CP850 aware)
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `SCR_lower(str)`, `SCR_lower_char(ch)` | `to_lower(str)` (utils.h) **only in the "C" locale** | Only `A-Z` are converted. `std::tolower` (used by `to_lower`) depends on the current C locale, and the Python interpreter sets `LC_CTYPE` to the user locale at startup: in the `iode` Python package, it may also convert accented letters. To keep the exact behaviour, keep calling `SCR_lower` on `str.data()`. |
-| `SCR_upper(str)`, `SCR_upper_char(ch)` | `to_upper(str)` (utils.h) **only for ASCII text** | `SCR_upper_char` also converts the CP850 accented letters to the **unaccented** capital (`é`->`E`, `ç`->`C`, `Ä`->`A`...). For report text or object comments, keep `SCR_upper_char` (called per char on `str.data()`) or write a CP850-aware helper. |
-| `SCR_is_upper(ch)` | `ch >= 'A' && ch <= 'Z'` | ASCII only. |
-| `SCR_is_lower(ch)` | `SCR_upper_char(ch) != ch` | `a-z` **and** CP850 accented letters. |
-| `SCR_is_alpha(ch)` | no std equivalent (`std::isalpha` ignores CP850) | `A-Z`, `a-z` and CP850 accented letters. |
-| `SCR_is_num(ch)` | `ch >= '0' && ch <= '9'` (or `std::isdigit((unsigned char) ch)`) | |
-| `SCR_is_anum(ch)` | `SCR_is_num(ch) \|\| SCR_is_alpha(ch)` | Does **not** accept `'_'`. |
-| `SCR_is_space(ch)` | `std::string_view(" \t\n\r\v\f").find(ch) != std::string_view::npos` | `' '`, `\t`, `\n`, `\r`, `\v`, `\f`. Same set as `std::isspace` in the "C" locale only: in another locale (e.g. inside Python), `std::isspace` may also accept other chars (`0xA0`...). |
+| `SCR_lower(str)`, `SCR_lower_char(ch)` | `ascii_lower(str)`, `ascii_lower_char(ch)` (oem_text.h) | Only `A-Z` are converted. Do not use `to_lower(str)` (utils.h): `std::tolower` depends on the current C locale, and the Python interpreter sets `LC_CTYPE` to the user locale at startup. |
+| `SCR_upper(str)`, `SCR_upper_char(ch)` | `oem_upper(str)`, `oem_upper_char((unsigned char) ch)` (oem_text.h) | Also converts the CP850 accented letters to the **unaccented** capital (`é`->`E`, `ç`->`C`, `Ä`->`A`...). `to_upper(str)` (utils.h) does not. |
+| `SCR_is_upper(ch)` | `ch >= 'A' && ch <= 'Z'` | (unused) ASCII only. |
+| `SCR_is_lower(ch)` | `is_oem_lower(ch)` (oem_text.h) | `a-z` **and** all the CP850 accented letters, even the capitals. |
+| `SCR_is_alpha(ch)` | `is_oem_alpha(ch)` (oem_text.h) | `A-Z`, `a-z` and CP850 accented letters. |
+| `SCR_is_num(ch)` | `is_digit_char(ch)` (oem_text.h) | |
+| `SCR_is_anum(ch)` | `is_oem_alnum(ch)` (oem_text.h) | Does **not** accept `'_'`. |
+| `SCR_is_space(ch)` | `is_space_char(ch)` (oem_text.h) | `' '`, `\t`, `\n`, `\r`, `\v`, `\f`. `std::isspace` may accept other chars in another locale. |
 
-Always cast to `unsigned char` before calling `std::isxxx`/`std::toupper`: CP850 chars are
-negative as `char`, which is undefined behaviour. The `std::isxxx`/`std::toxxx` functions
-depend on the current C locale (see `SCR_lower` above): prefer explicit character sets or the
-scr4 functions when the exact behaviour matters.
+These helpers give the same result as scr4 for all the codes from -128 to 255. **The sign matters**:
+a `char` (signed) holding an accented letter is negative, and is then neither converted nor
+considered as a letter, in scr4 as in the helpers. `SCR_upper()`, `SCR_lower()`, `SCR_asqz()` work
+on `unsigned char`: cast to `unsigned char` to get their behaviour. When a caller passes a plain
+`char` to `SCR_is_anum(str[i])`, the accented letters are ignored: after replacing a `U_ch*` by a
+`std::string`, add the cast `(unsigned char) str[i]`, or the behaviour changes.
+
+The `std::isxxx`/`std::toxxx` functions depend on the current C locale: do not use them here.
 
 ### Code pages
 
-For whole strings, see `SCR_OemToAnsi` / `SCR_AnsiToOem` in the section
-[No direct equivalent](#no-direct-equivalent-keep-or-ask-the-user), and `oem_to_utf8()` /
-`utf8_to_oem()` in utils.h.
+For the real conversion CP850 <-> UTF-8, see `oem_to_utf8()` / `utf8_to_oem()` in utils.h.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `SCR_OemToAnsiChar(ch)`, `SCR_AnsiToOemChar(ch)` | none (scr4 table `SCR_ANSI_TBL`) | Used by `$SysAnsiToOem` / `$SysOemToAnsi` (`api/report/commands/b_fsys.cpp`), char by char on a file. Chars `< 128` unchanged. The table is scr4's own, **not** the Windows conversion CP850 <-> CP1252: most accented letters (`é`, `è`, `ç`, `ü`...) are right, but some codes follow the CP437 layout (`ø`, `Ø`, `ã`, `Ã`, `õ`, `Õ`, `ð`, `Ð`, `þ`, `Þ` give other chars) and box-drawing chars give approximate Latin-1 chars. **It is not a bijection** (the scr4 comment is wrong): the 128 OEM codes give only 109 ANSI codes, so `SCR_AnsiToOemChar` is not the inverse for the duplicated codes (the last OEM code wins), and for the 19 ANSI codes never produced (133-136, 141-145, 152, 159, 174, 180, 182, 208, 240, 245, 248, 254) it returns **uninitialised memory** (table allocated with `malloc`). `MultiByteToWideChar` / `WideCharToMultiByte` (Windows) or iconv give different results for these codes. |
+| `SCR_OemToAnsiChar(ch)`, `SCR_AnsiToOemChar(ch)` | `oem_to_ansi_char(ch)`, `ansi_to_oem_char(ch)` (oem_text.h) | Same table as scr4 (`SCR_ANSI_TBL`). Used by `$SysAnsiToOem` / `$SysOemToAnsi` (`api/report/commands/b_fsys.cpp`), char by char on a file. The table is scr4's own, **not** the Windows conversion CP850 <-> CP1252: most accented letters are right, but `ø`, `Ø`, `ã`, `Ã`, `õ`, `Õ`, `ð`, `Ð`, `þ`, `Þ` give other chars. **It is not a bijection**: the 128 OEM codes give only 109 ANSI codes (the last OEM code wins). For the 19 ANSI codes never produced, `SCR_AnsiToOemChar` returned **uninitialised memory**; `ansi_to_oem_char()` returns them unchanged. |
+| `SCR_OemToAnsi(in, out)`, `SCR_AnsiToOem(in, out)` | `oem_to_ansi(str)`, `ansi_to_oem(str)` (oem_text.h) | `SCR_AnsiToOem` loops on the length of its **output** buffer: it is only right when used in place (its only caller, `k_itxt.cpp`, does). |
+| `SCR_ConvertToUTF8(in, out, bom, ansi)` | `convert_file_to_utf8(in, out, from_ansi, add_bom)` (utils.h) | **The order of the last two arguments is reversed.** Same file and return codes 0, -1, -2 (tested in `UtilsTest.convertFileToUtf8`), except: `in` and `out` can be the same file, read / write errors reported (-3, -4), null chars kept, valid UTF-8 for the ANSI code 149. Text version: `oem_ansi_to_utf8(str, from_ansi)` (oem_text.h). The tables of scr4 are kept although they are not right: see bug 13 below. |
 
 ### File names and files
 
@@ -208,21 +232,24 @@ For the directory functions (`SCR_split_dir`, `SCR_fullpath`, `SCR_getcwd`), see
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `SCR_cat_ext(res, filename, ext)` | `add_file_extension(filename, "." + ext)` (utils.h) | Adds the extension only if there is none. `scr4` takes `ext` **without** the dot. |
-| `SCR_change_ext(res, filename, ext)` | `std::filesystem::path(filename).replace_extension(ext).string()` | Always replaces the extension. `ext == ""` removes it. scr4 also stops at `':'` and `'!'`. Or use `set_file_extension()` (api/) when available. |
-| `SCR_rename(a, b)` | `std::filesystem::rename(a, b)` | Throws on error: wrap in `try/catch` or use the `std::error_code` overload. |
-| `SCR_copy_file(a, b)` | `std::filesystem::copy_file(a, b, std::filesystem::copy_options::overwrite_existing)` | Check the scr4 source for the overwrite behaviour. |
+| `SCR_cat_ext(res, filename, ext)` | `add_file_extension(filename, "." + ext)` (utils.h) | Adds the extension only if there is none. `scr4` takes `ext` **without** the dot. Same result for the usual names, but `add_file_extension()` throws if the name is empty or longer than 511 chars, and adds an extension to a name starting with a dot (`"/.abc"`), which scr4 left unchanged. Used by `b_pdest.cpp`. |
+| `SCR_change_ext(res, filename, ext)` | `change_file_extension(filename, ext)` (utils.h) | Same behaviour (tested in `UtilsTest.changeFileExtension`); `ext` with or without its dot, `""` to remove it. `std::filesystem::path::replace_extension()` is different for `".rep"`, `"a.."` and the names containing `':'` or `'!'`. For the IODE files, see also `set_file_extension()` (`api/objs/objs.h`). |
+| `SCR_rename(a, b)` | `std::error_code ec; std::filesystem::rename(a, b, ec);` | scr4 **fails (-1) if `b` exists**; `std::filesystem::rename` overwrites it: test `std::filesystem::exists(b)` first to keep the behaviour. |
+| `SCR_copy_file(a, b)` | `std::filesystem::copy_file(a, b, std::filesystem::copy_options::overwrite_existing, ec)` | Both overwrite `b`. Copying a file onto itself is an error in C++ (scr4 emptied the file). The attributes (read-only) are also copied in C++. |
 | reading a text file line by line with `SCR_add_ptr` | `std::ifstream` + `std::getline`, or `fopen`/`getc` + `std::string` | Keep the existing maximum line length checks (e.g. `RP_LINELENGTH`). |
-| `SCR_append_file(in, out)` | `std::ifstream` / `std::ofstream` in `std::ios::binary` (+ `std::ios::app`), then `out << in.rdbuf();` | Used by `$SysAppendFile` (`B_SysAppend()`, `api/report/commands/b_fsys.cpp`). Appends `in` to `out`, creating `out` if needed (binary mode on Windows: no CR/LF translation). Returns 0, -1 (cannot open `in`), -2 (cannot open `out`), -3 (read error), -4 (write error). Copies char by char with a `fflush` every 2048 bytes. |
-| `SCR_LoadRawFile(filename, &count)` | `std::ifstream f(filename, std::ios::binary); std::string s((std::istreambuf_iterator<char>(f)), {});` | Only used by the helper `U_test_read_file()` of `tests/test_c_api/test_c_api.cpp`. Reads the whole file in binary mode into a `SCR_malloc` buffer of `count + 1` bytes (zero-filled, so it ends with `'\0'`; free it with `SCR_free`). Returns `NULL` if the file cannot be opened **or is empty** (`count` is then 0); `count` is not set if the file cannot be opened. |
-| `Debug(fmt, ...)` | write to a log file with `std::ofstream(..., std::ios::app)` | No longer used in `api/` (its only caller, `B_DSLog()` of the DataStream import, was removed). `printf`-like, at most 5 arguments, appended to `DebugFilename` (default `debug.win` in the current directory, opened and closed at each call). Does nothing if `DebugActif == 0`. **`B_DSLog()` passes the log text as the format**: a `'%'` in it is interpreted. |
+| `SCR_append_file(in, out)` | `append_file(in, out)` (utils.h) | Same file and return codes: 0, -1 (cannot open `in`), -2 (cannot open `out`), -3 (read error), -4 (write error) (tested in `UtilsTest.appendFile`). Can be used with twice the same file; `out` is not created if `in` cannot be read. Used by `$SysAppendFile` (`b_fsys.cpp`). |
+| `SCR_LoadRawFile(filename, &count)` | `read_binary_file(filename, content)` (utils.h), returns 0 or an error code | Only used by the helper `U_test_read_file()` of `tests/test_c_api/test_c_api.cpp`. Returns `NULL` if the file cannot be opened **or is empty** (`count` is then 0); `count` is not set if the file cannot be opened. |
+| `SCR_read_line(fd, buf, lg)` | `std::getline(in, line)` on a `std::ifstream` in text mode | scr4 keeps the first `lg - 1` chars of the line (the rest is skipped) and returns -1 only at the end of the file. Only used by `b_eviews.cpp`. |
+| `SCR_sleep(ms)` | `std::this_thread::sleep_for(std::chrono::milliseconds(ms))` | Only used by `$sleep` (`b_rep_cmds.cpp`, with its own declaration). A negative `ms` is a huge wait on Windows in scr4, no wait in C++. |
+| `Debug(fmt, ...)` | write to a log file with `std::ofstream(..., std::ios::app)` | (unused; its only caller, `B_DSLog()` of the DataStream import, was removed) `printf`-like, at most 5 arguments, appended to `DebugFilename` (default `debug.win` in the current directory, opened and closed at each call). Does nothing if `DebugActif == 0`. **`B_DSLog()` passes the log text as the format**: a `'%'` in it is interpreted. |
 
 ### Number formatting
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `SCR_fmt_dbl(d, txt, size, nb_dec); SCR_sqz(txt);` | `format_double_value(d, size, nb_dec)` (utils.h) | Returns a `std::string` without spaces. **Returns `"-.-"` if `d` is not a number** (`!IODE_IS_A_NUMBER(d)`), where `SCR_fmt_dbl` gives `"--"`: test `IODE_IS_A_NUMBER(d)` first when the caller must keep `"--"` (e.g. `RP_fmt()`) or write its own missing value (e.g. `EXP_NA`). |
-| `SCR_fmt_dbl(d, txt, size, nb_dec)` (without `SCR_sqz`) | `format_double_fixed_width(d, size, nb_dec)` (utils.h) | Exactly the same string as `SCR_fmt_dbl`: padded with spaces (or truncated) to `size` characters, `"--"` if `d <= -1.0e37`. Checked on ~27000 combinations of values, sizes and decimals. A negative `size` is replaced by 0. Unlike `SCR_fmt_dbl` (internal buffers of 80 bytes), there is no limit on `size`. |
+| `SCR_fmt_dbl(d, txt, size, nb_dec); SCR_sqz(txt);` | `format_double_value(d, size, nb_dec)` (utils.h) | (unused) Returns a `std::string` without spaces. **Returns `"-.-"` if `d` is not a number** (`!IODE_IS_A_NUMBER(d)`), where `SCR_fmt_dbl` gives `"--"`: test `IODE_IS_A_NUMBER(d)` first when the caller must keep `"--"` (e.g. `RP_fmt()`) or write its own missing value (e.g. `EXP_NA`). |
+| `SCR_fmt_dbl(d, txt, size, nb_dec)` (without `SCR_sqz`) | `format_double_fixed_width(d, size, nb_dec)` (utils.h) | (unused) Exactly the same string as `SCR_fmt_dbl`: padded with spaces (or truncated) to `size` characters, `"--"` if `d <= -1.0e37`. Checked on ~27000 combinations of values, sizes and decimals. A negative `size` is replaced by 0. Unlike `SCR_fmt_dbl` (internal buffers of 80 bytes), there is no limit on `size`. |
+| `SCR_fmt_long(res, mask, value)` | `format_long(value, mask)` (utils.h) | Same result (tested in `UtilsTest.formatLong`): from right to left, `'9'`, `'X'`, `'x'` and `'0'` take the next digit of `value`, then `' '` (`'0'` for `'0'`). Negative values are converted to `unsigned long` (as in scr4). Only used by `@fmt()` (`b_rep_fns.cpp`). |
 
 Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free format):
 - `nb_dec < 0` or `|d| > 1e20`: `"%<size>.<min(8, size)>lg"`;
@@ -232,6 +259,63 @@ Format rules of `SCR_fmt_dbl` / `format_double_fixed_width` (`nb_dec < 0` = free
   `"%lg"` and, if still too long, `size` `'*'`;
 - the example in the scr4 comment is wrong: `SCR_fmt_dbl(12.3456789, buf, 6, 2)` gives
   `" 12.35"` (rounded, right-aligned), not `"12.34 "`.
+
+### Ownership groups of strings and buffers
+
+Change each group in one go (allocation, users and `free` together):
+
+| Group | Files | Migration |
+|-------|-------|-----------|
+| result of `K_expand()` | `api/objs/grep.h`, `k_grep.cpp`; callers: `k_tbl.cpp`, `b_data.cpp`, `b_ws.cpp`, `b_rep_fns.cpp`, `l_token.cpp`, `k_sim_main.cpp`, `pyiode/iode_database/{abstract_database.pyx,cpp_api_database.pxd}` | Return a `std::string` (see bug 1). The result is `NULL` when nothing matches: the callers must test `empty()`. |
+| `CSV_SEP`, `CSV_NAN`, `CSV_AXES`, `CSV_DEC` | setters in `b_ws.cpp`, defined in `k_ccvar.cpp` / `variables.h`, read by `save_csv()` and by `test_c_api.cpp` | `std::string` globals |
+| `RP_VSEPS`, `RP_RPTSTR` | `reports.h`, `b_rep_cmds.cpp`, `b_rep_utils.cpp`, `b_rep_fns.cpp` | `std::string` globals |
+| `E_split_eq()`, `E_dynadj()`, `E_DynamicAdjustment()` | `k_eqs.cpp`, `edit_estimate_eqs.cpp` | `std::string` results (see bug 2) |
+| `GEM_mat` (`k_igem.cpp`), `row` / `col` (`b_ras.cpp`), `itmp` / `otmp` (`l_exec_mtfn.cpp`) | one file each | `std::vector<double>` |
+| `RP_alloc()` / `RP_free()` and their blocks | `b_rep_utils.cpp` | Only used by `RP_repeat()` (`b_rep_cmds.cpp`): remove them once its `cmd` is a `std::string` |
+
+### Bugs found in the callers (to fix when the calls are replaced)
+
+Found on 2026-12-16 by reading the code (not reproduced by a test, not fixed yet):
+
+1. **`K_expand()` returns memory allocated with `new char[]`, but its callers free it with
+   `SCR_free()`** (`k_tbl.cpp`, `b_data.cpp`, `b_ws.cpp`, `b_rep_fns.cpp`, `l_token.cpp`,
+   `abstract_database.pyx`): heap corruption when `SCR_ALLOC_DOC == 1`. The result is never freed in
+   `CSimulation::sub_build_lists_order()` (`k_sim_main.cpp`). Fix: return a `std::string`.
+2. `edit_estimate_eqs.cpp`: `c_eqs`, allocated with `new char[]`, is freed and reallocated by
+   `SCR_strfacpy()` in `E_DynamicAdjustment()`, then freed with `delete[]`. That function always
+   returns 0: if `E_dynadj()` fails, the caller builds a `std::string` from `NULL`. Fix: return a
+   `std::string` and an error code (or throw).
+3. `RP_repeat()` (`b_rep_cmds.cpp`): a missing closing `"` is not detected, and `cmd` overflows with
+   more than 10 replacements. Fix: test `npos`; `std::string` + `replace_all()`.
+4. `EV_cc_coefs()` (`b_eviews.cpp`): reads `lasteq[pos1 - 1]` with `pos1 == 0`.
+5. `CSimulation::diverge()`: `diverg` is never freed.
+6. `LecParser::macro()` (`l_token.cpp`): replacing `';'` by `','` modifies the IODE list itself.
+7. Fixed buffers that can overflow: `W_vprintf()` (when the `'\\'` are doubled), `ibuf` / `obuf` of
+   `B_A2mToAll()`, `rvar` / `cvar` (`b_ras.cpp`, `b_data.cpp`), `CLEC::print_definition()`.
+8. `W_dest()` (`w_wrt.cpp`): `U_is_in('.', W_filename)` is also true for `"./dir/file"`: the extension
+   is then missing. Fix: look for the dot in the file name only. The name is also converted to
+   lowercase, which matters on Linux.
+9. `ImportCommentsBST::read_comment()` (`k_ibst.cpp`): the parts of the comment after a missing one
+   are neither used nor freed. Fix: `std::vector<std::string>`.
+10. scr4 functions that shrink a `std::string` through `data()` / `c_str()` (`k_ecsv.cpp`,
+    `b_ws.cpp`...) leave `size()` unchanged. Fix: use the helpers, which return a new string.
+11. `K_CurrentVersion()` and `K_LastVersion()` return allocated memory and have no caller: remove them.
+12. `SCR_rename()` fails if the target exists (see *File names and files*): keep this in `$SysMoveFile`
+    unless the user asks otherwise.
+13. `$SysAnsiToUTF8` is wrong for the ANSI codes 128-175 (`£`, `§`, `©`, `«`...: they are converted as OEM
+    chars), and `$SysOemToUTF8` for the codes that are not letters (mainly the box-drawing chars).
+    `convert_file_to_utf8()` keeps these results. Ask the user before changing them
+    (`oem_to_utf8()` is the right conversion for OEM).
+
+### Callers without a test
+
+No test was found for: `$sleep`, `$vseps`, the `$A2mTo*` commands (`B_A2mToAll()`),
+`B_PrintRtfTitle()` / `B_PrintRtfCopyright()`, `$SetPrinter`, `B_DataRasExecute()`,
+`E_DynamicAdjustment()` / `E_dynadj()`, `CLEC::print_definition()`, the import of BST files and
+`X_findtype()`. Write one before migrating them. The file commands (`$SysCopyFile`,
+`$SysMoveFile`, `$SysAppendFile`, conversions), the `CSV_*` setters, the other imports, `W_dest()`,
+`$repeat` and `@fmt()` / `@upper()` / `@lower()` / `@ansi()` are tested (`test_c_api.cpp`,
+`test_import.cpp`, `rep_fns.rep`).
 
 ## `scr4/swap/`: swap allocator
 
@@ -873,13 +957,10 @@ then a reserved word, and an object named like it (`DATE`, `LEFT`...) is not rea
 These functions have no simple drop-in replacement. Keep them unless the user asks to migrate
 them, and then read their source first:
 
-- `scr4/strs/`:
-  - number formatting: `SCR_fmt_long` (for `SCR_fmt_dbl`, see *Number formatting* above);
-  - code pages: `SCR_OemToAnsi`, `SCR_AnsiToOem`, `SCR_ConvertToUTF8`: see
-    `oem_to_utf8()` / `utf8_to_oem()` in utils.h for OEM <-> UTF-8;
-  - a2m output (`SCR_fprintf_esc`...), `SCR_grep`, `SCR_grep_gnl`, `SCR_sleep`, `SCR_panic`;
-  - code pages char by char: `SCR_OemToAnsiChar`, `SCR_AnsiToOemChar` (see *Code pages* above);
-  - memory debugging: `AllocDocLoop` and the globals `SCR_ALLOC_DOC*`, `SCR_TOTAL_ALLOC`.
+- `scr4/strs/` (every other function has a replacement, see [its section](#scr4strs-memory-strings-tables-of-strings-files-number-formatting)):
+  - memory debugging: `AllocDocLoop` and the globals `SCR_ALLOC_DOC*`, `SCR_TOTAL_ALLOC`: they
+    disappear with the last `SCR_malloc`;
+  - `SCR_panic()` (defined in `api/k_super.cpp`) is only called by scr4: to remove with scr4.
 - `scr4/swap/`: none left. `SW_status` (report function `@memory()`) was replaced by
   `get_memory_status()`, with other values read from the OS (see [`scr4/swap/`](#scr4swap-swap-allocator)).
 - `scr4/date/`: none left. The functions that were used in `api/` (`SCR_current_date`,
