@@ -2163,6 +2163,10 @@ int A2mHHReplace1(std::string& res, const std::string& txt, const std::string& t
     std::string escH = {(char)A2M_ESCCH, 'H'};
 
     res.clear();
+    if(keyw.empty()) {      // topic without keywords: no link (find("") would match everywhere)
+        res = txt;
+        return(0);
+    }
     while(1) {
         size_t found = line.find(keyw, shift);
         if(found == std::string::npos) {
