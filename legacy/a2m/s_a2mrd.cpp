@@ -871,7 +871,8 @@ int A2MFILE::read_gr_labs(std::vector<A2MLAB>& labs)
         A2MLAB& lab = labs.emplace_back();
         lab.al_val = val;
         lab.al_par = std::make_unique<A2MPAR>(af_pprs, "GraphLabel");
-        lab.al_par->add_line((char *)txt);
+        if(txt) lab.al_par->add_line((char *)txt);
+        else    lab.al_par->add_newline();     // "": no text read (as in the C version)
         SCR_free(txt);
     }
 
@@ -929,7 +930,8 @@ int A2MFILE::read_gr_xy(std::vector<A2MGXY>& gxys, int axis)
     if(ch == '"') {
         txt = CppReadQuotedString(af_cpp.get());
         gxy->xy_title = std::make_unique<A2MPAR>(af_pprs, "GraphHeader");
-        gxy->xy_title->add_line((char *)txt);
+        if(txt) gxy->xy_title->add_line((char *)txt);
+        else    gxy->xy_title->add_newline();     // "": no text read (as in the C version)
         SCR_free(txt);
     }
     else CppUngetc(af_cpp.get(), ch);
@@ -997,7 +999,8 @@ int A2MFILE::read_gr_ty(std::vector<A2MGXY>& gxys, int axis)
     if(ch == '"') {
         txt = CppReadQuotedString(af_cpp.get());
         gxy->xy_title = std::make_unique<A2MPAR>(af_pprs, "GraphHeader");
-        gxy->xy_title->add_line((char *)txt);
+        if(txt) gxy->xy_title->add_line((char *)txt);
+        else    gxy->xy_title->add_newline();     // "": no text read (as in the C version)
         SCR_free(txt);
     }
     else CppUngetc(af_cpp.get(), ch);
