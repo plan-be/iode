@@ -7,7 +7,6 @@
 #include <scr4w.h>
 #endif
 
-#include <cpp/s_cpp.h>
 #include <math.h>
 
 #include "api/utils/oem_text.h"
@@ -15,6 +14,8 @@
 #include <string>
 #include <vector>
 #include <array>
+#include <deque>
+#include <map>
 #include <span>
 #include <variant>
 #include <memory>
@@ -583,15 +584,80 @@ struct A2MANCHOR
     std::vector<A2MOBJ> aa_aos;
 };
 
-/* Deleters of the files of A2MFILE */
-struct A2MCPPCLOSE
-{
-    void operator()(CPPFILE *cpp) const { CppClose(cpp); }
-};
-
+/* Deleter of the files */
 struct A2MFCLOSE
 {
     void operator()(FILE *fd) const { fclose(fd); }
+};
+
+/****** READER ************/
+
+/**
+ *  @brief Reads the characters, the words, the numbers... of an A2M file or of an A2M text in memory
+ *         (s_a2mcpp.cpp) and preprocesses it:
+ *          - macros: ".define NAME text" and ".undef NAME", used as &NAME or &NAME;
+ *          - included files: ".include filename"
+ *          - conditions: ".ifdef NAME", ".else" and ".endif"
+ *         '.' (at the beginning of a line) and '&' are replaced by directive_char and macro_char.
+ */
+class A2MREADER
+{
+    struct SOURCE
+    {
+        std::string filename;
+        std::unique_ptr<FILE, A2MFCLOSE> fd;
+        std::deque<unsigned char> pending;      // chars to read before those of the file
+        int     line = 0;                       // position in the file
+        int     col = 0;
+    };
+
+    SOURCE  main_file;                          // file or text in memory
+    std::unique_ptr<SOURCE> included_file;      // included file being read
+    std::map<std::string, std::string> macros;
+    bool    in_memory;
+    int     prev_char = '\n';                   // last char read
+    bool    in_define = false;                  // reading the text of a macro
+    bool    skip = false;                       // the text is skipped (see .ifdef)
+
+public:
+    int     directive_char = '.';
+    int     macro_char = '&';
+
+    A2MREADER(const std::string& filename, bool from_memory);
+
+    bool is_open() const { return in_memory || main_file.fd; }
+
+    // filename (empty for a text in memory), line and column (from 0) of the main file
+    const std::string& get_filename() const { return main_file.filename; }
+    int get_line() const { return main_file.line; }
+    int get_col() const { return main_file.col; }
+
+    void push_front(const std::string& txt);
+    void append(const std::string& txt);
+
+    int get_char();
+    void unget_char(int ch);
+    void skip_spaces();
+    void skip_to_eol();
+    std::string read_to_chars(const std::string& delims);
+    std::string read_line();
+    std::string read_word(int max_length);
+    std::string read_string(int max_length);
+    std::string read_quoted_string();
+    long read_long();
+    double read_double();
+
+private:
+    SOURCE& current();
+    int next_raw_char();
+    std::string read_name();
+    template<typename Accept> std::string read_while(Accept accept, int max_length);
+    void read_ifdef();
+    void read_else();
+    void read_endif();
+    void read_define();
+    void read_undef();
+    void read_include();
 };
 
 /****** OUTPUTS ************/
@@ -648,7 +714,7 @@ protected:
  */
 struct A2MFILE 
 {
-    std::unique_ptr<CPPFILE, A2MCPPCLOSE> af_cpp;   /* CPPFILE (closed by CppClose()) */
+    A2MREADER af_reader;
     std::shared_ptr<A2MPPRCAT> af_pprs = std::make_shared<A2MPPRCAT>(); /* Catalog of the paragraph tags */
     short   af_dest = 0;            /* Destination (see mem_begin()) */
     std::unique_ptr<A2MOUTPUT> af_output;           /* Output, null for A2M_DESTA2M and A2M_DESTDUMMY */
@@ -665,7 +731,7 @@ struct A2MFILE
     /// true if the file (or memory stream) is open
     bool is_open() const
     {
-        return af_cpp != nullptr;
+        return af_reader.is_open();
     }
 
     // reading (s_a2mrd.cpp)
