@@ -546,9 +546,14 @@ int A2MFILE::read_tbl_line(A2MTBL& at, int pos)
         if(ch == ' ') {         // JMP 6/1/2022 pour accepter les tableaux | 21|... sans avoir 21 colonnes
             tc->atc_ncells = 0; // Si le char 1 == ' ' on le skippe et on ne prend pas l'entier qui
         }                        // suit comme le #cols à regrouper (span)
+        else if(ch == '-' || ch == '+') {   // a signed number (e.g. "&-5.3") is the text of the cell, not a span
+            CppUngetc(af_cpp.get(), ch);
+            tc->atc_ncells = 0;
+        }
         else {
             CppUngetc(af_cpp.get(), ch);
             tc->atc_ncells = (short)CppReadLong(af_cpp.get());
+            if(tc->atc_ncells < 0) tc->atc_ncells = 0;
         }
 
         if(tc->atc_ncells == 0) {
