@@ -915,29 +915,7 @@ int A2mConvert(const std::string& a2mfile, A2MOUTPUT& out, const std::string& ou
 std::unique_ptr<A2MOUTPUT> A2mNewHtmlOutput();
 int A2mToHtml(const std::string& a2mfile,const std::string& outfile, int wh);
 int A2mToHtmlStrip(const std::string& a2mfile, const std::string& outfile, int strp, int wh);
-int A2mHtmlInit(const std::string& outfile,int wh);
-int A2mHtmlEnd(void);
-int A2mHtmlCalcBlc(A2MPAR& ap);
-int A2mHtmlOpenTab(int blc);
-int A2mHtmlPrintPar(A2MPAR& ap,int tbl,int tcol);
-int A2mHtmlFindTag(A2MPPR& pp,std::string& tag);
-int A2mHtmlCalcTagFnt(const std::string& tag,A2MFNT& fnt);
-int A2mHtmlPrintStr(A2MPAR& ap,int n,A2MFNT& fntt, int tbl);
-int A2mHtmlResetFont(void);
-int A2mHtmlPrintAttr(A2MPAR& ap,int n,A2MFNT& fntt);
-int A2mHtmlPrintChar(FILE *fd, int ch);
-int A2mHtmlPrintTbl(A2MTBL& at);
-int A2mHtmlPrintGrf(A2MGRF& ag);
-int A2mHtmlAFrame(const std::string& filename);
 int A2mHtmlReadIni(const std::string& filename);
-int A2mHtmlHhp(const std::string& outfile);
-int A2mHtmlPrintFNotes(void);
-int A2mHtmlPrintTopicCnt(A2MTOP& atp);
-int A2mHtmlEndTopicCnt(void);
-int A2mHtmlPrintTopic(A2MTOP& atp, int alias);
-int A2mHtmlPrintTopicKey(A2MTOP& atp);
-int A2mHtmlAnchor(const std::string& ref);
-int A2mHtmlFNote(const std::string& ref);
 
 /* s_a2mmsg.cpp */
 void A2mMessage(const std::string& msg);
