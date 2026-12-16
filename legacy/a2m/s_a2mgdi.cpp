@@ -999,14 +999,33 @@ int A2mFormFeed()
 /*NH*/
 int A2mPageTitle(const std::string& txt, int yt, int yr, int just)
 {
-    char    buf[256];
+    char    buf[64];
+    std::string line;
 
     if(txt.empty()) return(0);
 
-    snprintf(buf, sizeof(buf), txt.c_str(), A2M_GDI_CURPAGE, A2M_GDI_CURPAGE, A2M_GDI_CURPAGE);
+    // the text comes from the input (.pghead, .pgfoot): only "%d" (with flags/width, e.g. "%3d")
+    // is replaced by the page number and "%%" by "%" (it was used as the printf format)
+    for(size_t i = 0 ; i < txt.size() ; i++) {
+        if(txt[i] != '%') {
+            line += txt[i];
+            continue;
+        }
+        size_t j = txt.find_first_not_of("-+ #0123456789", i + 1);
+        if(j != std::string::npos && txt[j] == 'd' && j - i < 10) {
+            snprintf(buf, sizeof(buf), txt.substr(i, j - i + 1).c_str(), A2M_GDI_CURPAGE);
+            line += buf;
+            i = j;
+        }
+        else if(j == i + 1 && txt[j] == '%') {
+            line += '%';
+            i = j;
+        }
+        else
+            line += '%';
+    }
     A2MPAR  par(A2M_GDI_PPRS, "PageNum");
     A2MPAR  *ap = &par;
-    std::string line = buf;
     A2mSupdbl(line, 1);
     ap->add_line(line);
     A2mGdiPrepPar1(*ap);
