@@ -711,7 +711,7 @@ int W_EndDisplay(char *title, int x, int y, int w, int h)
 // Functions to read, set and reset Printer settings
 // ----------------------------------------------------------------------------------------------------
 
-static char W_DftPrinterName[80];              // Default printer name
+static std::string W_DftPrinterName;           // Default printer name
 // int  W_DftPrinterOrient;
 // int  W_DftPrinterDuplex;
 
@@ -721,15 +721,14 @@ static char W_DftPrinterName[80];              // Default printer name
  *  
  *  @note since 2016, some settings cannot be changed and have been disabled (duplex...)
  *  
- *  @global [out]   char*   W_DftPrinterName    default printer name
+ *  @global [out]   std::string W_DftPrinterName    default printer name
  *  @return         int     0   always
  */
  
 static int W_SavePrinterSettings()
 {
 #ifndef __GNUC__
-    if(WscrGetDefaultPrinter(W_DftPrinterName) < 0) 
-        W_DftPrinterName[0] = 0;
+    W_DftPrinterName = A2mGetDefaultPrinter();
 
     // W_DftPrinterOrient = WscrGetPrinterOrientation(W_DftPrinterName);
     // W_DftPrinterDuplex = WscrGetPrinterDuplex(W_DftPrinterName);
@@ -742,7 +741,7 @@ static int W_SavePrinterSettings()
 /**
  *  Restores the default printer and some of its settings.
  *  
- *  @global [in]    char*   W_DftPrinterName    default printer name
+ *  @global [in]    std::string W_DftPrinterName    default printer name
  *  @return         int     0 on succes, 
  *                          -1 if the current default printer cannot be determined
  */
@@ -750,16 +749,15 @@ static int W_SavePrinterSettings()
 static int W_ResetPrinterSettings()
 {
 #ifndef __GNUC__
-    char    buf[80];
-
-    if(WscrGetDefaultPrinter(buf) < 0) 
+    std::string name = A2mGetDefaultPrinter();
+    if(name.empty())
         return -1;
 
-    if(W_DftPrinterName[0] == 0) 
+    if(W_DftPrinterName.empty())
         return 0;
-    
-    if(strcmp(W_DftPrinterName, buf))
-        WscrSetDefaultPrinter(W_DftPrinterName);
+
+    if(W_DftPrinterName != name)
+        A2mSetDefaultPrinter(W_DftPrinterName);
 
     // WscrSetPrinterOrientation(buf, W_DftPrinterOrient); // JMP 22/8/2016
     // WscrSetPrinterDuplex(buf, W_DftPrinterDuplex); // JMP 22/8/2016
@@ -782,12 +780,10 @@ static int W_ResetPrinterSettings()
 static int W_SetPrinterSettings()
 {
 #ifndef __GNUC__
-    char    buf[80];
+    if(W_gdiprinter[0])
+        A2mSetDefaultPrinter(W_gdiprinter);
 
-    if(W_gdiprinter[0]) 
-        WscrSetDefaultPrinter(W_gdiprinter);
-
-    if(WscrGetDefaultPrinter(buf) < 0) 
+    if(A2mGetDefaultPrinter().empty())
         return -1;
     
     // WscrSetPrinterOrientation(buf, W_gdiorient); 

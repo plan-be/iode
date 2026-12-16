@@ -132,9 +132,6 @@ extern int WscrWMFPaint(HWND hWnd);
 
 /* s_wprts.c */
 #if defined(SCRW32) || defined(DOSW32)
-extern char **WscrListPrinters(void);
-extern int WscrGetDefaultPrinter(char *PrinterName);
-extern int WscrSetDefaultPrinter(char *PrinterName);
 extern int WscrPrinterProperties(char *PrinterName);
 extern int WscrSetPrinterProps(char *PrinterName,int prop,int val);
 extern int WscrSetPrinterOrientation(char *PrinterName,int orient);
