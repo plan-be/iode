@@ -391,10 +391,12 @@ int A2MGRF::plot_grid(const std::array<double, 3>& left, const std::array<double
 		clevel = 0;                                // GB 22/04/04
 		for(j = start; j <= stop; j += incr[i]) {
 			if(clevel == level) clevel = 0;
-			sprintf(label, fmt, j);
+			// many decimals for very small increments: the label may not fit in 80 chars
+			snprintf(label, sizeof(label), fmt, j);
 			A2MPAR  par(ag_pprs, "Graph", label);
 			grid_line(ag_grid[i], left[k], right[k], j, &par, i, right[i], clevel % level); // GB 22/04/04
 			clevel ++;
+			if(j + incr[i] == j) break;     // increment too small for the values: infinite loop
 		}
 		A2mGrfEndObj();
 	}
