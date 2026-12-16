@@ -88,6 +88,8 @@
 
 /****** STRUCTURES ************/
 
+struct A2MGRFDEV;
+
 /**
  *  @brief Font definition of a paragraph or of a substring.
  */
@@ -407,8 +409,7 @@ struct A2MGXY
 };
 
 /**
- *  @brief Graph. The drawing methods (print(), draw()...) send the graph to the current device
- *         (see A2MGRFDEV and A2M_GRF_DEV).
+ *  @brief Graph. print() draws the graph on a device (see A2MGRFDEV).
  */
 struct A2MGRF 
 {
@@ -445,7 +446,7 @@ struct A2MGRF
     
     ~A2MGRF();
 
-    int print();
+    int print(A2MGRFDEV& dev);
     
     int init();
     
@@ -676,81 +677,32 @@ struct A2MFILE
 /****** GRAPH DEVICES ************/
 
 /**
- *  @brief Functions of a graph device (MIF, GDI...) used by the A2MGRF drawing methods.
- *         A null function pointer means that the device does not implement the operation.
- *         The current device is A2M_GRF_DEV, set by the device before calling A2MGRF::print().
+ *  @brief Graph device (MIF, GDI...) on which a graph is drawn by A2MGRF::print().
+ *         Coordinates are in points. axis: 0 = y axis, 1 = z axis, -1 = coordinates of the graph frame.
+ *         props: pen or brush number (< 0: grid, 0: default, > 0: series).
  */
-struct A2MGRFDEV 
+struct A2MGRFDEV
 {
-    int (*init)(A2MGRF& ag);
-    int (*end)(A2MGRF& ag);
-    int (*pen)(const A2MPEN& pen);
-    int (*brush)(const A2MBRUSH& brush);
-    int (*line)(int axis, double x1, double y1, double x2, double y2, int props);
-    int (*text)(int axis, double x, double y, const std::string& string, const std::string& align, const std::string& color);
-    int (*label)(int axis, double x, double y, char line, char bar, const std::string& title);
-    int (*par)(int axis, double x, double y, A2MPAR& par, const std::string& align, const std::string& color);
-    int (*group_obj)();
-    int (*group)();
-    int (*box)(int axis, double x, double y, double w, double h, int props);
-    int (*poly_line)(int axis, std::span<const double> vals, int props);   // vals: x,y pairs
-    int (*poly_bar)(int axis, std::span<const double> vals, double width, int props);
-    int (*prepare)();
-    int (*get_pen)(int props, A2MPEN& pen);
-    int (*get_brush)(int props, A2MBRUSH& brush);
+    virtual ~A2MGRFDEV() = default;
+
+    virtual void init(A2MGRF& ag) = 0;
+
+    virtual void end(A2MGRF& ag) = 0;
+
+    virtual void line(int axis, double x1, double y1, double x2, double y2, int props) = 0;
+
+    virtual void par(int axis, double x, double y, A2MPAR& par, const std::string& align, const std::string& color) = 0;
+
+    virtual void box(int axis, double x, double y, double w, double h, int props) = 0;
+
+    virtual void poly_line(int axis, std::span<const double> vals, int props) = 0;   // vals: x,y pairs
+
+    /// groups the last objects drawn (does nothing by default)
+    virtual void group_obj() {}
+
+    /// groups the whole graph (does nothing by default)
+    virtual void group() {}
 };
-
-/* current graph device (A2M_FR_GRF_DEV, A2M_GDI_GRF_DEV, defined at the end of this file) */
-inline A2MGRFDEV *A2M_GRF_DEV = 0;
-
-/* Calls to the current graph device: return 0 if the device does not implement the operation */
-inline int A2mDEVGrfInit(A2MGRF& ag)
-    { return A2M_GRF_DEV->init ? A2M_GRF_DEV->init(ag) : 0; }
-
-inline int A2mDEVGrfEnd(A2MGRF& ag)
-    { return A2M_GRF_DEV->end ? A2M_GRF_DEV->end(ag) : 0; }
-
-inline int A2mDEVGrfPen(const A2MPEN& pen)
-    { return A2M_GRF_DEV->pen ? A2M_GRF_DEV->pen(pen) : 0; }
-
-inline int A2mDEVGrfBrush(const A2MBRUSH& brush)
-    { return A2M_GRF_DEV->brush ? A2M_GRF_DEV->brush(brush) : 0; }
-
-inline int A2mDEVGrfLine(int axis, double x1, double y1, double x2, double y2, int props)
-    { return A2M_GRF_DEV->line ? A2M_GRF_DEV->line(axis, x1, y1, x2, y2, props) : 0; }
-
-inline int A2mDEVGrfText(int axis, double x, double y, const std::string& string, const std::string& align, const std::string& color)
-    { return A2M_GRF_DEV->text ? A2M_GRF_DEV->text(axis, x, y, string, align, color) : 0; }
-
-inline int A2mDEVGrfLabel(int axis, double x, double y, char line, char bar, const std::string& title)
-    { return A2M_GRF_DEV->label ? A2M_GRF_DEV->label(axis, x, y, line, bar, title) : 0; }
-
-inline int A2mDEVGrfPar(int axis, double x, double y, A2MPAR& par, const std::string& align, const std::string& color)
-    { return A2M_GRF_DEV->par ? A2M_GRF_DEV->par(axis, x, y, par, align, color) : 0; }
-
-inline int A2mDEVGrfGroupObj()
-    { return A2M_GRF_DEV->group_obj ? A2M_GRF_DEV->group_obj() : 0; }
-
-inline int A2mDEVGrfGroup()
-    { return A2M_GRF_DEV->group ? A2M_GRF_DEV->group() : 0; }
-
-inline int A2mDEVGrfBox(int axis, double x, double y, double w, double h, int props)
-    { return A2M_GRF_DEV->box ? A2M_GRF_DEV->box(axis, x, y, w, h, props) : 0; }
-
-inline int A2mDEVGrfPolyLine(int axis, std::span<const double> vals, int props)
-    { return A2M_GRF_DEV->poly_line ? A2M_GRF_DEV->poly_line(axis, vals, props) : 0; }
-
-inline int A2mDEVGrfPolyBar(int axis, std::span<const double> vals, double width, int props)
-    { return A2M_GRF_DEV->poly_bar ? A2M_GRF_DEV->poly_bar(axis, vals, width, props) : 0; }
-
-inline int A2mDEVGrfPrepare()
-    { return A2M_GRF_DEV->prepare ? A2M_GRF_DEV->prepare() : 0; }
-
-inline int A2mDEVGrfGetPen(int props, A2MPEN& pen)
-    { return A2M_GRF_DEV->get_pen ? A2M_GRF_DEV->get_pen(props, pen) : 0; }
-
-inline int A2mDEVGrfGetBrush(int props, A2MBRUSH& brush)
-    { return A2M_GRF_DEV->get_brush ? A2M_GRF_DEV->get_brush(props, brush) : 0; }
 
 /* C string (global variable) as a std::string: empty if null */
 inline std::string A2mStr(const char *s) 
@@ -1014,21 +966,7 @@ int A2mFrCatalogPar(const A2MPPRCAT& pprs);
 int A2mFrCatalog1Par(FILE *fd,const A2MPPR& pp);
 int A2mFrmReadIni(const std::string& filename);
 int A2mFrPrintGrf(A2MGRF& agrf);
-int A2mFrGrfInit(A2MGRF& ag);
-int A2mFrGrfEnd(A2MGRF& ag);
-int A2mFrGrfPen(const A2MPEN& pen);
-int A2mFrGrfBrush(const A2MBRUSH& brush);
-int A2mFrGrfLine(int axis,double x1,double y1,double x2,double y2,int props);
-int A2mFrGrfText(int axis,double x,double y,const std::string& string,const std::string& align,const std::string& color);
-int A2mFrGrfPar(int axis,double x,double y,A2MPAR& par,const std::string& align,const std::string& color);
-int A2mFrGrfGroupObj(void);
-int A2mFrGrfGroup(void);
-int A2mFrGrfBox(int axis,double x,double y,double w,double h,int props);
-int A2mFrGrfPolyLine(int axis,std::span<const double> vals,int props);
-int A2mFrGrfPolyBar(int axis,std::span<const double> vals,double width,int props);
 int A2mFrGrfPrepare(void);
-int A2mFrGrfGetPen(int props,A2MPEN& pen);
-int A2mFrGrfGetBrush(int props,A2MBRUSH& brush);
 
 /* s_a2mgrf.cpp */
 int A2mGrfBeginObj(void);
@@ -1086,17 +1024,7 @@ int A2mGdiReadIni(const std::string& filename);
 int A2mGdiPrepGrf(A2MGRF& ag);
 int A2mGdiWriteGrf(A2MGRF& ag);
 int A2mGdiTsf(double x1,double y1,int& gx1,int& gy1);
-int A2mGdiGrfInit(A2MGRF& ag);
-int A2mGdiGrfEnd(A2MGRF& ag);
-int A2mGdiGrfLine(int axis,double x1,double y1,double x2,double y2,int props);
-int A2mGdiGrfPar(int axis,double x,double y,A2MPAR& par,const std::string& align,const std::string& color);
-int A2mGdiGrfGroupObj(void);
-int A2mGdiGrfGroup(void);
-int A2mGdiGrfBox(int axis,double x,double y,double w,double h,int props);
-int A2mGdiGrfPolyLine(int axis,std::span<const double> vals,int props);
-int A2mGdiGrfPolyBar(int axis,std::span<const double> vals,double width,int props);
 int A2mGdiSetPen(int pen);
-int A2mGdiGrfPrepare(void);
 
 /* s_a2memf.cpp */
 int A2mGdiEMFInit(const std::string& filename,int w,int h);
@@ -1163,47 +1091,3 @@ inline std::string A2mChangeExt(const std::string& filename, const std::string& 
     if(!ext.empty()) res += "." + ext;
     return res;
 }
-
-/****** GRAPH DEVICES (tables) ************/
-
-/* MIF (FrameMaker) graph device (functions in s_a2mfrm.cpp) */
-inline A2MGRFDEV A2M_FR_GRF_DEV = {
-    .init = A2mFrGrfInit,
-    .end = A2mFrGrfEnd,
-    .pen = A2mFrGrfPen,
-    .brush = A2mFrGrfBrush,
-    .line = A2mFrGrfLine,
-    .text = A2mFrGrfText,
-    .label = 0,
-    .par = A2mFrGrfPar,
-    .group_obj = A2mFrGrfGroupObj,
-    .group = A2mFrGrfGroup,
-    .box = A2mFrGrfBox,
-    .poly_line = A2mFrGrfPolyLine,
-    .poly_bar = A2mFrGrfPolyBar,
-    .prepare = A2mFrGrfPrepare,
-    .get_pen = A2mFrGrfGetPen,
-    .get_brush = A2mFrGrfGetBrush
-};
-
-#if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
-/* Windows GDI graph device (functions in s_a2mgdi.cpp) */
-inline A2MGRFDEV A2M_GDI_GRF_DEV = {
-    .init = A2mGdiGrfInit,
-    .end = A2mGdiGrfEnd,
-    .pen = 0,           /* A2mGdiGrfPen */
-    .brush = 0,         /* A2mGdiGrfBrush */
-    .line = A2mGdiGrfLine,
-    .text = 0,          /* A2mGdiGrfText */
-    .label = 0,
-    .par = A2mGdiGrfPar,
-    .group_obj = A2mGdiGrfGroupObj,
-    .group = A2mGdiGrfGroup,
-    .box = A2mGdiGrfBox,
-    .poly_line = A2mGdiGrfPolyLine,
-    .poly_bar = A2mGdiGrfPolyBar,
-    .prepare = A2mGdiGrfPrepare,
-    .get_pen = 0,       /* A2mGdiGrfGetPen */
-    .get_brush = 0      /* A2mGdiGrfGetBrush */
-};
-#endif

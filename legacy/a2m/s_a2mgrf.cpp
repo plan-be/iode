@@ -13,11 +13,16 @@ double A2M_Margins[3];
 
 
 
-int A2MGRF::print()
+// device on which the current graph is drawn (see A2MGRF::print())
+static A2MGRFDEV *A2M_GRF_DEV = nullptr;
+
+int A2MGRF::print(A2MGRFDEV& dev)
 {
+    A2M_GRF_DEV = &dev;
     init();
     draw();
     end();
+    A2M_GRF_DEV = nullptr;
     return(0);
 }
 
@@ -32,14 +37,14 @@ int A2MGRF::init()
     A2MGRFDIM[1] = height * A2MPCM;
     A2MGRFDIM[2] = height * A2MPCM;
 
-    A2mDEVGrfInit(*this);
+    A2M_GRF_DEV->init(*this);
     return(0);
 }
 
 int A2MGRF::end()
 {
     A2mGrfGroup();
-    A2mDEVGrfEnd(*this);
+    A2M_GRF_DEV->end(*this);
     return(0);
 }
 
@@ -68,17 +73,17 @@ int A2MGRF::draw_legend()
 
     if(ag_legends[0]) {
 		x = GR_WIDTH-A2M_Margins[0]; y = A2M_Margins[1]- 2*A2M_FONTSIZE;
-		A2mDEVGrfPar(-1, x, y, *ag_legends[0], "Right", "Black");
+		A2M_GRF_DEV->par(-1, x, y, *ag_legends[0], "Right", "Black");
 	}
 
 	if(ag_legends[1]) {
 		x = A2M_Margins[0]; y = GR_HEIGHT - A2M_FONTSIZE;
-		A2mDEVGrfPar(-1, x, y, *ag_legends[1], "Left", "Black");
+		A2M_GRF_DEV->par(-1, x, y, *ag_legends[1], "Left", "Black");
 	}
 
 	if(ag_legends[2]) {
 		x = GR_WIDTH-A2M_Margins[0]; y = GR_HEIGHT - A2M_FONTSIZE;
-		A2mDEVGrfPar(-1, x, y, *ag_legends[2], "Right", "Black");
+		A2M_GRF_DEV->par(-1, x, y, *ag_legends[2], "Right", "Black");
     }
     return(0);
 
@@ -225,13 +230,13 @@ int A2mGrfBeginObj(void)
 
 int A2mGrfEndObj(void)
 {
-    A2mDEVGrfGroupObj();
+    A2M_GRF_DEV->group_obj();
     return(0);
 }
 
 int A2mGrfGroup(void)
 {
-    A2mDEVGrfGroup();
+    A2M_GRF_DEV->group();
     return(0);
 }
 
@@ -344,7 +349,7 @@ int A2mGrfBox(int axis, double x, double y, double w, double h, int props)
 		y_scale  = GR_Z_scale;
 	}
 
-	A2mDEVGrfBox(axis, (x - GR_X_origin) * GR_X_scale, (y - y_origin) * y_scale,
+	A2M_GRF_DEV->box(axis, (x - GR_X_origin) * GR_X_scale, (y - y_origin) * y_scale,
 	w * GR_X_scale, h * GR_Y_scale, props);
 
 	return(0);
@@ -363,7 +368,7 @@ int A2mGrfLine(int axis, double x1, double y1, double x2, double y2, int props)
 		y_origin = GR_Z_origin;
 		y_scale  = GR_Z_scale;
 	}
-	A2mDEVGrfLine(axis, (x1 - GR_X_origin) * GR_X_scale, (y1 - y_origin) * y_scale,
+	A2M_GRF_DEV->line(axis, (x1 - GR_X_origin) * GR_X_scale, (y1 - y_origin) * y_scale,
 		(x2 - GR_X_origin) * GR_X_scale, (y2 - y_origin) * y_scale, props);
 
 	return(0);
@@ -520,7 +525,7 @@ int A2mGrfPar(int axis, double x1, double y1, A2MPAR& par, const std::string& al
 	y_scale  = GR_Z_scale;
     }
 
-    A2mDEVGrfPar(axis, (x1 - GR_X_origin) * GR_X_scale,
+    A2M_GRF_DEV->par(axis, (x1 - GR_X_origin) * GR_X_scale,
 		 (y1 - y_origin) * y_scale,
 		 par, align, color);
 
@@ -611,8 +616,8 @@ int A2mGrfPolyBar(int axis, std::span<const double> vals, double width, int prop
 
 	for(i = 0; i < nobs; i++) {
 		if(!SCR_ISAN(vals[i*2]) || !SCR_ISAN(vals[i*2+1])) continue;
-		if(A2M_GR_MULTIBAR == 0) A2mDEVGrfBox(axis, vals[i*2] - (nbar/2.0 - cbar)*width, 0.0, width, vals[i*2+1], props);
-		else A2mDEVGrfBox(axis, vals[i*2] - (nbar/2.0 - cbar)*width, multi[i], width, vals[i*2+1], props);
+		if(A2M_GR_MULTIBAR == 0) A2M_GRF_DEV->box(axis, vals[i*2] - (nbar/2.0 - cbar)*width, 0.0, width, vals[i*2+1], props);
+		else A2M_GRF_DEV->box(axis, vals[i*2] - (nbar/2.0 - cbar)*width, multi[i], width, vals[i*2+1], props);
 	}
 
 	return(0);
@@ -792,34 +797,34 @@ int A2mGrfLabel(int nbr, int type, A2MPAR& title, int props)
 
     switch(type) {
     /*
-	case 'L' :  A2mDEVGrfLine(0,
+	case 'L' :  A2M_GRF_DEV->line(0,
 			x - GR_X_0,
 			y - GR_Y_0 - A2M_FONTSIZE / 2,
 			x + 2 * A2M_FONTSIZE - GR_X_0,
 			y - GR_Y_0 - A2M_FONTSIZE / 2,
 			props);
 		    break;
-	case 'B' :  A2mDEVGrfBox(0,
+	case 'B' :  A2M_GRF_DEV->box(0,
 			x - GR_X_0, y - GR_Y_0 - A2M_FONTSIZE,
 			(double) 2.0 * A2M_FONTSIZE, (double) 0.75 * A2M_FONTSIZE,
 			props);
 		    break;
     */
-	case 'L' :  A2mDEVGrfLine(-1,
+	case 'L' :  A2M_GRF_DEV->line(-1,
 			x,
 			y + A2M_FONTSIZE / 3,
 			x + 2 * A2M_FONTSIZE,
 			y + A2M_FONTSIZE / 3,
 			props);
 		    break;
-	case 'B' :  A2mDEVGrfBox(-1,
+	case 'B' :  A2M_GRF_DEV->box(-1,
 			x, y - 0.075 * A2M_FONTSIZE,
 			(double) 2.0 * A2M_FONTSIZE, (double) 0.75 * A2M_FONTSIZE,
 			props);
 		    break;
     }
 
-    A2mDEVGrfPar(-1, x + 3.0*A2M_FONTSIZE, y, title, "Left", "Black");
+    A2M_GRF_DEV->par(-1, x + 3.0*A2M_FONTSIZE, y, title, "Left", "Black");
 
     return(0);
 }
@@ -839,7 +844,7 @@ int A2mGrfPolyLine(int axis, std::span<const double> vals, int props)
 		for(; i < nobs; i++) if(!SCR_ISAN(vals[i*2]) || !SCR_ISAN(vals[i*2+1])) break;
 		stop = i;
 
-		A2mDEVGrfPolyLine(axis, vals.subspan(start * 2, (stop - start) * 2), props);
+		A2M_GRF_DEV->poly_line(axis, vals.subspan(start * 2, (stop - start) * 2), props);
 	}
 
 	return(0);

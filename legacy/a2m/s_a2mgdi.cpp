@@ -1135,11 +1135,24 @@ int A2mGdiPrepGrf(A2MGRF& ag)
     return(0);
 }
 
+/**
+ *  @brief Windows GDI graph device.
+ */
+struct A2MGDIDEV : A2MGRFDEV
+{
+    void init(A2MGRF& ag) override;
+    void end(A2MGRF& ag) override;
+    void line(int axis, double x1, double y1, double x2, double y2, int props) override;
+    void par(int axis, double x, double y, A2MPAR& par, const std::string& align, const std::string& color) override;
+    void box(int axis, double x, double y, double w, double h, int props) override;
+    void poly_line(int axis, std::span<const double> vals, int props) override;
+};
+
 /*NH*/
 int A2mGdiWriteGrf(A2MGRF& ag)
 {
-    A2M_GRF_DEV = &A2M_GDI_GRF_DEV;
-    ag.print();
+    A2MGDIDEV dev;
+    ag.print(dev);
     return(0);
 }
 
@@ -1154,9 +1167,8 @@ int A2mGdiTsf(double x1, double y1, int& gx1, int& gy1)
 }
 
 /*NH*/
-int A2mGdiGrfInit(A2MGRF& ag)
+void A2MGDIDEV::init(A2MGRF& ag)
 {
-    A2mGdiGrfPrepare();
     if(ag.ag_title) {          /* JMP 19-02-98 */
 	A2mGdiWritePar(*ag.ag_title, 0, A2M_GDI_CURY, ag.ag_w, ag.ag_title->ap_ppr.pp_just);  /* JMP 24-02-98 */
 	A2M_GDI_CURY += ag.ag_title->ap_h + ag.ag_title->ap_spacea;
@@ -1170,21 +1182,19 @@ int A2mGdiGrfInit(A2MGRF& ag)
     if(ag.ag_fillbrush || ag.ag_box) /* JMP 20-02-98 */
        WprRectangle(A2M_GDI_MARGX, A2M_GDI_MARGY + A2M_GDI_CURY,
 		 A2M_GDI_GRW, A2M_GDI_GRH);
-    return(0);
 }
 
 /*NH*/
-int A2mGdiGrfEnd(A2MGRF& ag)
+void A2MGDIDEV::end(A2MGRF& ag)
 {
-    if(ag.ag_footnote == 0) return(0);
+    if(ag.ag_footnote == 0) return;
     A2M_GDI_CURY += ag.ag_h + ag.ag_footnote->ap_spaceb;
     A2mGdiWritePar(*ag.ag_footnote, 0, A2M_GDI_CURY, ag.ag_w, -1);
     A2M_GDI_CURY += ag.ag_footnote->ap_h;
-    return(0);
 }
 
 /*NH*/
-int A2mGdiGrfLine(int axis, double x1, double y1, double x2, double y2, int props)
+void A2MGDIDEV::line(int axis, double x1, double y1, double x2, double y2, int props)
 {
     int     gx1, gy1, gx2, gy2;
 
@@ -1203,24 +1213,10 @@ int A2mGdiGrfLine(int axis, double x1, double y1, double x2, double y2, int prop
     A2mGdiTsf(x1, y1, gx1, gy1);
     A2mGdiTsf(x2, y2, gx2, gy2);
     WprLine(gx1, gy1, gx2, gy2);
-    return(0);
 }
-
-/*NH
-int A2mGdiGrfText(int axis, double x, double y, const std::string& string, const std::string& align, const std::string& color)
-{
-    double  y_0;
-    int     gx1, gy1;
-
-
-    A2mGdiTsf(x, y, gx1, gy1);
-    WprPrintString(gx1, gy1, string);
-    return(0);
-}
-*/
 
 /*NH*/
-int A2mGdiGrfPar(int axis, double x, double y, A2MPAR& par, const std::string& align, const std::string& color)
+void A2MGDIDEV::par(int axis, double x, double y, A2MPAR& par, const std::string& align, const std::string& color)
 {
     int     gx1, gy1;
 
@@ -1247,23 +1243,10 @@ int A2mGdiGrfPar(int axis, double x, double y, A2MPAR& par, const std::string& a
 
     gy1 -= par.ap_h / 2;
     A2mGdiWritePar(par, gx1, gy1, par.ap_w, -1);
-    return(0);
 }
 
 /*NH*/
-int A2mGdiGrfGroupObj()
-{
-    return(0);
-}
-
-/*NH*/
-int A2mGdiGrfGroup()
-{
-    return(0);
-}
-
-/*NH*/
-int A2mGdiGrfBox(int axis, double x, double y, double w, double h, int props)
+void A2MGDIDEV::box(int axis, double x, double y, double w, double h, int props)
 {
     double      y_0 = 0;
     int         gx1, gy1, gx2, gy2;
@@ -1286,12 +1269,11 @@ int A2mGdiGrfBox(int axis, double x, double y, double w, double h, int props)
     WprSetColor(props + 2);
 /* JMP 19-02-98 */
     WprRectangle(gx1, gy1, gx2 - gx1, gy2 - gy1);
-    return(0);
 }
 
 /*NH*/
 // vals: x,y pairs
-int A2mGdiGrfPolyLine(int axis, std::span<const double> vals, int props)
+void A2MGDIDEV::poly_line(int axis, std::span<const double> vals, int props)
 {
     int     i;
     int     nobs = (int)vals.size() / 2;
@@ -1310,22 +1292,7 @@ int A2mGdiGrfPolyLine(int axis, std::span<const double> vals, int props)
 	lvals[i * 2 + 1] = gy;
 	}
     WprPolyline(lvals.data(), nobs);
-    return(0);
 }
-
-/*NH*/
-// vals: x,y pairs
-int A2mGdiGrfPolyBar(int axis, std::span<const double> vals, double width, int props)
-{
-    int     i;
-    int     nobs = (int)vals.size() / 2;
-
-    for(i = 0; i < nobs; i++) {
-	A2mGdiGrfBox(axis, vals[i*2] - width/2.0, 0.0, width, vals[i*2+1], props);
-	}
-    return(0);
-}
-
 
 /*NH*/
 /*********** TEMPORARY OBJECTS ******************/
@@ -1415,15 +1382,6 @@ int A2mGdiSetPen(int props)
 	}
     return(0);
 }
-
-/*NH*/
-int A2mGdiGrfPrepare()
-{
-    return(0);
-}
-
-/******* FUNCTION TABLE FOR GDI **********/
-
 
 #endif
 
