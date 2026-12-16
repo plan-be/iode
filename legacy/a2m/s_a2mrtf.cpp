@@ -1,7 +1,6 @@
 /* The A2M script language was created and developed by Jean-Marc Paul. */
 #include "s_a2m.h"
-#include "scr4/ini/s_ini.h"
-#ifndef UNIX
+#ifdef _WIN32
 #include <io.h>
 #endif
 
@@ -436,7 +435,7 @@ void A2MRTF::write_par_props(A2MPAR& ap, int tbl)
 /*NH*/
 void A2MRTF::write_txt(const std::string& txt)
 {
-    for(U_ch c : txt) write_char(c);
+    for(unsigned char c : txt) write_char(c);
 }
 
 /*NH*/

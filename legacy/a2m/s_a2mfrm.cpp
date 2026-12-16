@@ -1,6 +1,6 @@
 /* The A2M script language was created and developed by Jean-Marc Paul. */
 #include "s_a2m.h"
-#ifndef UNIX
+#ifdef _WIN32
 #include <io.h>
 #endif
 
@@ -271,116 +271,116 @@ void A2MMIF::write_par(A2MPAR& ap, int dest, int shift, int tbl, int grf, int ju
 /*NH*/
 static void A2mFrPrintChar(FILE * fd, int ch)
 {
-    U_ch    *str;
+    const char *str;
 
     switch(ch) {
         case '('    :
-            str = (U_ch *)"(";
+            str = "(";
             break;
         case ')'    :
-            str = (U_ch *)")";
+            str = ")";
             break;
         case '{'    :
-            str = (U_ch *)"{";
+            str = "{";
             break;
         case '}'    :
-            str = (U_ch *)"}";
+            str = "}";
             break;
         case '<'    :
-            str = (U_ch *)"<";
+            str = "<";
             break;
         case '>'    :
-            str = (U_ch *)"\\x3E ";
+            str = "\\x3E ";
             break;
         case '`'    :
-            str = (U_ch *)"\\xD4 ";
+            str = "\\xD4 ";
             break;
         case '\''   :
-            str = (U_ch *)"\\xD5 ";
+            str = "\\xD5 ";
             break;
         case '\\'   :
-            str = (U_ch *)"\\\\";
+            str = "\\\\";
             break;
         case 21     :
-            str = (U_ch *)"\\xa4 ";
+            str = "\\xa4 ";
             break;  /* Par */
         case 129    :
-            str = (U_ch *)"\\x9f ";
+            str = "\\x9f ";
             break; /* u trema */
         case 130    :
-            str = (U_ch *)"\\x8e ";
+            str = "\\x8e ";
             break; /* e aigu */
         case 131    :
-            str = (U_ch *)"\\x89 ";
+            str = "\\x89 ";
             break; /* a circomflexe */
         case 132    :
-            str = (U_ch *)"\\x8a ";
+            str = "\\x8a ";
             break; /* a trema */
         case 133    :
-            str = (U_ch *)"\\x88 ";
+            str = "\\x88 ";
             break; /* a grave */
         case 135    :
-            str = (U_ch *)"\\x8d ";
+            str = "\\x8d ";
             break; /* c cedille */
         case 136    :
-            str = (U_ch *)"\\x90 ";
+            str = "\\x90 ";
             break; /* e circomflexe */
         case 137    :
-            str = (U_ch *)"\\x91 ";
+            str = "\\x91 ";
             break; /* e trema */
         case 138    :
-            str = (U_ch *)"\\x8f ";
+            str = "\\x8f ";
             break; /* e grave */
         case 139    :
-            str = (U_ch *)"\\x95 ";
+            str = "\\x95 ";
             break; /* i trema */
         case 140    :
-            str = (U_ch *)"\\x94 ";
+            str = "\\x94 ";
             break; /* i circomflexe */
         case 142    :
-            str = (U_ch *)"\\x80 ";
+            str = "\\x80 ";
             break; /* A trema */
         case 147    :
-            str = (U_ch *)"\\x99 ";
+            str = "\\x99 ";
             break; /* o circomfl */
         case 148    :
-            str = (U_ch *)"\\x9a ";
+            str = "\\x9a ";
             break; /* o trema */
         case 150    :
-            str = (U_ch *)"\\x9e ";
+            str = "\\x9e ";
             break; /* u circomflexe */
         case 151    :
-            str = (U_ch *)"\\x9d ";
+            str = "\\x9d ";
             break; /* u grave */
         case 153    :
-            str = (U_ch *)"\\x85 ";
+            str = "\\x85 ";
             break; /* O trema */
         case 154    :
-            str = (U_ch *)"\\x86 ";
+            str = "\\x86 ";
             break; /* U trema */
         case 167    :
-            str = (U_ch *)"\\xbc ";
+            str = "\\xbc ";
             break; /* number  */
         case 211    :
-            str = (U_ch *)"\\xe8 ";
+            str = "\\xe8 ";
             break; /* E trema */
         case 225    :
-            str = (U_ch *)"\\xa7 ";
+            str = "\\xa7 ";
             break; /* ss allemand */
         case 238    :
-            str = (U_ch *)"\\xd5";
+            str = "\\xd5";
             break;  /* quote  */
         case 239    :
-            str = (U_ch *)"\\xd2";
+            str = "\\xd2";
             break;  /* double quote left  */
         case 240    :
-            str = (U_ch *)"\\xd3";
+            str = "\\xd3";
             break;  /* double quote right */
         case 248    :
-            str = (U_ch *)"\\xfb ";
+            str = "\\xfb ";
             break; /* number  */
         default     :
-            str = (U_ch *)"";
+            str = "";
     }
     if(str[0] == 0) fprintf(fd, "%c", ch);
     else            fprintf(fd, "%s", str);
@@ -445,7 +445,7 @@ void A2MMIF::write_str(FILE * fd, A2MPAR& ap, int n)
     switch(as->as_type) {
         case A2M_TEXT :
             fprintf(fd, " <String `");
-            for(U_ch c : as->as_txt) A2mFrPrintChar(fd, c);
+            for(unsigned char c : as->as_txt) A2mFrPrintChar(fd, c);
             fprintf(fd, "'>");
             return;
 

@@ -1194,7 +1194,7 @@ void A2MHTML::print_grf(A2MGRF& ag)
     // Cas GIF
     if(A2M_HTML_IS_GIF && A2M_SWF_NOGIF == 0) 
     {
-#if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
+#ifdef _WIN32
         fprintf(ah_fd, "<TABLE BORDER=0><TR><TD>");
         if(prTitle) write_par(*prTitle, 1, 0);
         else        fprintf(ah_fd, "<P>Figure %d</P>\n", ah_gif);
@@ -1283,7 +1283,7 @@ void A2MHTML::write_fnotes()
 /*NH*/
 void A2MHTML::write_txt(FILE * fd, const std::string& txt)
 {
-    for(U_ch c : txt) write_char(fd, c);
+    for(unsigned char c : txt) write_char(fd, c);
 }
 
 /*NH*/

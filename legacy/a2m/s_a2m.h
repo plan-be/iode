@@ -1,15 +1,11 @@
 ﻿/* The A2M script language was created and developed by Jean-Marc Paul. */
 #pragma once
 
-#include <scr4.h>
-
-#ifdef PRWINDOWS
-#include <scr4w.h>
+#ifdef _WIN32
+#include <windows.h>
 #endif
 
-#include <math.h>
-
-#include "api/utils/oem_text.h"
+#include "api/utils/oem_text.h"     // standard library only
 
 #include <string>
 #include <vector>
@@ -21,10 +17,21 @@
 #include <memory>
 #include <optional>
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 
 /******** DEFINES **************/
+
+/// Missing value in the graphs (same value as IODE_NAN, not an IEEE NaN)
+inline constexpr double A2M_NAN = -2.0e+37;
+
+inline constexpr bool A2mIsAvailable(double value)
+{
+    return value >= -1.0e+37;
+}
 
 #define A2M_DESTGDIPRT  1
 #define A2M_DESTRTF     4
@@ -101,12 +108,12 @@ struct A2MFNT
     short   af_asize;       /* Added point size */
     short   af_color;
     short   af_pos;         /* -1=subscript, 0=normal, 1=superscript */
-    U_ch    af_family;      /* 0='T'=Times, 'A'rial, 'C'ourier */
-    U_ch    af_italic   :2;
-    U_ch    af_bold     :2;
-    U_ch    af_underline:2;
-    U_ch    af_caps     :2;
-    U_ch    af_strike   :2;
+    unsigned char af_family;      /* 0='T'=Times, 'A'rial, 'C'ourier */
+    unsigned char af_italic   :2;
+    unsigned char af_bold     :2;
+    unsigned char af_underline:2;
+    unsigned char af_caps     :2;
+    unsigned char af_strike   :2;
 
     int set_props(const std::string& ctag);
 };
@@ -122,13 +129,13 @@ struct A2MPPR
     short   pp_lmarg = 0;       /* left margin */
     short   pp_spaceb = 0;      /* space before */
     short   pp_spacea = 0;      /* space after */
-    U_ch    pp_keepwn = 0;      /* keep with next */
-    U_ch    pp_keepwp = 0;      /* keep with prev */
-    U_ch    pp_number = 0;      /* numbering level */
-    U_ch    pp_newpage = 0;     /* start top of page */
-    U_ch    pp_bullet = 0;      /* bulleted */
-    U_ch    pp_html = 0;        /* HTML Header level */
-    U_ch    pp_nowrap = 0;      /* HTML NOWRAP */
+    unsigned char pp_keepwn = 0;      /* keep with next */
+    unsigned char pp_keepwp = 0;      /* keep with prev */
+    unsigned char pp_number = 0;      /* numbering level */
+    unsigned char pp_newpage = 0;     /* start top of page */
+    unsigned char pp_bullet = 0;      /* bulleted */
+    unsigned char pp_html = 0;        /* HTML Header level */
+    unsigned char pp_nowrap = 0;      /* HTML NOWRAP */
 };
 
 /**
@@ -174,7 +181,7 @@ struct A2MSTR
     std::string as_txt;     /* Paragraph text or filename (empty for A2M_NEWLINE, A2M_TAB, A2M_SEP...) */
     std::string as_ctag;    /* Character Tag, if any */
     A2MFNT  as_fnt = {};    /* Font properties */
-    U_ch    as_type = 0;    /* A2M_TEXT, A2M_IMAGE, A2M_NEWLINE, A2M_TAB, A2M_SEP, ...*/
+    unsigned char as_type = 0;    /* A2M_TEXT, A2M_IMAGE, A2M_NEWLINE, A2M_TAB, A2M_SEP, ...*/
     long    as_w = 0, as_h = 0; /* Width and Height of the string */
 };
 
@@ -250,7 +257,7 @@ struct A2MPAR
     A2MSTRLIST ap_as2;      /* Para Splitted in words */
     std::string ap_tag;     /* Paragraph tag  */
     std::shared_ptr<A2MPPRCAT> ap_pprs; /* Catalog of the paragraph tags (null = default props) */
-    U_ch    ap_lfon = 0;    /* Linefeed ON */
+    unsigned char ap_lfon = 0;    /* Linefeed ON */
     short   ap_lmarg = 0;   /* Left margin */
     short   ap_spaceb = 0;  /* Space before */
     short   ap_spacea = 0;  /* Space after */
@@ -822,7 +829,7 @@ struct A2MGRFDEV
 inline std::string A2mStr(const char *s) 
     { return s ? s : ""; }
 
-inline std::string A2mStr(const U_ch *s) 
+inline std::string A2mStr(const unsigned char *s) 
     { return s ? (const char *)s : ""; }
 
 
