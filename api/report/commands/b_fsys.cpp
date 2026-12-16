@@ -137,9 +137,9 @@ fin:
  *  @param [in] char*   arg     input and output filenames (required)
  *  @param [in] int     isansi  0 if the input file is oem-coded, 1 for ansi Windows-1252 
  *  @return     int             -1 on syntax error
- *                              return code of SCR_ConvertToUTF8() on error
+ *                              return code of convert_file_to_utf8() on error
  *  
- *  @see scr4/SCR_ConvertToUTF8()
+ *  @see convert_file_to_utf8() (api/utils/utils.h)
  *  
  */
 static int B_SysOemAnsiToUTF8(const std::string& arg, int isansi)
@@ -157,11 +157,7 @@ static int B_SysOemAnsiToUTF8(const std::string& arg, int isansi)
         goto fin;
     }
 
-    if(isansi) 
-        rc = SCR_ConvertToUTF8(tbl[0].data(), tbl[1].data(), 1, 1);
-    else 
-        rc = SCR_ConvertToUTF8(tbl[0].data(), tbl[1].data(), 1, 0);
-
+    rc = convert_file_to_utf8(tbl[0], tbl[1], isansi != 0);
     if(rc) 
         error_manager.append_error("Failed to convert to UTF-8: '" + std::string(arg) + "'");
 
@@ -203,48 +199,29 @@ int B_SysAnsiToUTF8(const std::string& arg, int unused)
  */
 static int B_SysOemOrAnsiToAnsiOrOem(const std::string& arg, int isansi)
 {
-    int     c;
-    FILE    *fd1, *fd2;
-    std::vector<std::string> tbl;
-    int     ntbl = 0, rc = 0;
-    
-    tbl = split_skip_empty(std::string(arg), " ");
-    ntbl = (int) tbl.size();
-    if(ntbl != 2) {
-        error_manager.append_error("Input and output file required: '" + std::string(arg) + "'");
-        rc = -1;
-        goto fin;
+    std::vector<std::string> tbl = split_skip_empty(arg, " ");
+    if(tbl.size() != 2)
+    {
+        error_manager.append_error("Input and output file required: '" + arg + "'");
+        return -1;
     }
-    
-#ifdef DOS
-	fd1 = fopen(tbl[0].data(), "rb");
-	fd2 = fopen(tbl[1].data(), "wb+");
-#else
-	fd1 = fopen(tbl[0].data(), "r");
-	fd2 = fopen(tbl[1].data(), "w+");
-#endif
-	if(fd1 == 0 || fd2 == 0) {
-        std::string error_msg = std::string(tbl[0].data()) + " or " + std::string(tbl[1].data());
-        error_msg += ": access denied";
-	    error_manager.append_error(error_msg);
-	    if(fd1 != 0) fclose(fd1);
-	    if(fd2 != 0) fclose(fd2);
-	    rc = -1;
-        goto fin;
-	}
 
-    while(!feof(fd1)) {
-	    c = getc(fd1);
-	    if(c == EOF) break;
-        if(isansi) c = SCR_AnsiToOemChar(c);
-        else       c = SCR_OemToAnsiChar(c);
-        putc(c, fd2);
-	}
-	fclose(fd1);
-	fclose(fd2);
-
-fin:
-    return rc;
+    // the input file is read before the output file is created: they can be the same file
+    std::string content;
+    int rc = read_binary_file(tbl[0], content);
+    if(rc == 0)
+    {
+        std::ofstream out(tbl[1], std::ios::binary);
+        out << (isansi ? ansi_to_oem(content) : oem_to_ansi(content));
+        out.close();
+        if(!out) rc = -1;
+    }
+    if(rc != 0)
+    {
+        error_manager.append_error(tbl[0] + " or " + tbl[1] + ": access denied");
+        return -1;
+    }
+    return 0;
 }
 
 /**

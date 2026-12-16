@@ -206,6 +206,11 @@ TEST_F(ImportTest, TXT)
     EXPECT_EQ(kdb_cmt->get_comment_utf8("A"), "engl text (c5x, c6y)");
     EXPECT_EQ(kdb_cmt->get_comment_utf8("B"), "other (a, b)");
 
+    // ANSI text: e acute, o with stroke, a with tilde, pound sign (the last three were wrong with scr4)
+    kdb_cmt = import_cmts("import_cmt.txt", "A;nl;fr;en;\xE9 \xF8 \xE3 \xA3;a;b;\n", IMPORT_TXT);
+    ASSERT_NE(kdb_cmt, nullptr);
+    EXPECT_EQ(kdb_cmt->get_comment_utf8("A"), "\xC3\xA9 \xC3\xB8 \xC3\xA3 \xC2\xA3 (a, b)");
+
     // the input files are closed after the import: they can be removed
     EXPECT_TRUE(std::filesystem::remove(str_output_test_dir + "import.txt"));
     EXPECT_TRUE(std::filesystem::remove(str_output_test_dir + "import_cmt.txt"));

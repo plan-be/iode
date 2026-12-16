@@ -723,8 +723,7 @@ int APIGraphTitle(int hdl, char *txt, double *x, int nb)
     Chrt->add_line_if_needed();
     Chrt->type[Chrt->i] = 'T';
     std::string& title = Chrt->title[Chrt->i];
-    title = txt;
-    SCR_OemToAnsi((unsigned char*) title.data(), (unsigned char*) title.data());
+    title = oem_to_ansi(txt);
     Chrt->data[Chrt->i].assign(x, x + nb);
     Chrt->i++;
     return 0;
@@ -751,7 +750,7 @@ int APIGraphLegendTitle(int hdl, int axis, int type, char *txt, char *fileop)
     title = txt;
     if(fileop != NULL && fileop[0] != 0)
         title += fileop;
-    SCR_OemToAnsi((unsigned char*) title.data(), (unsigned char*) title.data());
+    title = oem_to_ansi(title);
     return 0;
 }
 

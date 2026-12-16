@@ -131,18 +131,17 @@ int ImportCommentsTXT::read_comment(char* name, char** cmt)
     if(tbl.size() < 7)
         return -1;
 
+    std::string text = ansi_to_oem(tbl[TXT_lang]);
     // in-place modifications: the strings are then only used as C strings
-    char* text = tbl[TXT_lang].data();
     char* col5 = tbl[5].data();
     char* col6 = tbl[6].data();
     SCR_strlcpy((unsigned char*) name, (unsigned char*) tbl[0].c_str(), 79);              /* JMP 13-02-2013 */
-    SCR_AnsiToOem((unsigned char*) text, (unsigned char*) text);
     SCR_sqz((unsigned char*) col5);
     SCR_sqz((unsigned char*) col6);
-    len = (int)(strlen(text) + strlen(col5) + strlen(col6) + 10);
+    len = (int)(text.size() + strlen(col5) + strlen(col6) + 10);
     *cmt = new char[len]();
 
-    sprintf(*cmt, "%s (%s, %s)", text, col5, col6);
+    sprintf(*cmt, "%s (%s, %s)", text.c_str(), col5, col6);
     return 0;
 }
 
