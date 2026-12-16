@@ -47,16 +47,14 @@ int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt)
 
     if(grf.ag_gxy.empty()) return(0);
 
-    title = 0;
-    if(grf.ag_title && !grf.ag_title->ap_strs[0].as_txt.empty())
-        title = (U_ch *)grf.ag_title->ap_strs[0].as_txt.c_str();
+    title = grf.ag_title ? (U_ch *)grf.ag_title->first_text() : 0;
     if(title == 0) title = (U_ch *)"No title";
 
     //if(grf->ag_footnote) 
     //    footnote = grf->ag_footnote->ap_strs[0].as_txt;
 
     stitle = 0;
-    for(i = 1 ; i < grf.ag_title->ap_strs.size() ; i++) {
+    for(i = 1 ; grf.ag_title && i < grf.ag_title->ap_strs.size() ; i++) {     // graph without .gtitle: no ag_title
 	type = grf.ag_title->ap_strs[i].as_type;
 	if(type == A2M_TEXT && !grf.ag_title->ap_strs[i].as_txt.empty())
 	    stitle = (U_ch *)grf.ag_title->ap_strs[i].as_txt.c_str();
@@ -66,7 +64,7 @@ int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt)
     for(i = 0; i < (int)grf.ag_gxy.size(); i++) {
 	vals = grf.ag_gxy[i].xy_vals.data();
 	maxobs = _max_(maxobs, grf.ag_gxy[i].nobs());
-	if(grf.ag_gxy[i].xy_title) if(!grf.ag_gxy[i].xy_title->ap_strs[0].as_txt.empty()) showlegend++;
+	if(grf.ag_gxy[i].xy_title && grf.ag_gxy[i].xy_title->first_text()) showlegend++;
 	if(grf.ag_gxy[i].xy_axis) showsecondary = 1;
 	if(maxobs > 1 && !SCR_ISAN(step)) step = vals[2] - vals[0];
 	for(j = 0; j < grf.ag_gxy[i].nobs(); j++)  {
@@ -162,9 +160,7 @@ int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt)
 
 
     for(i = 0; i < (int)grf.ag_gxy.size(); i++) {
-	title = 0;
-	if(grf.ag_gxy[i].xy_title && !grf.ag_gxy[i].xy_title->ap_strs[0].as_txt.empty())
-	    title = (U_ch *)grf.ag_gxy[i].xy_title->ap_strs[0].as_txt.c_str();
+	title = grf.ag_gxy[i].xy_title ? (U_ch *)grf.ag_gxy[i].xy_title->first_text() : 0;
 	if(title == 0)  fprintf(fd, "<dataset seriesName='IODE'");
 	else {
 	    fprintf(fd, "<dataset seriesName='");
