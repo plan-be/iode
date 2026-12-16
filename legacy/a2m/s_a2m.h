@@ -283,6 +283,13 @@ struct A2MPAR
     int split_strs();
     
     int is_empty();
+
+    /// Text of the first substring, or nullptr if the paragraph has no substring or if that text is empty
+    const char* first_text() const
+    {
+        if(ap_strs.empty() || ap_strs[0].as_txt.empty()) return nullptr;
+        return ap_strs[0].as_txt.c_str();
+    }
 };
 
 /**
