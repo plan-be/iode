@@ -677,3 +677,201 @@ TEST_F(UtilsTest, resizeCharArray)
 	EXPECT_EQ(std::string(ptr, 1025), expected.substr(0, 1025));
 	delete[] ptr;
 }
+
+
+// the expected values of the tests below come from the scr4 functions
+// (SCR_replace_gnl, SCR_fprintf_esc, SCR_grep_gnl, SCR_fmt_long, SCR_change_ext...)
+
+TEST_F(UtilsTest, replaceWord)
+{
+	std::string str = "AB+ABC+AB_C+AB/2";
+	EXPECT_EQ(replace_word(str, "AB", "X"), 2);
+	EXPECT_EQ(str, "X+ABC+AB_C+X/2");
+
+	// '\' considered as part of a word (as in CLEC::print_definition())
+	str = "\\iAB\\I+AB";
+	EXPECT_EQ(replace_word(str, "AB", "X", "_\\"), 1);
+	EXPECT_EQ(str, "\\iAB\\I+X");
+
+	// accented letters (CP850) are letters
+	str = "\x82" "AB AB\x82 AB";
+	EXPECT_EQ(replace_word(str, "AB", "X"), 1);
+	EXPECT_EQ(str, "\x82" "AB AB\x82 X");
+
+	// the inserted text is not rescanned
+	str = "A";
+	EXPECT_EQ(replace_word(str, "A", "A+A"), 1);
+	EXPECT_EQ(str, "A+A");
+
+	// empty replacement, no match, nothing to replace
+	str = "A+B";
+	EXPECT_EQ(replace_word(str, "A", ""), 1);
+	EXPECT_EQ(str, "+B");
+	EXPECT_EQ(replace_word(str, "C", "D"), 0);
+	EXPECT_EQ(replace_word(str, "", "D"), 0);
+	EXPECT_EQ(str, "+B");
+}
+
+
+TEST_F(UtilsTest, escapeText)
+{
+	EXPECT_EQ(escape_text("say \"hi\""), "\"say \\\"hi\\\"\"");
+	EXPECT_EQ(escape_text("a\\b\"c", false), "a\\\\b\\\"c");
+	EXPECT_EQ(escape_text("line 1\nline 2"), "\"line 1\nline 2\"");
+	EXPECT_EQ(escape_text(""), "\"\"");
+	EXPECT_EQ(escape_text("", false), "");
+}
+
+
+TEST_F(UtilsTest, wildcardMatch)
+{
+	// '*' and '?'
+	EXPECT_TRUE(wildcard_match("*e?t*C", "test.c"));
+	EXPECT_FALSE(wildcard_match("*e?t*C", "test.c", true));
+	EXPECT_TRUE(wildcard_match("*", ""));
+	EXPECT_TRUE(wildcard_match("", ""));
+	EXPECT_FALSE(wildcard_match("", "A"));
+	EXPECT_FALSE(wildcard_match("?", ""));
+	EXPECT_FALSE(wildcard_match("A", "AB"));
+	EXPECT_TRUE(wildcard_match("A*", "A"));
+	EXPECT_FALSE(wildcard_match("A**", "A"));
+	EXPECT_FALSE(wildcard_match("A*|", "A"));
+
+	// '!' and '|': start or end of the text accepted
+	EXPECT_TRUE(wildcard_match("*!A1!*", "2*A1+B"));
+	EXPECT_TRUE(wildcard_match("*!A1!*", "A1"));
+	EXPECT_FALSE(wildcard_match("*!A1!*", "2*CA1+B"));
+	EXPECT_TRUE(wildcard_match("|A", "A"));
+	EXPECT_TRUE(wildcard_match("|A", "BA"));
+	EXPECT_FALSE(wildcard_match("|A", "+A"));
+
+	// '@' and '&'
+	EXPECT_TRUE(wildcard_match("A@", "A_"));
+	EXPECT_FALSE(wildcard_match("A@", "A+"));
+	EXPECT_TRUE(wildcard_match("A&", "A+"));
+	EXPECT_FALSE(wildcard_match("A&", "AB"));
+	EXPECT_FALSE(wildcard_match("A&", "A"));
+
+	// '\' removes the special meaning of the next character
+	EXPECT_TRUE(wildcard_match("A\\*B", "A*B"));
+	EXPECT_FALSE(wildcard_match("A\\*B", "AXB"));
+
+	// other character than '*'
+	EXPECT_TRUE(wildcard_match("A#", "ABC", false, '#'));
+	EXPECT_FALSE(wildcard_match("A*", "ABC", false, '#'));
+	EXPECT_TRUE(wildcard_match("A*", "a*", false, '#'));
+
+	// accented letters (CP850): only equal to themselves, not letters for '@' and '&'
+	EXPECT_TRUE(wildcard_match("\x82", "\x82"));
+	EXPECT_FALSE(wildcard_match("\x82", "E"));
+	EXPECT_FALSE(wildcard_match("@", "\x82"));
+	EXPECT_TRUE(wildcard_match("&", "\x82"));
+}
+
+
+TEST_F(UtilsTest, formatLong)
+{
+	EXPECT_EQ(format_long(123456, "9990-00-00"), "  12-34-56");
+	EXPECT_EQ(format_long(123456, "TVA : 000-000-000"), "TVA : 000-123-456");
+	EXPECT_EQ(format_long(123456, "999"), "456");
+	EXPECT_EQ(format_long(5, "xX9.00"), "   .05");
+	EXPECT_EQ(format_long(0, "999"), "  0");
+	EXPECT_EQ(format_long(12, ""), "");
+}
+
+
+TEST_F(UtilsTest, changeFileExtension)
+{
+	EXPECT_EQ(change_file_extension("test.idx", "dat"), "test.dat");
+	EXPECT_EQ(change_file_extension("test.idx", ".dat"), "test.dat");
+	EXPECT_EQ(change_file_extension("test.", "dat"), "test.dat");
+	EXPECT_EQ(change_file_extension("test", "dat"), "test.dat");
+	EXPECT_EQ(change_file_extension("a.b.c", "dat"), "a.b.dat");
+	EXPECT_EQ(change_file_extension("dir.1/test", "dat"), "dir.1/test.dat");
+	EXPECT_EQ(change_file_extension("c:\\dir.1\\test", "dat"), "c:\\dir.1\\test.dat");
+	EXPECT_EQ(change_file_extension("test.dat", ""), "test");
+	EXPECT_EQ(change_file_extension(".rep", "a2m"), ".a2m");
+	EXPECT_EQ(change_file_extension("", "dat"), ".dat");
+}
+
+
+TEST_F(UtilsTest, appendFile)
+{
+	std::filesystem::path dir = std::filesystem::temp_directory_path();
+	std::string file1 = (dir / "iode_utils_append_1.txt").string();
+	std::string file2 = (dir / "iode_utils_append_2.txt").string();
+	std::string missing = (dir / "iode_utils_missing.txt").string();
+	std::string no_dir = (dir / "iode_utils_no_dir" / "file.txt").string();
+	std::filesystem::remove(file2);
+	std::filesystem::remove(missing);
+
+	std::string content1("a\r\nb\n\0\x1a\xff", 8);
+	{
+		std::ofstream out(file1, std::ios::binary);
+		out.write(content1.data(), content1.size());
+	}
+
+	// binary copy; the output file is created
+	std::string content;
+	EXPECT_EQ(append_file(file1, file2), 0);
+	EXPECT_EQ(read_binary_file(file2, content), 0);
+	EXPECT_EQ(content, content1);
+	EXPECT_EQ(append_file(file1, file2), 0);
+	EXPECT_EQ(read_binary_file(file2, content), 0);
+	EXPECT_EQ(content, content1 + content1);
+
+	// same file
+	EXPECT_EQ(append_file(file1, file1), 0);
+	EXPECT_EQ(read_binary_file(file1, content), 0);
+	EXPECT_EQ(content, content1 + content1);
+
+	// errors: the output file is not created if the input file does not exist
+	EXPECT_EQ(append_file(missing, file2), -1);
+	EXPECT_EQ(append_file(missing, missing), -1);
+	EXPECT_FALSE(std::filesystem::exists(missing));
+	EXPECT_EQ(append_file(file1, no_dir), -2);
+	EXPECT_EQ(read_binary_file(missing, content), -1);
+	EXPECT_EQ(content, "");
+
+	std::filesystem::remove(file1);
+	std::filesystem::remove(file2);
+}
+
+
+TEST_F(UtilsTest, convertFileToUtf8)
+{
+	std::filesystem::path dir = std::filesystem::temp_directory_path();
+	std::string filein = (dir / "iode_utils_codepage.txt").string();
+	std::string fileout = (dir / "iode_utils_utf8.txt").string();
+	std::string no_dir = (dir / "iode_utils_no_dir" / "file.txt").string();
+	auto write = [&filein](const std::string& text)
+	{
+		std::ofstream out(filein, std::ios::binary);
+		out.write(text.data(), text.size());
+	};
+	std::string content;
+
+	// OEM
+	write("\x82t\x82\r\n");
+	EXPECT_EQ(convert_file_to_utf8(filein, fileout, false), 0);
+	EXPECT_EQ(read_binary_file(fileout, content), 0);
+	EXPECT_EQ(content, "\xEF\xBB\xBF\xC3\xA9t\xC3\xA9\r\n");
+
+	// ANSI, without byte order mark
+	write("\xE9t\xE9\r\n");
+	EXPECT_EQ(convert_file_to_utf8(filein, fileout, true, false), 0);
+	EXPECT_EQ(read_binary_file(fileout, content), 0);
+	EXPECT_EQ(content, "\xC3\xA9t\xC3\xA9\r\n");
+
+	// same file
+	EXPECT_EQ(convert_file_to_utf8(filein, filein, true, false), 0);
+	EXPECT_EQ(read_binary_file(filein, content), 0);
+	EXPECT_EQ(content, "\xC3\xA9t\xC3\xA9\r\n");
+
+	// errors
+	EXPECT_EQ(convert_file_to_utf8(no_dir, fileout, true), -1);
+	EXPECT_EQ(convert_file_to_utf8(filein, no_dir, true), -2);
+
+	std::filesystem::remove(filein);
+	std::filesystem::remove(fileout);
+}

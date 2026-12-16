@@ -1,5 +1,6 @@
 #pragma once
 #include "api/constants.h"
+#include "api/utils/oem_text.h"    // characters and texts encoded in CP850 (OEM)
 
 #include <string>
 #include <vector>
@@ -12,6 +13,7 @@
 #include <numeric>      // for std::accumulate
 #include <sstream>
 #include <iostream>
+#include <fstream>      // for std::ifstream, std::ofstream
 #include <algorithm>
 #include <stdexcept>
 #include <functional>   // for std::hash
@@ -419,6 +421,202 @@ inline int replace_all(std::string& str, const std::string& repl, const std::str
 }
 
 /**
+ * @brief Replaces (in place) all the occurrences of the word repl by by in str.
+ *        Same behaviour as the scr4 functions SCR_replace_gnl() (with chars != NULL) and
+ *        SCR_replace_word() (word_chars = "_").
+ *
+ * An occurrence of repl is only replaced if the character before and the character after it are
+ * neither a letter (accented CP850 letters included), nor a digit, nor one of word_chars. The
+ * occurrences are searched from left to right and the inserted text is not rescanned.
+ *
+ * For example:
+ * replace_word(str = "AB+ABC+AB_C+AB/2", "AB", "X") gives "X+ABC+AB_C+X/2"
+ * replace_word(str = "\iAB\I+AB", "AB", "X", "_\\") gives "\iAB\I+X"
+ *
+ * Difference with scr4: str grows by itself (SCR_replace_gnl() required a buffer large enough).
+ *
+ * @param str         string to modify
+ * @param repl        word to replace (nothing is done if empty)
+ * @param by          replacement string
+ * @param word_chars  characters considered as part of a word, in addition to the letters and digits
+ * @return            number of replacements
+ */
+inline int replace_word(std::string& str, const std::string& repl, const std::string& by,
+                        const std::string& word_chars = "_")
+{
+    if(repl.empty())
+        return 0;
+
+    auto is_word_char = [&word_chars](const char c)
+    {
+        return is_oem_alnum((unsigned char) c) || word_chars.find(c) != std::string::npos;
+    };
+
+    int nb_replacements = 0;
+    size_t pos = 0;
+    while((pos = str.find(repl, pos)) != std::string::npos)
+    {
+        const size_t end = pos + repl.size();
+        if((pos > 0 && is_word_char(str[pos - 1])) || (end < str.size() && is_word_char(str[end])))
+        {
+            pos = end;
+            continue;
+        }
+        str.replace(pos, repl.size(), by);
+        pos += by.size();
+        nb_replacements++;
+    }
+    return nb_replacements;
+}
+
+/**
+ * @brief Adds a '\' before each '"' and each '\' of a text and (optionally) encloses it in quotes.
+ *        Gives the text written by the scr4 function SCR_fprintf_esc().
+ *
+ * For example, the text  say "hi"  becomes  "say \"hi\"" .
+ *
+ * @param str         text to escape
+ * @param add_quotes  true to add a '"' at the beginning and at the end of the result
+ * @return            escaped text
+ */
+inline std::string escape_text(const std::string& str, const bool add_quotes = true)
+{
+    std::string res;
+    res.reserve(str.size() + 2);
+    if(add_quotes)
+        res += '"';
+    for(const char c : str)
+    {
+        if(c == '"' || c == '\\')
+            res += '\\';
+        res += c;
+    }
+    if(add_quotes)
+        res += '"';
+    return res;
+}
+
+/**
+ * Recursive part of wildcard_match(), see below.
+ *
+ * @param pattern         pattern to match
+ * @param text            text to test
+ * @param case_sensitive  false to ignore the case
+ * @param any             character matching any sequence of characters
+ * @param not_at_start    true if text is not the beginning of the initial text
+ * @param first           character replacing the first character of pattern (0 = not replaced)
+ */
+inline bool wildcard_match_from(const std::string_view pattern, const std::string_view text,
+    const bool case_sensitive, const char any, const bool not_at_start, const char first = 0)
+{
+    // SCR_grep() reads the characters as (signed) char: the accented letters are negative, so they
+    // are neither letters nor equal to their unaccented capital
+    auto is_word_char = [](const char c) { return is_oem_alnum((signed char) c) || c == '_'; };
+    auto same_char = [case_sensitive](const char c1, const char c2)
+    {
+        return c1 == c2 || (!case_sensitive &&
+               oem_upper_char((signed char) c1) == oem_upper_char((signed char) c2));
+    };
+    auto pattern_char = [pattern, first](const size_t i) { return (i == 0 && first != 0) ? first : pattern[i]; };
+
+    if(pattern.size() == 1 && pattern_char(0) == any)
+        return true;
+
+    size_t i = 0, j = 0;
+    while(i < pattern.size())
+    {
+        const bool at_end = j >= text.size();
+        const char p = pattern_char(i);
+        switch(p)
+        {
+            case '\\':
+                // the next character has no special meaning (a final '\' is ignored)
+                i++;
+                if(i == pattern.size())
+                    return at_end;
+                if(at_end || !same_char(pattern[i], text[j])) return false;
+                break;
+            case '?':
+                if(at_end) return false;
+                break;
+            case '@':
+                if(at_end || !is_word_char(text[j])) return false;
+                break;
+            case '&':
+                if(at_end || is_word_char(text[j])) return false;
+                break;
+            case '!':
+            case '|':
+                if(at_end)
+                {
+                    i++;
+                    continue;
+                }
+                // one character ('!' = '&', '|' = '@') or nothing at the start of the text
+                if(wildcard_match_from(pattern.substr(i), text.substr(j), case_sensitive, any, j > 0,
+                                       p == '!' ? '&' : '@'))
+                    return true;
+                return !not_at_start && j == 0 &&
+                       wildcard_match_from(pattern.substr(i + 1), text, case_sensitive, any, true);
+            default:
+                if(p == any)
+                {
+                    i++;
+                    if(i == pattern.size())
+                        return true;
+                    for( ; j < text.size(); j++)
+                        if(wildcard_match_from(pattern.substr(i), text.substr(j), case_sensitive, any, j > 0))
+                            return true;
+                    return false;
+                }
+                if(at_end || !same_char(p, text[j])) return false;
+                break;
+        }
+        i++;
+        j++;
+    }
+    return j == text.size();
+}
+
+/**
+ * @brief Checks if a text matches a pattern containing wildcard characters.
+ *        Same behaviour as the scr4 functions SCR_grep() and SCR_grep_gnl() (which return 0 if
+ *        the text matches).
+ *
+ * The whole text must match. Special characters of pattern:
+ *   - '*' (or the character any): any sequence of characters, even empty;
+ *   - '?': exactly one character;
+ *   - '@': one unaccented letter, digit or '_';
+ *   - '&': one character that is not one of them (so the accented letters match '&');
+ *   - '|': like '@', or nothing at the start or at the end of the text;
+ *   - '!': like '&', or nothing at the start or at the end of the text;
+ *   - '\': removes the special meaning of the next character.
+ * If case_sensitive is false, the letters a-z and A-Z are equal. The accented letters are only
+ * equal to themselves.
+ * If a '*' is not the last character of pattern, the rest of pattern needs at least one character
+ * of text: "A**" and "A*|" do not match "A" ("A*" does).
+ *
+ * For example:
+ * wildcard_match("*e?t*C", "test.c") returns true
+ * wildcard_match("*!A1!*", "2*A1+B") and wildcard_match("*!A1!*", "A1") return true
+ * wildcard_match("*!A1!*", "2*CA1+B") returns false
+ *
+ * Differences with scr4: pattern is not modified during the search; '&' does not match the end of the
+ * text (SCR_grep() then read after the end of the text).
+ *
+ * @param pattern         pattern to match
+ * @param text            text to test
+ * @param case_sensitive  false to ignore the case
+ * @param any             character matching any sequence of characters
+ * @return                true if text matches pattern
+ */
+inline bool wildcard_match(const std::string& pattern, const std::string& text,
+    const bool case_sensitive = false, const char any = '*')
+{
+    return wildcard_match_from(pattern, text, case_sensitive, any, false);
+}
+
+/**
  * @brief Wraps a text into lines of at most lg characters.
  * Same behaviour as the scr4 function SCR_text().
  *
@@ -593,6 +791,43 @@ inline std::string format_double_value(double value, int lg, int nb_decimals)
     std::string res = format_double_fixed_width(value, lg, nb_decimals);
     // removes the spaces (same as SCR_sqz())
     res.erase(std::remove(res.begin(), res.end(), ' '), res.end());
+    return res;
+}
+
+/**
+ * @brief Formats an integer according to a mask. Same behaviour as the scr4 function SCR_fmt_long().
+ *
+ * The result has the same length as mask. From right to left, each character '9', 'X', 'x' or '0' of
+ * mask is replaced by the next digit of value. When there are no digits left, '9', 'X' and 'x' are
+ * replaced by ' ' and '0' by '0'. The other characters of mask are kept. The digits that do not fit
+ * in mask are lost (no error).
+ *
+ * For example:
+ * format_long(123456, "9990-00-00") returns "  12-34-56"
+ * format_long(123456, "TVA : 000-000-000") returns "TVA : 000-123-456"
+ * format_long(123456, "999") returns "456"
+ *
+ * @param value  value to format. A negative value is converted to unsigned long, as in scr4: its digits
+ *               (4294967295 for -1 on Windows) depend on the size of a long
+ * @param mask   format of the result
+ * @return       formatted value
+ */
+inline std::string format_long(const long value, const std::string& mask)
+{
+    std::string digits = std::to_string((unsigned long) value);
+    std::string res = mask;
+    for(auto it = res.rbegin(); it != res.rend(); ++it)
+    {
+        if(*it != '9' && *it != 'x' && *it != 'X' && *it != '0')
+            continue;
+        if(!digits.empty())
+        {
+            *it = digits.back();
+            digits.pop_back();
+        }
+        else if(*it != '0')
+            *it = ' ';
+    }
     return res;
 }
 
@@ -1187,6 +1422,121 @@ inline std::string add_file_extension(const std::string& filepath, const std::st
         p_filepath = p_filepath.replace_extension(ext);
 
     return p_filepath.string();
+}
+
+/**
+ * @brief Replaces the extension of a file name, or adds it if there is none.
+ *        Same behaviour as the scr4 function SCR_change_ext().
+ *
+ * The extension is the text from the last '.' found after the last '/', '\', ':' or '!'. Unlike
+ * with std::filesystem::path::replace_extension(), a name starting with a '.' is an extension
+ * (".rep" -> ".a2m"), and the characters ':', '!' and '\' are separators on every platform.
+ *
+ * For example:
+ * change_file_extension("test.idx", ".dat"), change_file_extension("test.", ".dat") and
+ * change_file_extension("test", ".dat") return "test.dat"
+ * change_file_extension("dir.1/test", ".dat") returns "dir.1/test.dat"
+ * change_file_extension("test.dat", "") returns "test"
+ *
+ * Difference with scr4: ext may start with its '.' (as for add_file_extension()).
+ *
+ * @param filepath  file name
+ * @param ext       new extension, with or without the '.', or "" to remove the extension
+ * @return          file name with the new extension
+ */
+inline std::string change_file_extension(const std::string& filepath, const std::string& ext)
+{
+    std::string res = filepath;
+    const size_t pos = res.find_last_of(":!.\\/");
+    if(pos != std::string::npos && res[pos] == '.')
+        res.erase(pos);
+    if(!ext.empty())
+        res += (ext[0] == '.') ? ext : "." + ext;
+    return res;
+}
+
+/**
+ * Reads the whole content of a file in binary mode (no CR/LF translation).
+ *
+ * @param [in]  filepath  file name
+ * @param [out] content   content of the file
+ * @return                0, -1 if the file cannot be opened, -3 if it cannot be read
+ */
+inline int read_binary_file(const std::string& filepath, std::string& content)
+{
+    content.clear();
+    std::ifstream in(filepath, std::ios::binary);
+    if(!in)
+        return -1;
+    char buf[8192];
+    while(in.read(buf, sizeof(buf)) || in.gcount() > 0)
+        content.append(buf, (size_t) in.gcount());
+    return in.bad() ? -3 : 0;
+}
+
+/**
+ * @brief Appends the content of a file to another file (binary copy), created if it does not exist.
+ *        Same behaviour as the scr4 function SCR_append_file().
+ *
+ * Differences with scr4:
+ *   - if filein and fileout are the same file, its content is doubled (SCR_append_file() may read
+ *     again what it has just written);
+ *   - fileout is not created if filein cannot be read.
+ *
+ * @param filein   file to read
+ * @param fileout  file to extend
+ * @return         0 on success, -1 if filein cannot be opened, -2 if fileout cannot be opened,
+ *                 -3 on a read error, -4 on a write error
+ */
+inline int append_file(const std::string& filein, const std::string& fileout)
+{
+    std::string content;
+    int rc = read_binary_file(filein, content);
+    if(rc != 0)
+        return rc;
+
+    std::ofstream out(fileout, std::ios::binary | std::ios::app);
+    if(!out)
+        return -2;
+    out.write(content.data(), (std::streamsize) content.size());
+    out.close();
+    return out ? 0 : -4;
+}
+
+/**
+ * @brief Converts an OEM or ANSI file to UTF-8 (binary copy: the ends of line are not changed).
+ *        Same behaviour as the scr4 function SCR_ConvertToUTF8(). See oem_ansi_to_utf8()
+ *        (api/utils/oem_text.h) for the conversion tables and their limits.
+ *
+ * Differences with scr4:
+ *   - filein and fileout may be the same file (SCR_ConvertToUTF8() emptied it);
+ *   - the read and write errors are reported (codes -3 and -4);
+ *   - the ANSI character 149 gives a valid UTF-8 character;
+ *   - the null characters are kept (removed by scr4);
+ *   - no standard input or output (NULL file names in scr4).
+ *
+ * @param filein     file to convert
+ * @param fileout    converted file (overwritten)
+ * @param from_ansi  true if filein is an ANSI file, false if it is an OEM file
+ * @param add_bom    true to start fileout with the UTF-8 byte order mark (EF BB BF)
+ * @return           0 on success, -1 if filein cannot be opened, -2 if fileout cannot be created,
+ *                   -3 on a read error, -4 on a write error
+ */
+inline int convert_file_to_utf8(const std::string& filein, const std::string& fileout,
+                                const bool from_ansi, const bool add_bom = true)
+{
+    std::string content;
+    int rc = read_binary_file(filein, content);
+    if(rc != 0)
+        return rc;
+
+    std::ofstream out(fileout, std::ios::binary);
+    if(!out)
+        return -2;
+    const std::string utf8 = (add_bom ? "\xEF\xBB\xBF" : "") + oem_ansi_to_utf8(content, from_ansi);
+    out.write(utf8.data(), (std::streamsize) utf8.size());
+    out.close();
+    return out ? 0 : -4;
 }
 
 /**
