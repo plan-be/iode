@@ -11,11 +11,9 @@
 int     A2MNBRPEN   = 12;
 int     A2MNBRBRUSH  = 6;
 
-extern  A2MPEN      *A2mFrGrfdPen;
-extern  A2MBRUSH    *A2mFrGrfdBrush;
-
-A2MPEN      *A2mFrGrfdPen;
-A2MBRUSH    *A2mFrGrfdBrush;
+// pens and brushes of the MIF graphs (filled by A2mFrGrfPrepare()): 0 = default, then the series
+A2MPEN      A2mFrGrfdPen[12];
+A2MBRUSH    A2mFrGrfdBrush[6];
 
 A2MPEN      A2mFrGridPen = {0.5, "Grid", 0, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0}};
 
@@ -33,10 +31,6 @@ int A2mFrGrfPrepare(void)
     int         i, j, p;
     A2MPEN      *Pen;
     A2MBRUSH    *Brush;
-
-    /* Alloc des A2MPEN et des A2MBRUSH */
-    A2mFrGrfdPen   = (A2MPEN *) SCR_malloc(A2MNBRPEN * sizeof(A2MPEN));
-    A2mFrGrfdBrush = (A2MBRUSH *) SCR_malloc(A2MNBRBRUSH * sizeof(A2MBRUSH));
 
     /* Default pen */
     Pen = A2mFrGrfdPen;

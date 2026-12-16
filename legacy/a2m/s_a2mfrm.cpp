@@ -1494,12 +1494,15 @@ int A2mFrGrfPolyBar(int axis, std::span<const double> vals, double width, int pr
 int A2mFrGrfGetPen(int props, A2MPEN& pen)
 {
     extern A2MPEN      A2mFrGridPen;
-    extern  A2MPEN     *A2mFrGrfdPen;
+    extern A2MPEN      A2mFrGrfdPen[12];
+    extern int         A2MNBRPEN;
 
     if(props < 0)
         pen = A2mFrGridPen;
-    else
-        pen = A2mFrGrfdPen[props];
+    else if(props == 0)
+        pen = A2mFrGrfdPen[0];
+    else    // series pens 1..A2MNBRPEN-2 (the last one is not defined): cycle when there are more series
+        pen = A2mFrGrfdPen[1 + (props - 1) % (A2MNBRPEN - 2)];
     return(0);
 }
 
@@ -1507,9 +1510,13 @@ int A2mFrGrfGetPen(int props, A2MPEN& pen)
 /*NH*/
 int A2mFrGrfGetBrush(int props, A2MBRUSH& brush)
 {
-    extern  A2MBRUSH    *A2mFrGrfdBrush;
+    extern A2MBRUSH    A2mFrGrfdBrush[6];
+    extern int         A2MNBRBRUSH;
 
-    brush = A2mFrGrfdBrush[props];
+    if(props <= 0)
+        brush = A2mFrGrfdBrush[0];
+    else    // series brushes 1..A2MNBRBRUSH-1: cycle when there are more bar series
+        brush = A2mFrGrfdBrush[1 + (props - 1) % (A2MNBRBRUSH - 1)];
     return(0);
 }
 
