@@ -344,6 +344,7 @@ int CppUngetc(CPPFILE * cpp, int ch)
 {
     U_ch    buf[2];
 
+    if(ch == EOF) return(0);    /* EOF is not a character: (U_ch)EOF would be read back as 0xFF */
     buf[0] = ch;
     buf[1] = 0;
     CppRecord(cpp, buf);
