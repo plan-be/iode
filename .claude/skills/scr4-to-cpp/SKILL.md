@@ -54,8 +54,8 @@ migrated.
 
 Goal of the migration: replace `char*`, `unsigned char*` and `U_ch*` by `std::string` everywhere
 it is possible. The helpers are in [api/utils/utils.h](../../../api/utils/utils.h), which includes
-[api/utils/oem_text.h](../../../api/utils/oem_text.h) (CP850 characters and texts; std library only,
-shared with `legacy/a2m`). Each helper was compared with its scr4 function on many random inputs
+[api/utils/oem_text.h](../../../api/utils/oem_text.h) (CP850 characters and texts, conversion between code pages; only
+the std library and the Windows API or iconv, shared with `legacy/a2m`). Each helper was compared with its scr4 function on many random inputs
 (inventory and comparison of 2026-12-16): the differences are in the *Notes*.
 
 The folder is **not** marked `scr4_only`: it is still used by `api/`, `pyiode/` and `tests/`.
@@ -217,13 +217,19 @@ The `std::isxxx`/`std::toxxx` functions depend on the current C locale: do not u
 
 ### Code pages
 
-For the real conversion CP850 <-> UTF-8, see `oem_to_utf8()` / `utf8_to_oem()` in utils.h.
+All the conversions are made by `convert_codepage(text, from, to)` (oem_text.h), between
+`CODEPAGE_OEM` (CP850), `CODEPAGE_ANSI` (CP1252) and `CODEPAGE_UTF8`, with the Windows API or iconv.
+`oem_to_utf8()` / `utf8_to_oem()` (utils.h) and the helpers below are based on it. **They do not give the
+same results as scr4**, whose tables are wrong for many characters (decision of 2026-12-16: the
+real conversion is used, also in the output of `legacy/a2m`). The usual accented letters do not change.
+A character without equivalent gives a similar one or `?` (chosen by the system: it may differ
+between Windows and Linux). Replacing a scr4 call is thus a visible bug fix: add it to the changelog.
 
 | scr4 | C++ replacement | Notes |
 |------|-----------------|-------|
-| `SCR_OemToAnsiChar(ch)`, `SCR_AnsiToOemChar(ch)` | `oem_to_ansi_char(ch)`, `ansi_to_oem_char(ch)` (oem_text.h) | Same table as scr4 (`SCR_ANSI_TBL`). Used by `$SysAnsiToOem` / `$SysOemToAnsi` (`api/report/commands/b_fsys.cpp`), char by char on a file. The table is scr4's own, **not** the Windows conversion CP850 <-> CP1252: most accented letters are right, but `ø`, `Ø`, `ã`, `Ã`, `õ`, `Õ`, `ð`, `Ð`, `þ`, `Þ` give other chars. **It is not a bijection**: the 128 OEM codes give only 109 ANSI codes (the last OEM code wins). For the 19 ANSI codes never produced, `SCR_AnsiToOemChar` returned **uninitialised memory**; `ansi_to_oem_char()` returns them unchanged. |
+| `SCR_OemToAnsiChar(ch)`, `SCR_AnsiToOemChar(ch)` | `oem_to_ansi_char(ch)`, `ansi_to_oem_char(ch)` (oem_text.h) | Used by `$SysAnsiToOem` / `$SysOemToAnsi` (`api/report/commands/b_fsys.cpp`), char by char on a file. The scr4 table is wrong for 59 OEM codes (`ø`, `Ø`, `ã`, `Ã`, `õ`, `Õ`, `ð`, `Ð`, `þ`, `Þ`, `©`, `®`, `¶`, box drawing...), is not a bijection, and `SCR_AnsiToOemChar` returned **uninitialised memory** for 19 ANSI codes. In C++, the codes 160-255 of ANSI are converted to OEM and back without loss. |
 | `SCR_OemToAnsi(in, out)`, `SCR_AnsiToOem(in, out)` | `oem_to_ansi(str)`, `ansi_to_oem(str)` (oem_text.h) | `SCR_AnsiToOem` loops on the length of its **output** buffer: it is only right when used in place (its only caller, `k_itxt.cpp`, does). |
-| `SCR_ConvertToUTF8(in, out, bom, ansi)` | `convert_file_to_utf8(in, out, from_ansi, add_bom)` (utils.h) | **The order of the last two arguments is reversed.** Same file and return codes 0, -1, -2 (tested in `UtilsTest.convertFileToUtf8`), except: `in` and `out` can be the same file, read / write errors reported (-3, -4), null chars kept, valid UTF-8 for the ANSI code 149. Text version: `oem_ansi_to_utf8(str, from_ansi)` (oem_text.h). The tables of scr4 are kept although they are not right: see bug 13 below. |
+| `SCR_ConvertToUTF8(in, out, bom, ansi)` | `convert_file_to_utf8(in, out, from_ansi, add_bom)` (utils.h) | **The order of the last two arguments is reversed.** Same return codes 0, -1, -2 (tested in `UtilsTest.convertFileToUtf8`); read / write errors also reported (-3, -4), `in` and `out` can be the same file, null chars kept. The scr4 tables are wrong for 66 OEM and 48 ANSI codes. Text version: `oem_ansi_to_utf8(str, from_ansi)` (oem_text.h). |
 
 ### File names and files
 
@@ -303,9 +309,8 @@ Found on 2026-12-16 by reading the code (not reproduced by a test, not fixed yet
 12. `SCR_rename()` fails if the target exists (see *File names and files*): keep this in `$SysMoveFile`
     unless the user asks otherwise.
 13. `$SysAnsiToUTF8` is wrong for the ANSI codes 128-175 (`£`, `§`, `©`, `«`...: they are converted as OEM
-    chars), and `$SysOemToUTF8` for the codes that are not letters (mainly the box-drawing chars).
-    `convert_file_to_utf8()` keeps these results. Ask the user before changing them
-    (`oem_to_utf8()` is the right conversion for OEM).
+    chars), `$SysOemToUTF8` for 66 OEM codes, `$SysOemToAnsi`, `$SysAnsiToOem`, `@ansi()` and the titles
+    of the graphs for the codes listed in *Code pages*. Fix: the helpers of *Code pages*.
 
 ### Callers without a test
 
@@ -840,7 +845,7 @@ and converted to C++. It is compiled as the static library `legacy_a2m`, linked 
 (see `legacy/a2m/CMakeLists.txt`). **`legacy_a2m` does not use scr4** and must not use any
 function or global of `iode_c_api` either (no circular dependency between static libraries):
 it only uses the std library, the Windows API and `api/utils/oem_text.h` (header-only helpers on
-the CP850 characters: conversion to ANSI, uppercase, character classes). Never add a call to scr4
+the CP850 characters: conversion between code pages, uppercase, character classes). Never add a call to scr4
 in this folder. Its single header is included as `legacy/a2m/s_a2m.h`. What replaced scr4 in it:
 
 | scr4 | `legacy/a2m/` |
