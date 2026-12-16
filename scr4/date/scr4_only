@@ -1,5 +1,4 @@
-scr4_only: the functions of this folder (scr4/date) are only used inside the scr4/ folder
-(and by the legacy A2M engine legacy/a2m/, formerly scr4/a2m/).
+scr4_only: the functions of this folder (scr4/date) are only used inside the scr4/ folder.
 
 Checked on 2026-12-14: no function defined in scr4/date/*.c is used in api/, tests/,
 pyiode/ or gui/.

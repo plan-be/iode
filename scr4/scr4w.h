@@ -249,12 +249,6 @@ extern HPEN    WSCR_PENS[];
 extern int     WSCR_TERM_H, WSCR_TERM_W;
 extern int     WSCR_NOCOLOR; /* JMP 29-04-00 */
 
-extern int         WprFONTH, WprFONTW, WprHORZRES, WprVERTRES, WprOFFSETX, WprOFFSETY; /* JMP 31-03-2004 */
-extern int         WprLOGX, WprLOGY, WprCOUR10H, WprCOUR10W;
-extern int         WprMARGL, WprMARGH, WprNL, WprNC;
-extern int         WprCurLine, WprCurCol;
-extern int         WprChENLARGED, WprChCONDENSED;
-
 extern char *WSCR_FONTNAME;
 extern int  WSCR_FONTSIZE;
 
@@ -262,9 +256,6 @@ extern int  WSCR_FONTSIZE;
 #ifdef __cplusplus
 }
 #endif
-
-/* ====== FNS PROTOTYPES =========================== */
-#include "wsys/s_prowin.h"
 
 extern HWND WscrMain(int, U_ch **);
 

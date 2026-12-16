@@ -615,6 +615,9 @@ extern int WscrDOSUserInit(int argc,char *argv[]);
 /* s_wgetms.c */
 extern long WscrGetMS(void);
 
+/* s_sleep.c */
+extern int SCR_sleep(int ms);
+
 /* s_cmtscr.c */
 extern int PG_display_scr(PAGE *pg);
 
