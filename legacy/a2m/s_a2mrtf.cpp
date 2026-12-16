@@ -710,7 +710,7 @@ int A2mRtfCellxs(A2MTBL& at, int line, int hbf, int hline)
 	    if(hline || fl == line)          fprintf(A2M_fdrtf, "\\clbrdrt");
 	    if(ll == line)          fprintf(A2M_fdrtf, "\\clbrdrb");
 	    }
-	fprintf(A2M_fdrtf, "\\cellx%d", pos);
+	fprintf(A2M_fdrtf, "\\cellx%ld", pos);
 	i += nc - 1;
 	}
 
