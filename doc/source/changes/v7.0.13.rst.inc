@@ -16,6 +16,9 @@ Improvements
   ``VmRSS`` on Linux) and ``FREE`` the physical memory available on the machine. The values ``NBA`` and ``NBB``
   were removed: they counted the blocks of an internal allocator that IODE no longer uses, and ``FREE`` was wrong
   (negative) above 2 GB and always 0 on Linux.
+- C++ API: the file ``swf.ini`` (settings of the FusionCharts graphs in the HTML output), searched in the
+  directory of the program, is no longer read: the default settings are always used. They were missing
+  in the HTML files written without header (``$PrintHtmlStrip``).
 
 
 Fixed Bugs

@@ -186,9 +186,6 @@ void A2MHTML::write_head(FILE * fd, const std::string& base)
 {
     //int     i;
     extern  int A2M_SWF_NOGIF;
-    extern U_ch    SWF_JSPATH[256],
-           SWF_JSEXPORTPATH[256];
-    extern int     SWF_EXPORTENABLED;
 
 
     fprintf(fd, "<HTML>\n<HEAD>\n");
@@ -216,13 +213,7 @@ void A2MHTML::write_head(FILE * fd, const std::string& base)
         fprintf(fd, "<base target=\"%s\">\n", base.c_str());
 
     if(A2M_SWF_NOGIF) {
-        A2mSWFIni();
-        fprintf(fd, "<script language=\"JavaScript\" src=\"%s\"></script>", SWF_JSPATH);
-        if(SWF_JSEXPORTPATH[0] != 0) {
-            fprintf(fd, "<script language=\"JavaScript\" src=\"%s\"></script>", SWF_JSEXPORTPATH);
-            SWF_EXPORTENABLED = 1;
-        }
-        else SWF_EXPORTENABLED = 0;
+        fprintf(fd, "<script language=\"JavaScript\" src=\"https://www.plan.be/FusionChartsXT/FusionCharts.js\"></script>");
     }
 
     fprintf(fd, "\n<META NAME=\"GENERATOR\" CONTENT=\"SCR4_A2H\">\n");
@@ -1399,29 +1390,3 @@ int A2mOemToAnsi(FILE * fd, unsigned char * title)
     }
     return(0);
 }
-
-
-int A2mGetModulePath(char *buf)
-{
-    //HANDLE hInst;                                     // JMP 22/11/2011
-    int         i;
-
-    //hInst = GetModuleHandle(NULL); // JMP 22/11/2011
-    //GetModuleFileName(hInst, buf, 256); // JMP 22/11/2011
-#ifdef LINUX
-    //extern char *getexecname();
-    //if(getexecname()) strcpy(buf, getexecname());  // JMP 31/10/2012
-    strcpy(buf, "./");
-#else
-    GetModuleFileName(NULL, buf, 256);
-#endif
-    for(i = (int)strlen(buf); i > 0 && buf[i] != '\\' && buf[i] != '/'; i--);  // JMP 22/11/2011
-    buf[i] = 0;
-    return(0);
-}
-
-
-
-
-
-
