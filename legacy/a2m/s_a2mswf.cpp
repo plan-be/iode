@@ -2,7 +2,6 @@
 #include "s_a2m.h"
 
 int A2mOemToAnsi(FILE *fd, unsigned char *title);
-int A2mGetModulePath(char *buf);
 int DrawVLine(double rper, int nbper);
 
 /****************** SWF ***************************/
@@ -10,16 +9,14 @@ int DrawVLine(double rper, int nbper);
 /* Public SWF */
 int     A2M_SWF_NOGIF = 1; /* GB 15-06-10 */
 
-/* Private SWF */
-U_ch    SWF_JSPATH[256];
-U_ch    SWF_JSEXPORTPATH[256];
-U_ch    SWF_PHPEXPORTPATH[256];
-U_ch    SWF_GRAPHPATH[256];
-U_ch    SWF_PALETTE[256];
-U_ch    SWF_FONTNAME[256];
-U_ch    SWF_FONTCOLOR[256];
-int     SWF_ANIMATE, SWF_DEBUG, SWF_ROUNDED, SWF_BORDER, SWF_GRADIENT, SWF_EXPORTENABLED,
-	SWF_ANCHORS, SWF_FONTSIZE;
+/* Settings of the FusionCharts graphs (they were read in the file swf.ini, no longer supported) */
+static const char *SWF_PHPEXPORTPATH = "";
+static const char *SWF_GRAPHPATH = "/FusionCharts/Charts";
+static const char *SWF_PALETTE = "";
+static const char *SWF_FONTNAME = "Verdana";
+static const char *SWF_FONTCOLOR = "FFFFFF";
+static const int  SWF_ANIMATE = 0, SWF_DEBUG = 0, SWF_ROUNDED = 0, SWF_BORDER = 0, SWF_GRADIENT = 0,
+                  SWF_EXPORTENABLED = 0, SWF_ANCHORS = 0, SWF_FONTSIZE = 10;
 
 
 char *A2mPerReal2a(double rper, int nbper)
@@ -195,56 +192,6 @@ int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt)
 
     return(0);
 
-}
-
-/****************** SWF ***************************/
-
-int A2mSWFIni()
-{
-    char filename[256], buf[256];
-
-    A2mGetModulePath(filename);
-    strcat(filename, "\\swf.ini");
-
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"JSPATH", (U_ch *)buf, 255) == 0)
-	strcpy((char *)SWF_JSPATH, buf);
-    else strcpy((char *)SWF_JSPATH, "https://www.plan.be/FusionChartsXT/FusionCharts.js");
-
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"JSEXPORTPATH", (U_ch *)buf, 255) == 0)
-	strcpy((char *)SWF_JSEXPORTPATH, buf);
-    else SWF_JSEXPORTPATH[0] = 0;
-
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"PHPEXPORTPATH", (U_ch *)buf, 255) == 0)
-	strcpy((char *)SWF_PHPEXPORTPATH, buf);
-    else SWF_PHPEXPORTPATH[0] = 0;
-
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"GRAPHPATH", (U_ch *)buf, 255) == 0)
-	strcpy((char *)SWF_GRAPHPATH, buf);
-    else strcpy((char *)SWF_GRAPHPATH, "/FusionCharts/Charts");
-
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"PALETTE", (U_ch *)buf, 255) == 0)
-	strcpy((char *)SWF_PALETTE, buf);
-    else SWF_PALETTE[0] = 0;
-
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"FONTNAME", (U_ch *)buf, 255) == 0)
-	strcpy((char *)SWF_FONTNAME, buf);
-    else strcpy((char *)SWF_FONTNAME, "Verdana");
-
-    if(IniReadTxtParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"FONTCOLOR", (U_ch *)buf, 255) == 0)
-	strcpy((char *)SWF_FONTCOLOR, buf);
-    else strcpy((char *)SWF_FONTCOLOR,"FFFFFF");
-
-    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"ANIMATE", &SWF_ANIMATE);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"DEBUG", &SWF_DEBUG);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"ROUNDED", &SWF_ROUNDED);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"GRADIENT", &SWF_GRADIENT);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"BORDER", &SWF_BORDER);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"MAXANCHORS", &SWF_ANCHORS);
-    SWF_FONTSIZE = 10;
-    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"FONTSIZE", &SWF_FONTSIZE);
-    IniReadNumParm((U_ch *)filename, (U_ch *)"SWF", (U_ch *)"EXPORTENABLED", &SWF_EXPORTENABLED);
-    
-    return(0);
 }
 
 int DrawVLine(double rper, int nbper)

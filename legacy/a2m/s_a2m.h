@@ -1007,7 +1007,6 @@ int A2mGdiEMFGrf(const std::string& a2mfile,const std::string& outfile);
 
 /* s_a2mswf.cpp */
 int A2mSWF_HTML(FILE* fd, int w, int h, A2MGRF& grf, int cnt);
-int A2mSWFIni(void);
 
 /* s_a2mgif.c (not part of legacy_a2m: A2mGIF_HTML() is a stub in s_a2mhtm.cpp) */
 int A2mGIF_HTML(A2MGRF& go, const std::string& filename);
