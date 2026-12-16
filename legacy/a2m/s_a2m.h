@@ -1091,27 +1091,6 @@ int A2mGIF_HTML(A2MGRF& go, const std::string& filename);
 /* s_a2mmd.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewMDOutput();
 int A2mToMD(const std::string& a2mfile, const std::string& outfile);
-int A2mMDInit(const std::string& outfile);
-std::string A2mReadFile(const std::string& filename);
-int A2mMDEnd(const std::string& outfile);
-int A2mMDCalcBlc(A2MPAR& ap);
-std::string A2mMDCalcResetAttr(void);
-std::string A2mMDCalcAttr(A2MPAR& ap, int n, const A2MFNT& fntt);
-int A2mMDPrintAttr(A2MPAR& ap, int n, A2MFNT& fntt);
-std::string A2mMDCalcChar(int ch, int code);
-std::string A2mMDAFrame(const std::string& filename);
-std::string A2mMDFNote(const std::string& ref);
-int A2mMDPrintFNotes(void);
-std::string A2mMDCalcStr(A2MPAR& ap, int n, const std::optional<A2MFNT>& fntt, int tbl, int code);
-std::string A2mMDCalcStrs(A2MPAR& ap, const std::optional<A2MFNT>& fnt, int tbl, int code);
-std::string A2mMDCalcPar(A2MPAR& ap, int tbl, int tcol);
-int A2mMDPrintPar(A2MPAR& ap, int tbl, int tcol);
-int A2mMDFindTag(A2MPPR& pp, std::string& tag);
-int A2mMDCalcTagFnt(const std::string& tag, A2MFNT& fnt);
-int A2mMDGetCenter(A2MPAR& ap);
-int A2mMDPrintTbl(A2MTBL& at);
-int A2mMDPrintGrf(A2MGRF& ag);
-int A2mMDAnchor(const std::string& ref);
 
 /* s_a2mtch.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewChrtOutput();
