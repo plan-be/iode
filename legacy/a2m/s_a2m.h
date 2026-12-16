@@ -950,57 +950,62 @@ int A2mGrfLabel(int nbr,int type,A2MPAR& title,int props);
 int A2mGrfPolyLine(int axis,std::span<const double> vals,int props);
 
 #if defined(DOSWIN) || defined(SCRW32) || defined(WINDOWS)
+/**
+ *  @brief Output printed page by page by the Windows GDI: printer (A2MGDIPRT, s_a2mgdi.cpp), EMF and
+ *         WMF files (A2MGDIMF, s_a2memf.cpp). init() sets the margins and the size of the page. All the
+ *         sizes are in pixels.
+ */
+struct A2MGDI : A2MOUTPUT
+{
+    int     gd_margx = 0;           /* Left, top and right margins */
+    int     gd_margy = 0;
+    int     gd_margx2 = 0;
+    int     gd_w = 0;               /* Width and height of the page, without the margins */
+    int     gd_h = 0;
+    int     gd_cury = 0;            /* Current position in the page */
+    int     gd_curpage = 1;         /* Number of the current page */
+    std::vector<std::unique_ptr<A2MOBJ>> gd_objs;   /* Objects kept with the next one, not yet printed */
+
+    void add_obj(std::unique_ptr<A2MOBJ> ao) override;
+    int end() override;
+
+    /// closes the output opened by init()
+    virtual void close() = 0;
+
+    /// computes the size of the object in the page (ao_w, ao_h, ao_spaceb...)
+    void calc_obj_size(A2MOBJ& ao);
+
+    /// prints the object, whose size is known, at the current position
+    void write_obj(A2MOBJ& ao);
+
+private:
+    friend struct A2MGDIDEV;        // graph device
+
+    void set_margins(A2MMARGINS& am);
+    void write_par(A2MPAR& ap, int x, int y, int w, int just);
+    int write_str_line(A2MSTRLIST& as, int from, int x, int y);
+    void write_line(A2MLINE& al);
+    int write_tbl_hbf_lines(A2MTBL& at, int from, int nc, int hbf, int i, int wr);
+    void write_tbl_hbf(A2MTBL& at, int from, int nc, int hbf);
+    void write_tbl_cell(A2MTBL& at, int line, int from, int j, int nc, int& cx, int cy, int& ch, int wr);
+    void write_sub_tbl(A2MTBL& at, int from, int nc, int w);
+    void write_tbl(A2MTBL& at);
+    void write_grf(A2MGRF& ag);
+    void form_feed();
+    void page_title(const std::string& txt, int yt, int yr, int just);
+    void page_head();
+    void page_foot();
+    void print_waiting_objs();
+};
+
 /* s_a2mgdi.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewGdiPrinterOutput(HWND hWndOwner);
-int A2mGdiPrinterInit(HWND hWndOwner,int Dlg,const std::string& JobTitle);
-void A2mGdiSetCatalog(const std::shared_ptr<A2MPPRCAT>& pprs);
-int A2mGdiAllInit(void);
-int A2mGdiPrinterEnd(void);
-int A2mGdiAllEnd(void);
 int A2mToGdiPrinter(HWND hWndOwner,int Dlg,const std::string& JobTitle,const std::string& a2mfile);
-int A2mGdiPrintObj(std::unique_ptr<A2MOBJ> ao);
-int A2mCalcObjSize(A2MOBJ& ao,int w);
-int A2mGdiWriteObj(A2MOBJ& ao);
-int A2mGdiPrepPar1(A2MPAR& ap);
-int A2mGdiPrepPar2(A2MPAR& ap,int w);
-int A2mPtsToPix(int pts);
-int A2mGdiWritePar(A2MPAR& ap,int x,int y,int w,int just);
-int A2mGdiCalcLineWH(A2MSTRLIST& as,int from,int& w,int& h);
-int A2mGdiPrintLine(A2MSTRLIST& as,int from,int x,int y);
-int A2mGdiCalcRect(A2MPAR& ap,int marg);
-int A2mGdiCalcSubRect(A2MSTRLIST& as,int from,int to,long& w,long& h);
-int A2mGdiSetFont(A2MFNT& fnt);
-int A2mGdiCalcSizes(A2MPAR& ap);
-int A2mGdiPrepTbl1(A2MTBL& at);
-int A2mGdiPrepTblWs(A2MTBL& at,int w);
-int A2mGdiPrepTbl2(A2MTBL& at);
-int A2mGdiCalcTblH(A2MTBL& at);
-int A2mGdiTblTitleH(A2MTBL& at);
-int A2mGdiTblFootnoteH(A2MTBL& at);
-int A2mGdiSubTblH(A2MTBL& at,int from,int nc,int hbf);
-int A2mGdiCalcTblW(A2MTBL& at,int from,int nc);
-int A2mWriteTblHBFwr(A2MTBL& at,int from,int nc,int hbf,int i,int wr);
-int A2mWriteTblHBF(A2MTBL& at,int from,int nc,int hbf);
-int A2mWriteTblCellwr(A2MTBL& at,int line,int from,int j,int nc,int& cx,int cy,int& ch,int wr);
-int A2mGdiWriteSubTbl(A2MTBL& at,int from,int nc,int w);
-int A2mGdiWriteTbl(A2MTBL& at);
-int A2mFormFeed(void);
-int A2mPageTitle(const std::string& txt,int yt,int yr,int just);
-int A2mPageHead(void);
-int A2mPageFoot(void);
 int A2mGdiReadIni(const std::string& filename);
-int A2mGdiPrepGrf(A2MGRF& ag);
-int A2mGdiWriteGrf(A2MGRF& ag);
-int A2mGdiTsf(double x1,double y1,int& gx1,int& gy1);
-int A2mGdiSetPen(int pen);
 
 /* s_a2memf.cpp */
 std::unique_ptr<A2MOUTPUT> A2mNewGdiEMFOutput(int w,int h);
 std::unique_ptr<A2MOUTPUT> A2mNewGdiWMFOutput(int w,int h);
-int A2mGdiEMFInit(const std::string& filename,int w,int h);
-int A2mGdiEMFEnd(void);
-int A2mGdiWMFEnd(void);
-int A2mGdiWMFInit(const std::string& filename,int w,int h);
 int A2mToGdiEMF(const std::string& a2mfile,const std::string& outfile,int w,int h);
 int A2mGdiEMFGrf(const std::string& a2mfile,const std::string& outfile);
 

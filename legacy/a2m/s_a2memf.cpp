@@ -12,32 +12,31 @@ int A2mToGdiEMF(void)
 #include <scr4w.h>
 #include "s_a2m.h"
 
-extern int  A2M_GDI_W, A2M_GDI_H;
-extern int  A2M_GDI_MARGX, A2M_GDI_MARGY;
-
 /**
  *  @brief Enhanced metafile (EMF) or metafile (WMF) output.
  */
-struct A2MGDIMF : A2MOUTPUT
+struct A2MGDIMF : A2MGDI
 {
     bool    gm_wmf;         /* true: WMF, false: EMF */
     int     gm_w, gm_h;     /* Width and height of the picture (mm) */
 
     A2MGDIMF(bool wmf, int w, int h) : gm_wmf(wmf), gm_w(w), gm_h(h) {}
 
-    void add_obj(std::unique_ptr<A2MOBJ> ao) override { A2mGdiPrintObj(std::move(ao)); }
-
-    int end() override
+    void close() override
     {
-        A2mGdiPrintObj(nullptr);
-        return gm_wmf ? A2mGdiWMFEnd() : A2mGdiEMFEnd();
+        if(gm_wmf) WprWMFEnd();
+        else       WprEMFEnd();
     }
 
 protected:
     int init(int ask) override
     {
-        if(gm_wmf ? A2mGdiWMFInit(ou_outfile, gm_w, gm_h) : A2mGdiEMFInit(ou_outfile, gm_w, gm_h)) return(-1);
-        A2mGdiSetCatalog(ou_pprs);
+        char*   filename = (char *)ou_outfile.c_str();
+
+        if(gm_wmf ? WprWMFInit(filename, gm_w, gm_h) : WprEMFInit(filename, gm_w, gm_h, 0L)) return(-1);
+        gd_margx = gd_margy = 0;    /* JMP 24-02-98 */
+        gd_w = WprHORZRES;          /* JMP 24-02-98 */
+        gd_h = WprVERTRES;          /* JMP 24-02-98 */
         return(0);
     }
 };
@@ -53,45 +52,6 @@ std::unique_ptr<A2MOUTPUT> A2mNewGdiWMFOutput(int w, int h)
 {
     return std::make_unique<A2MGDIMF>(true, w, h);
 }
-
-/*NH*/
-int A2mGdiEMFInit(const std::string& filename, int w, int h)
-{
-    if(WprEMFInit((char *)filename.c_str(), w, h, 0L)) return(-1);
-    A2mGdiAllInit();
-    A2M_GDI_MARGX = A2M_GDI_MARGY = 0; /* JMP 24-02-98 */
-    A2M_GDI_W = WprHORZRES;            /* JMP 24-02-98 */
-    A2M_GDI_H = WprVERTRES;            /* JMP 24-02-98 */
-    return(0);
-}
-
-/*NH*/
-int A2mGdiEMFEnd(void)
-{
-    WprEMFEnd();
-    A2mGdiAllEnd();
-    return(0);
-}
-
-/*NH*/
-int A2mGdiWMFEnd(void)
-{
-    WprWMFEnd();
-    A2mGdiAllEnd();
-    return(0);
-}
-
-/*NH*/
-int A2mGdiWMFInit(const std::string& filename, int w, int h)
-{
-    if(WprWMFInit((char *)filename.c_str(), w, h)) return(-1);
-    A2mGdiAllInit();
-    A2M_GDI_MARGX = A2M_GDI_MARGY = 0; /* JMP 24-02-98 */
-    A2M_GDI_W = WprHORZRES;            /* JMP 24-02-98 */
-    A2M_GDI_H = WprVERTRES;            /* JMP 24-02-98 */
-    return(0);
-}
-
 
 /* ================================================================
 Interprète le contenu d'un fichier a2m et génère un fichier au format
@@ -205,36 +165,30 @@ en un fichier EMF outfile.
 
 int A2mGdiEMFGrf(const std::string& a2mfile, const std::string& outfile)
 {
-    std::unique_ptr<A2MFILE> af;
-    std::unique_ptr<A2MOBJ> ao;   // read_obj() result, moved to the *PrintObj() function
-    A2MGRF  *ag;
+    A2MFILE af(a2mfile, 0);
+    std::unique_ptr<A2MOBJ> ao;
     int     w, h;
 
-    af = std::make_unique<A2MFILE>(a2mfile, 0);
-    if(!af->is_open()) return(-1);
-    ao = af->read_obj();
-    if(ao) {
-	if(ao->ao_type != A2M_GRF) goto fin;
-	ag = ao->get<A2MGRF>();
+    if(!af.is_open()) return(-1);
+    ao = af.read_obj();
+    if(!ao || ao->ao_type != A2M_GRF) return(0);
 
-	if(A2mGdiEMFInit(outfile, 120, 90)) goto fin;
-	A2mCalcObjSize(*ao, A2M_GDI_W);
-	A2mGdiWriteObj(*ao);
-	w = 2 * A2M_GDI_MARGX + ao->ao_w;
-	h = 2 * A2M_GDI_MARGY + ao->ao_h;
-	w = (w * 254) / (10 * WprLOGX);
-	h = (h * 254) / (10 * WprLOGY);
-	A2mGdiWriteObj(*ao);
-	A2mGdiEMFEnd();
+    // first picture: to compute the size of the graph
+    A2MGDIMF    tmp(false, 120, 90);
+    if(tmp.begin(outfile, 0, af.af_pprs)) return(0);
+    tmp.calc_obj_size(*ao);
+    tmp.write_obj(*ao);
+    w = 2 * tmp.gd_margx + ao->ao_w;
+    h = 2 * tmp.gd_margy + ao->ao_h;
+    w = (w * 254) / (10 * WprLOGX);
+    h = (h * 254) / (10 * WprLOGY);
+    tmp.write_obj(*ao);
+    tmp.close();
 
-	if(A2mGdiEMFInit(outfile, w, h)) goto fin;
-	A2mGdiPrintObj(std::move(ao));
-	A2mGdiPrintObj(nullptr);
-	A2mGdiEMFEnd();
-	}
-
-fin:
-    af.reset();
+    A2MGDIMF    out(false, w, h);
+    if(out.begin(outfile, 0, af.af_pprs)) return(0);
+    out.add_obj(std::move(ao));
+    out.end();
     return(0);
 }
 
